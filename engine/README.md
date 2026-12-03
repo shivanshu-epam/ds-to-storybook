@@ -16,9 +16,9 @@ In the folder that should hold your Storybook:
 
 ```bash
 echo "FIGMA_TOKEN=figd_…" > .env
-npx ds-sync init --figma "https://www.figma.com/design/<file-key>/..."
-npx ds-sync discover          # review .ds-sync/discovery.md
-npx ds-sync generate          # writes ./storybook (and/or ./storybook-web-components)
+npx @shivanshu.mathur/ds-sync init --figma "https://www.figma.com/design/<file-key>/..."
+npx @shivanshu.mathur/ds-sync discover          # review .ds-sync/discovery.md
+npx @shivanshu.mathur/ds-sync generate          # writes ./storybook (and/or ./storybook-web-components)
 cd storybook && npm install && npm run storybook
 ```
 

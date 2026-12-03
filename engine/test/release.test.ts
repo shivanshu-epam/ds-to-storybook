@@ -21,7 +21,7 @@ describe('release', () => {
   it('installs the pinned npm version in the user workflow, not a checkout of the repository', () => {
     const workflow = read('../templates/github-workflow.yml');
     expect(workflow).toContain(`DS_SYNC_VERSION: '__DS_SYNC_VERSION__'`);
-    expect(workflow).toContain('npm install --global --no-audit --no-fund "ds-sync@$DS_SYNC_VERSION"');
+    expect(workflow).toContain('npm install --global --no-audit --no-fund "@shivanshu.mathur/ds-sync@$DS_SYNC_VERSION"');
     expect(workflow).not.toMatch(/git clone|RUNNER_TEMP\/ds-sync/);
   });
 });

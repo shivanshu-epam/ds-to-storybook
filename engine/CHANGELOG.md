@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to ds-sync. The CLI (npm package `ds-sync`) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
+All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
 ## 0.3.0
 
-The first version published to npm (0.2.0 was prepared but never published; its notes follow). It adds the documentation engine, code mode, usage guidance and enhance mode.
+The first version published to npm, as `@shivanshu.mathur/ds-sync`: npm does not accept the unscoped name `ds-sync`, as too similar to `deasync`. The command it installs is still `ds-sync`. (0.2.0 was prepared but never published; its notes follow). It adds the documentation engine, code mode, usage guidance and enhance mode.
 
 ### Documentation engine, phase 1
 

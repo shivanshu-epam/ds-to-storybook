@@ -11,9 +11,9 @@
 In your own project folder (Node 22 or newer):
 
 ```bash
-npx ds-sync init --figma "https://www.figma.com/design/<file-key>/..."   # asks for a Figma token, detects your stack
-npx ds-sync discover                                                     # review what was found: .ds-sync/discovery.md
-npx ds-sync generate                                                     # writes ./storybook
+npx @shivanshu.mathur/ds-sync init --figma "https://www.figma.com/design/<file-key>/..."   # asks for a Figma token, detects your stack
+npx @shivanshu.mathur/ds-sync discover                                                     # review what was found: .ds-sync/discovery.md
+npx @shivanshu.mathur/ds-sync generate                                                     # writes ./storybook
 cd storybook && npm install && npm run storybook                         # http://localhost:6006
 ```
 

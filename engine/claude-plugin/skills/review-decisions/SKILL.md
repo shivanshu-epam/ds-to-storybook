@@ -1,7 +1,7 @@
 ---
 name: review-decisions
 description: Walk a person through proposed entries in ds-sync.decisions.json (code names and descriptions that Claude proposed from Figma), so they accept, edit or reject each one. Use when the user wants to review, accept or approve ds-sync decisions or proposals, or after ds-sync interpret has run.
-allowed-tools: Read Bash(npx ds-sync decisions *) Bash(ds-sync decisions *) Bash(node * decisions *)
+allowed-tools: Read Bash(npx ds-sync decisions *) Bash(npx @shivanshu.mathur/ds-sync decisions *) Bash(ds-sync decisions *) Bash(node * decisions *)
 ---
 
 # Review proposed decisions
