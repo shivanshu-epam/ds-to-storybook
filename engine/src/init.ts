@@ -188,7 +188,7 @@ export async function runInit(opts: InitOptions): Promise<void> {
       opts.log('Wrote .github/workflows/ds-sync.yml (add a FIGMA_TOKEN repository secret).');
     }
 
-    opts.log(`Next: npx ds-sync discover   (review what was found)\n      npx ds-sync generate   (writes ${targets.length > 1 ? `${dir}/ and ${dir}-web-components/` : `${dir}/`})\n      cd ${dir} && npm install && npm run storybook`);
+    opts.log(`Next: npx @shivanshu.mathur/ds-sync discover   (review what was found)\n      npx @shivanshu.mathur/ds-sync generate   (writes ${targets.length > 1 ? `${dir}/ and ${dir}-web-components/` : `${dir}/`})\n      cd ${dir} && npm install && npm run storybook`);
   } finally {
     rl?.close();
   }

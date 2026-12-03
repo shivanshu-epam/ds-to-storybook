@@ -1,6 +1,6 @@
 # Releasing ds-sync
 
-The CLI (npm package `ds-sync`, in `engine/`) and the Claude Code plugin (`engine/claude-plugin`, installed from this repository's marketplace) are released together, under one version.
+The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command; in `engine/`) and the Claude Code plugin (`engine/claude-plugin`, installed from this repository's marketplace) are released together, under one version.
 
 ## Every release
 
@@ -36,9 +36,9 @@ npm ci
 npm publish --access public # asks for the one-time code
 ```
 
-Then, on npmjs.com, open the `ds-sync` package › Settings › Trusted publishing. Add this repository (`shivanshu-epam/ds-to-storybook`) and the workflow file `release.yml`. From then on, tags publish without a token. Alternatively, store a granular access token with publish rights as the repository secret `NPM_TOKEN`.
+Then, on npmjs.com, open the `@shivanshu.mathur/ds-sync` package › Settings › Trusted publishing. Add this repository (`shivanshu-epam/ds-to-storybook`) and the workflow file `release.yml`. From then on, tags publish without a token. Alternatively, store a granular access token with publish rights as the repository secret `NPM_TOKEN`.
 
 ## After a release
 
-- Check that `npx ds-sync@<version> --version` prints the version.
+- Check that `npx @shivanshu.mathur/ds-sync@<version> --version` prints the version.
 - Projects pin the version in their workflow (`DS_SYNC_VERSION` in `.github/workflows/ds-sync.yml`). They upgrade by changing that line, which regenerates their Storybook once with the new engine.

@@ -35,7 +35,7 @@ jobs:
         env:
           DS_SYNC_VERSION: '__DS_SYNC_VERSION__'
         run: |
-          npm install --global --no-audit --no-fund "ds-sync@$DS_SYNC_VERSION"
+          npm install --global --no-audit --no-fund "@shivanshu.mathur/ds-sync@$DS_SYNC_VERSION"
           echo "sha=$DS_SYNC_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Find the Figma source

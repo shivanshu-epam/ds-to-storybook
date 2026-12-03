@@ -1,7 +1,7 @@
 ---
 name: diagnose-fidelity
 description: Sort ds-sync fidelity failures (failing story tests, axe violations, visual differences against Figma, nested consistency mismatches) into design issues, generator issues and rendering noise, each with evidence and where the fix belongs. Use when the user asks why tests or the visual check fail, how accurate the generated Storybook is, or what to fix next.
-allowed-tools: Read Bash(npm test *) Bash(npx vitest *) Bash(npx ds-sync *) Bash(ds-sync *)
+allowed-tools: Read Bash(npm test *) Bash(npx vitest *) Bash(npx ds-sync *) Bash(npx @shivanshu.mathur/ds-sync *) Bash(ds-sync *)
 ---
 
 # Diagnose fidelity failures

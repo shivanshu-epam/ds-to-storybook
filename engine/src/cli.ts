@@ -35,7 +35,7 @@ import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } fro
 
 const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma design system
 
-Usage: npx ds-sync <command> [options]
+Usage: npx @shivanshu.mathur/ds-sync <command> [options]
 
 Commands:
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
@@ -217,7 +217,7 @@ async function main() {
     await runInit({ ...(values.figma ? { figma: values.figma } : {}), ...(values.target ? { target: values.target } : {}), ...(values.dir ? { dir: values.dir } : {}), ...(values.variables ? { variables: values.variables } : {}), yes: values.yes!, ci: values.ci!, log });
     return;
   }
-  if (!existsSync(values.config!)) throw new Error(`${values.config} not found. Run "npx ds-sync init" first.`);
+  if (!existsSync(values.config!)) throw new Error(`${values.config} not found. Run "npx @shivanshu.mathur/ds-sync init" first.`);
   const config = loadConfig(values.config!);
   loadDotEnv(join(config.baseDir, '.env'));
   const p = paths(config, values.out);

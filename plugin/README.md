@@ -19,7 +19,7 @@ Why it exists: Figma limits REST reads by plan and seat. On some plans a token c
    "figma": { "fileKey": "<file key>", "export": "figma-export.zip" }
    ```
 
-4. Run `npx ds-sync generate` as usual. It reads the export when it is there (`--source api` forces the REST API, `--source export` the export).
+4. Run `npx @shivanshu.mathur/ds-sync generate` as usual. It reads the export when it is there (`--source api` forces the REST API, `--source export` the export).
 
 Re-export when the design changes. With the ds-sync GitHub workflow, committing a new `figma-export.zip` starts a run that regenerates, tests and opens a pull request. No Figma token is needed in that case.
 

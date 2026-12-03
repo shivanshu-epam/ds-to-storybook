@@ -28,9 +28,9 @@ From one Figma file, ds-sync writes a complete Storybook project (or two):
 
 ## 3. Install
 
-Nothing needs installing: every command below runs with `npx ds-sync …`, which downloads the published package. Check with `npx ds-sync --version`.
+Nothing needs installing: every command below runs with `npx @shivanshu.mathur/ds-sync …`, which downloads the published package. Check with `npx @shivanshu.mathur/ds-sync --version`.
 
-To pin a version in a project, add it as a development dependency (`npm install --save-dev ds-sync`) and run `npx ds-sync …` there. The GitHub workflow that `init --ci` writes pins the version that wrote it.
+To pin a version in a project, add it as a development dependency (`npm install --save-dev @shivanshu.mathur/ds-sync`) and run `npx @shivanshu.mathur/ds-sync …` there. The GitHub workflow that `init --ci` writes pins the version that wrote it.
 
 When you install the generated Storybook's dependencies (`npm install` in `storybook/`), recent npm versions may say that some packages have install scripts and ask you to review them (`npm install-scripts ls`). The Storybook works without approving them; approve only what you recognise.
 
@@ -44,7 +44,7 @@ git clone https://github.com/shivanshu-epam/ds-to-storybook.git ~/ds-sync-tool
 cd ~/ds-sync-tool/engine && npm ci && npm run build && npm link
 ```
 
-`npm link` puts your build's `ds-sync` command on your PATH; use `ds-sync …` instead of `npx ds-sync …`.
+`npm link` puts your build's `ds-sync` command on your PATH; use `ds-sync …` instead of `npx @shivanshu.mathur/ds-sync …`.
 
 ## 4. Set up a project
 
@@ -61,7 +61,7 @@ Never commit the token or paste it into chats or tickets.
 **4.2 Run init:**
 
 ```bash
-npx ds-sync init --figma "https://www.figma.com/design/<file-key>/<name>"
+npx @shivanshu.mathur/ds-sync init --figma "https://www.figma.com/design/<file-key>/<name>"
 ```
 
 It checks that the token can open the file, looks at your project (React? Vue? Angular? none?), and asks:
@@ -92,7 +92,7 @@ When Figma's API asks for a long wait (its limit for this token and file is used
 **5.1 Discover** what is in the file:
 
 ```bash
-npx ds-sync discover
+npx @shivanshu.mathur/ds-sync discover
 ```
 
 Open `.ds-sync/discovery.md`. It lists every component set found, the template chosen for each, and **Needs a person** items. Check:
@@ -107,7 +107,7 @@ The [config reference](../engine/claude-plugin/skills/ds-sync/reference/config.m
 **5.2 Generate:**
 
 ```bash
-npx ds-sync generate
+npx @shivanshu.mathur/ds-sync generate
 ```
 
 This writes the Storybook folder(s). Everything inside the generated `src/`, `.storybook/` and `types/` folders is rebuilt on every run: **do not edit those files by hand**. Change Figma, the config overrides, or report a generator issue instead.
@@ -141,7 +141,7 @@ In those modes the accessibility check reports instead of failing; every other m
 **6.2 Visual check against Figma.** With the React Storybook running:
 
 ```bash
-npx ds-sync visual
+npx @shivanshu.mathur/ds-sync visual
 ```
 
 It compares every Figma variant (Figma's own render) with the Storybook, pixel by pixel, and writes `.ds-sync/visual/report.html`: Figma, code and difference side by side, worst first. A different size or a missing or misplaced layer is a generator issue worth reporting; small differences on text edges are font rendering.
@@ -180,7 +180,7 @@ The audit writes `.ds-sync/audit.md` (and a short `audit-summary.md`). If a visu
 
 ## 7. Keep it in sync (GitHub)
 
-1. Run `npx ds-sync init --ci` (or answer yes during init). It adds `.github/workflows/ds-sync.yml`.
+1. Run `npx @shivanshu.mathur/ds-sync init --ci` (or answer yes during init). It adds `.github/workflows/ds-sync.yml`.
 2. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, name `FIGMA_TOKEN`, value: the token.
 3. In GitHub: **Settings → Actions → General → Workflow permissions**: tick **Allow GitHub Actions to create and approve pull requests**.
 4. Commit the config and the generated folders, push.
@@ -272,7 +272,7 @@ More: [troubleshooting reference](../engine/claude-plugin/skills/ds-sync/referen
 
 ## 11. Updating ds-sync
 
-- From npm: `npx ds-sync@latest generate` uses the newest version.
+- From npm: `npx @shivanshu.mathur/ds-sync@latest generate` uses the newest version.
 - From source: `cd ~/ds-sync-tool && git pull && cd engine && npm ci && npm run build`.
 
 After updating, run `generate` and review the diff: a new version may improve the generated code for the same Figma file.
