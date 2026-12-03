@@ -1,12 +1,13 @@
 /** Scenario 2: Figma design system -> a fresh, tested Storybook project. */
 import { composition, designReviewPage, docsPage, isBuildingBlock, polishStories, templateSections } from './docs.ts';
-import { activeDecisions, decidedDescription as decidedPropDescription, decidedInternal, decidedSetDescription, decidedUsage, decisionsReport, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel, type DecisionsFile } from '../decisions/decisions.ts';
+import { activeDecisions, decidedCode, decidedDescription as decidedPropDescription, decidedInternal, decidedSetDescription, decidedUsage, decisionsReport, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel, type DecisionsFile } from '../decisions/decisions.ts';
 import { buildDocSpec, coverageReport, loadReferences, pickReference } from '../docspec/build.ts';
 import { matchExport, moduleExports, readComponentApis } from '../code/api.ts';
 import { codeMapReport, mapComponent, setActiveCodeMap, type CodeMapEntry } from '../code/map.ts';
 import type { ComponentApi } from '../code/api.ts';
 import type { UsageDecision } from '../decisions/decisions.ts';
-import { codeStories } from './code/stories.ts';
+import { codeStories, type KnownIssue } from './code/stories.ts';
+import { codeMapEvidence } from '../ai/codemap.ts';
 import { usageEvidence } from '../ai/usage.ts';
 import { enhance } from '../enhance/enhance.ts';
 import { findStoryFiles, readStoriesFile } from '../enhance/existing.ts';
@@ -68,7 +69,7 @@ export interface GenerateConfig {
    * module they are imported from; visuals and tokens still come from Figma. root: the folder whose node_modules
    * resolve the module (default: the config folder). names: generated component -> export, where the names differ.
    */
-  code?: { from: string; root?: string; names?: Record<string, string>; /** CSS the components need, e.g. "@carbon/styles/css/styles.css" (react-code target). */ styles?: string[]; /** Module of icon components for icon slots, e.g. "@carbon/icons-react" (react-code target). */ icons?: string; /** Enhance mode: the team's existing stories folder (relative to the config). Each run checks them against Figma and previews the stories to add in .ds-sync/enhance/ ("ds-sync enhance apply" adds them). */ stories?: string; /** Example props Figma does not have, per generated component (react-code target), e.g. { "PaginationNav": { "totalItems": 10 } }. Reviewed like code. */ examples?: Record<string, Record<string, string | number | boolean>>; /** Parent export a component is rendered inside, where the name does not say it, e.g. { "ListItem": "UnorderedList" }. */ parents?: Record<string, string> };
+  code?: { from: string; root?: string; names?: Record<string, string>; /** CSS the components need, e.g. "@carbon/styles/css/styles.css" (react-code target). */ styles?: string[]; /** Module of icon components for icon slots, e.g. "@carbon/icons-react" (react-code target). */ icons?: string; /** Enhance mode: the team's existing stories folder (relative to the config). Each run checks them against Figma and previews the stories to add in .ds-sync/enhance/ ("ds-sync enhance apply" adds them). */ stories?: string; /** Example props Figma does not have, per generated component (react-code target), e.g. { "PaginationNav": { "totalItems": 10 } }. Reviewed like code. */ examples?: Record<string, Record<string, string | number | boolean>>; /** Parent export a component is rendered inside, where the name does not say it, e.g. { "ListItem": "UnorderedList" }. */ parents?: Record<string, string>; /** Reviewed accessibility issues in the code's own components, per generated component: the axe rules not checked (in one story, or all), and why. Shown on the docs page. */ knownIssues?: Record<string, KnownIssue[]> };
   /**
    * Viewport values of Figma "Screen Size" / "Device" / "Breakpoint" axes -> CSS media conditions, e.g.
    * { "Mobile": "(max-width: 767px)" }. Such an axis then follows the viewport when its prop is not set.
@@ -225,12 +226,18 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     const exportsList = moduleExports(src);
     const exportOf = (name: string) => gen.code!.names?.[name] ?? matchExport(name, exportsList);
     const wanted = plan.map((c) => exportOf(c.name)).filter((e): e is string => Boolean(e));
-    const apis = readComponentApis(src, [...new Set(wanted)]);
+    // The component an item is rendered inside: configured, or the export without "Item" (AccordionItem -> Accordion).
+    const parentOf = (name: string, exp: string | undefined) => gen.code!.parents?.[name] ?? (exp && /Item$/.test(exp) && exportsList.includes(exp.replace(/Item$/, '')) ? exp.replace(/Item$/, '') : undefined);
+    const parents = plan.map((c) => parentOf(c.name, exportOf(c.name))).filter((e): e is string => Boolean(e));
+    const apis = readComponentApis(src, [...new Set([...wanted, ...parents])]);
     const mapped = plan.map((c) => {
       const sets = Object.values(c.sets).map((id) => setsById.get(id)!).filter(Boolean);
       const exp = exportOf(c.name);
       const api = exp ? apis.get(exp)! : { export: c.name, found: false, props: [], inherited: [], accepts: { children: false } };
-      return { sets, entry: mapComponent(c.name, sets, api, exportsList) };
+      const decided = sets.map((st) => decidedCode(st)).find(Boolean);
+      const parent = parentOf(c.name, exp);
+      const parentApi = parent ? apis.get(parent) : undefined;
+      return { sets, parentApi, entry: mapComponent(c.name, sets, api, exportsList, { ...(decided ? { decided } : {}), ...(parentApi ? { parent: parentApi } : {}) }) };
     });
     setActiveCodeMap(mapped);
     codeMap = mapped.map((m) => m.entry);
@@ -241,6 +248,17 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     mapped.forEach((m, i) => { if (m.entry.found) { const b = best.get(m.entry.export); if (b === undefined || rank(plan[i]!.name, m.entry.export) < rank(plan[b]!.name, m.entry.export)) best.set(m.entry.export, i); } });
     codeComponents = mapped.flatMap((m, i) => (m.entry.found && best.get(m.entry.export) === i ? [{ c: plan[i]!, sets: m.sets, entry: m.entry, api: apis.get(m.entry.export)! }] : []));
     codeExports = exportsList;
+    // Evidence for the map-code skill ("ds-sync map"): what name matching left open, next to the code's API.
+    const mapDir = join(config.baseDir, '.ds-sync', 'code-map');
+    rmSync(mapDir, { recursive: true, force: true });
+    for (const { c, sets, entry, api } of codeComponents) {
+      const m = mapped[plan.indexOf(c)]!;
+      const accepted = sets.map((st) => decisionsFile?.sets[st.name]?.code).find((x) => x?.status === 'accepted')?.props;
+      const ev = codeMapEvidence({ name: c.name, sets, entry, api, from: gen.code.from, exportsList, ...(m.parentApi ? { parent: m.parentApi } : {}), ...(accepted ? { accepted } : {}) });
+      writeText(join(mapDir, `${c.name}.json`), JSON.stringify(ev, null, 2) + '\n');
+    }
+    const open = codeComponents.filter((x) => x.entry.mappings.some((mm) => !mm.confirmed && (mm.shape === 'none' || Object.values(mm.values ?? {}).some((t) => t === null)))).length;
+    if (open) log(`Code map: ${open} component(s) have Figma properties name matching could not map; "ds-sync map" proposes mappings (evidence in .ds-sync/code-map/)`);
     if (gen.code.stories) {
       // Enhance mode: the team's own stories against Figma; additions previewed in .ds-sync/enhance/.
       const storiesRoot = resolve(config.baseDir, gen.code.stories);
@@ -503,17 +521,27 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const iconComponents = iconModule ? { from: iconModule, names: new Set(moduleExports({ from: iconModule, root: resolve(config.baseDir, gen.code.root ?? '.') })) } : undefined;
       const refs = loadReferences();
       const specs = [];
+      for (const k of Object.keys(gen.code.knownIssues ?? {})) if (!codeComponents.some((x) => x.c.name === k)) log(`react-code: code.knownIssues names "${k}", which is not a component with a code counterpart`);
       for (const { c, sets, entry, api } of codeComponents) {
         const parent = gen.code.parents?.[c.name] ?? (/Item$/.test(api.export) && codeExports.includes(api.export.replace(/Item$/, '')) ? api.export.replace(/Item$/, '') : undefined);
+        // Confirmed by a reviewed decision: code has no counterpart (a whole property, or some of its values).
+        const notInCode: Record<string, { reason: string; values?: string[] }> = {};
+        for (const m of entry.mappings) {
+          if (m.confirmed) notInCode[m.figma] = { reason: m.reason };
+          else if (m.decided) { const vs = Object.entries(m.values ?? {}).filter(([, t]) => t === null).map(([v]) => v); if (vs.length) notInCode[m.figma] = { reason: m.reason, values: vs }; }
+        }
         const kindRef = pickReference(refs, effective.get(c.name), [sets[0]!.name, c.name]).ref;
         const usage = sets.map((st) => decidedUsage(st)).find(Boolean);
-        const r = codeStories({ name: c.name, title: titleOf(c), from, sets, entry, api, fileKey: ir.fileKey, accessibility: kindRef.accessibility, ...(usage ? { usage } : {}), ...(parent ? { parent } : {}), ...(gen.code.examples?.[c.name] ? { examples: gen.code.examples[c.name] } : {}), ...(iconComponents ? { icons: iconComponents } : {}) });
+        const known = gen.code.knownIssues?.[c.name];
+        const r = codeStories({ name: c.name, title: titleOf(c), from, sets, entry, api, fileKey: ir.fileKey, accessibility: kindRef.accessibility, ...(usage ? { usage } : {}), ...(parent ? { parent } : {}), ...(gen.code.examples?.[c.name] ? { examples: gen.code.examples[c.name] } : {}), ...(iconComponents ? { icons: iconComponents } : {}), ...(known ? { knownIssues: known } : {}) });
         if (r.needsData.length) log(`react-code: ${c.name} needs example data (${r.needsData.join(', ')}); its stories are not in the test run`);
+        if (r.copied.length) log(`react-code: ${c.name}: from Figma copy, ${r.copied.join('; ')}`);
+        for (const st of r.unknownIssues) log(`react-code: code.knownIssues.${c.name} names story "${st}", which ${c.name} does not have`);
         outFiles.push(...r.files);
         specs.push(buildDocSpec({
           name: c.name, title: titleOf(c), behaviour: effective.get(c.name), buildingBlock: false, sets, fileKey: ir.fileKey, version: ir.version, refs,
           report: { name: c.name, figmaSets: sets.map((x) => x.nodeId), files: [], props: entry.mappings.filter((m) => m.code).map((m) => ({ prop: m.code!, figma: m.figma })), assumptions: [], gaps: [], dependencies: {} },
-          stories: r.files[0]!.content, mdx: r.files[1]!.content, interactive: r.interactive,
+          stories: r.files[0]!.content, mdx: r.files[1]!.content, interactive: r.interactive, ...(Object.keys(notInCode).length ? { notInCode } : {}),
         }));
       }
       outFiles.push(

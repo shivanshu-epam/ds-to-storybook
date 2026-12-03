@@ -30,6 +30,7 @@ import { VERSION } from './version.ts';
 import { ExportReader } from './figma/export.ts';
 import { claudeAvailable, interpret } from './ai/interpret.ts';
 import { mergeUsage, toUsageDecision, writeUsage, type UsageEvidence, type UsageProposal } from './ai/usage.ts';
+import { recordCodeMap, sortedDecisions, writeCodeMap, type CodeMapEvidence, type CodeMapProposal } from './ai/codemap.ts';
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
 
@@ -56,6 +57,7 @@ Commands:
   interpret Answer the open review files with Claude (headless claude -p + the ds-sync plugin)
   enhance apply  Add the previewed .figma.stories files next to your existing stories (generate.code.stories)
   usage     Draft usage guidance with Claude, every sentence citing the component's evidence (--only, --all, --from <answer.json>)
+  map       Code mode: propose with Claude how the Figma properties name matching left open are set in code, checked against the code's API (--only, --all, --from <answer.json>)
             → proposals in ds-sync.decisions.json (optional; needs Claude Code)
   decisions validate | accept | reject: check ds-sync.decisions.json against Figma, or change
             the status of entries (--only A,B; --by <name>). Accepting is a person's call.
@@ -353,6 +355,37 @@ async function main() {
         ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
       });
       log(`Usage: ${res.done.length} drafted, ${res.failed.length} failed, about $${res.costUsd.toFixed(2)} → ${decisionsPath} (proposed; accept with "ds-sync decisions accept")`);
+      if (res.failed.length) process.exitCode = 1;
+      break;
+    }
+    case 'map': {
+      // Code mode: what name matching could not map, proposed by the map-code skill and checked against the API.
+      const dir = join(p.out, 'code-map');
+      const decisionsPath = resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE);
+      const ir = exists(join(p.out, 'figma-ir.auto.json')) ? lastRun(p.out).ir : undefined;
+      if (values.from) {
+        const only = values.only?.split(',').map((x) => x.trim()) ?? [];
+        if (only.length !== 1) throw new Error('With --from, name one component: --only <Component>.');
+        const evFile = join(dir, `${only[0]}.json`);
+        if (!exists(evFile)) throw new Error(`No code map evidence for ${only[0]} (${evFile}): run "ds-sync generate" with generate.code first.`);
+        const ev = JSON.parse(readFileSync(evFile, 'utf8')) as CodeMapEvidence;
+        const file = loadDecisions(decisionsPath) ?? { version: 1 as const, sets: {} };
+        const res = recordCodeMap(file, ev, JSON.parse(readFileSync(resolve(values.from), 'utf8')) as CodeMapProposal, `ai:${values.model ?? 'claude'}`, ir, log);
+        if (/^(nothing|invalid)/.test(res)) throw new Error(`Code map: ${ev.component}: ${res}; nothing written.`);
+        writeJson(decisionsPath, sortedDecisions(file));
+        log(`Code map: ${ev.component}: ${res} → ${decisionsPath} (proposed; accept with "ds-sync decisions accept --only ${ev.set}")`);
+        break;
+      }
+      if (!(await claudeAvailable())) throw new Error('Claude Code (the "claude" command) is not available. Install it, or map in a Claude Code session (the map-code skill) and record it with --from.');
+      const res = await writeCodeMap({
+        dir, decisionsPath, ir, cwd: config.baseDir, log, all: values.all!,
+        ...(values.only ? { only: values.only.split(',').map((x) => x.trim()) } : {}),
+        ...(values.concurrency ? { concurrency: Number(values.concurrency) } : {}),
+        ...(values.model ? { model: values.model } : {}),
+        ...(values.budget ? { budget: Number(values.budget) } : {}),
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
+      log(`Code map: ${res.done.length} proposed, ${res.failed.length} failed, about $${res.costUsd.toFixed(2)} → ${decisionsPath} (proposed; accept with "ds-sync decisions accept")`);
       if (res.failed.length) process.exitCode = 1;
       break;
     }

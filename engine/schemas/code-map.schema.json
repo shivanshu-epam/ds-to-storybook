@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shivanshu-epam/ds-to-storybook/engine/schemas/code-map.schema.json",
+  "title": "ds-sync code map proposal",
+  "description": "How the open Figma properties of one component are set on its code, as the map-code skill answers it.",
+  "type": "object",
+  "required": [
+    "confidence",
+    "mappings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "figma",
+          "shape",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "figma": {
+            "type": "string",
+            "description": "The Figma property, as in the evidence."
+          },
+          "shape": {
+            "enum": [
+              "enum",
+              "boolean",
+              "inverted",
+              "text",
+              "children",
+              "slot",
+              "state",
+              "none"
+            ],
+            "description": "none: code has no counterpart (say why)."
+          },
+          "prop": {
+            "type": "string",
+            "description": "The code prop (not for state or none)."
+          },
+          "on": {
+            "const": "parent",
+            "description": "The prop is on the parent component in the evidence."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "figma"
+              ],
+              "additionalProperties": false,
+              "description": "Exactly one of value, prop (+ propValue), component, css or none.",
+              "properties": {
+                "figma": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The prop's value; may name another variant property in braces: \"{Position}-start\". \"base\": the component as it renders by default."
+                },
+                "prop": {
+                  "type": "string",
+                  "description": "Another prop that this value sets."
+                },
+                "propValue": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "component": {
+                  "type": "string",
+                  "description": "A related export that is this value."
+                },
+                "css": {
+                  "type": "string",
+                  "description": "A state the browser shows on interaction: hover, focus, pressed, open."
+                },
+                "none": {
+                  "type": "boolean",
+                  "description": "Code has no counterpart for this value."
+                },
+                "withProps": {
+                  "type": "boolean",
+                  "description": "With component: it takes this component's props (a variant of it), not a placeholder such as a skeleton."
+                }
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, citing the prop's type or description."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Quotes from the evidence file."
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

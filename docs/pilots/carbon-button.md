@@ -228,3 +228,29 @@ ds-sync writes `Button.figma.stories.jsx` next to Carbon's file:
 - **Defaults:** Figma's label "Button".
 
 Rendered against the real `@carbon/react` Button, all 8 pass their accessibility tests. Carbon's file is unchanged.
+
+## 11. Code mode across all of Carbon (3 Dec 2026)
+
+The same real-component Storybook, for every Carbon component Figma designs that `@carbon/react` exports (54).
+
+| | Name matching only (0.3.0) | Better matching | + map-code proposals (previewed) |
+| --- | --- | --- | --- |
+| Components with every Figma item | 4 | 9 | 47 |
+| Figma properties in Storybook (of 353) | 211 | 258 | 348 |
+| Values missing | 117 | 70 | 4 |
+| Designed variants rendered (of 1,991) | 330 | 744 | 1,064, plus 617 by interaction and 252 confirmed not in code |
+| Story tests passing | 136 / 149 | 176 / 194 | 209 / 209 |
+
+What it took:
+
+- **Matching a person would do.** Opposites (Close ↔ `hideCloseButton`), synonyms (Visible ↔ `defaultOpen`), a boolean named after an enum value (Horizontal ↔ `orientation="horizontal"`), field text, and variant components (Expandable ↔ `ExpandableSearch`).
+- **The failing tests, cause by cause:**
+  - Six were ds-sync's: no trigger child on tooltips, no label where Figma's label is a text layer, fluid fields squeezed by the story layout, and contrast checked on disabled text, which WCAG exempts.
+  - Seven were Carbon's own markup: `aria-errormessage` without a live region, `aria-readonly` on a fieldset, and empty skeleton headers. Each is recorded in `code.knownIssues` with its reason, only for that story and rule.
+- **map-code proposals** for the 46 components with open properties, recorded with `ds-sync map --from`, every one checked against `@carbon/react`'s types. Examples:
+  - Alignment combined with Position into `align` (`"{Position}-start"`).
+  - AccordionItem's Size, Alignment and Flush set on `Accordion`.
+  - Checkbox and RadioButton's "Value text" as their `labelText`. Name matching had put RadioButton's into its form `value`.
+  - Confirmed gaps, each with a reason: Link Inverse, Figma construction toggles, and DataTable parts that are composed rather than set as props.
+
+They are proposals: the Carbon example previews them (`decisions.apply: "proposed"`) until a person accepts them. Seven components still have open questions in their proposals, for example AspectRatio's Portrait and AccordionItem's skeleton.

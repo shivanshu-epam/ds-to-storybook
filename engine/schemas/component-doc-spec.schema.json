@@ -428,6 +428,11 @@
             "interactive": {
               "type": "integer",
               "minimum": 0
+            },
+            "notInCode": {
+              "description": "Variants using a value that a reviewed decision confirms the code does not have.",
+              "type": "integer",
+              "minimum": 0
             }
           }
         },

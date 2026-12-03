@@ -277,7 +277,7 @@ All ten questions are answered.
 | 1. Foundation | Done: `engine/standards/production-ready.md`, `schemas/component-doc-spec.schema.json`, 24 reference specs in `engine/references/` |
 | 2. Spec builder | Done: a doc spec and coverage check for every component of every system (`docspec/`, `DOCS-COVERAGE.md`). Diagnostics moved to a Design review page per component |
 | 3. Decisions | Done for the roadmap's three: `role: internal` (Resizer), value names, and separate components (`Skeleton` → `ButtonSkeleton`), proposed for Carbon Button. Web Components do not yet get a separate element for a separate component |
-| 4. Generation | Done for the pilot: per-value and per-state stories, and code mode (`generate.code`, the `react-code` target). See docs/pilots/carbon-button.md |
+| 4. Generation | Done: per-value and per-state stories, and code mode (`generate.code`, the `react-code` target). Code map decisions (a `code` block per set: values built from another property, props on the parent, confirmed gaps) and the `map-code` skill (`ds-sync map`) settle what name matching cannot. Carbon's real components (3 Dec 2026, proposals previewed): every Figma item in Storybook for 47 of 54 components, 348 of 353 properties, 209 of 209 story tests passing. See docs/pilots/carbon-button.md |
 | 5. *write* skill | Built: evidence packs, the write-usage skill, `ds-sync usage`, cited-source checks, and the Usage section. Piloted on Carbon Button (draft, not yet accepted). The other components still need drafting and review |
 | 6. Validation | Done: `ds-sync docs check` against a reviewed baseline, in the GitHub workflow |
 | 7. Expand | Coverage runs on every component already. Each reference spec still needs checking on two systems |

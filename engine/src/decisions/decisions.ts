@@ -57,6 +57,43 @@ export interface UsageDecision {
 
 export const USAGE_SECTIONS = ['whenToUse', 'whenNotToUse', 'variants', 'content'] as const;
 
+/** Where one Figma value goes in code (code mode). A value may name another Figma property in braces, resolved to
+ * that property's code value in the same design: Alignment=Start -> "{Position}-start" -> "top-start". */
+export type CodeValueTarget =
+  | { value: string }
+  | { prop: string; value: string | boolean | number }
+  | { component: string; withArgs?: boolean }
+  | { css: string };
+
+export const CODE_SHAPES = ['enum', 'boolean', 'inverted', 'text', 'children', 'slot', 'state', 'none'] as const;
+
+/** How one Figma property is set on the component in code: a reviewed decision, checked against the code's API on
+ * every run. shape "none": confirmed that code has no counterpart (reviewed, so not a coverage gap). */
+export interface CodePropDecision {
+  shape: (typeof CODE_SHAPES)[number];
+  /** The code prop (omitted for "state" and "none"). */
+  prop?: string;
+  /** "parent": the prop belongs to the component this one is rendered inside (AccordionItem Size -> Accordion size). */
+  on?: 'parent';
+  /** Figma value -> code. null: confirmed that code has no counterpart for this value. */
+  values?: Record<string, CodeValueTarget | null>;
+  /** Why, in plain words: what in the code's types or docs supports it. */
+  reason: string;
+  /** Quotes from the evidence (prop descriptions, Figma names). */
+  evidence?: string[];
+}
+
+/** The Figma-to-code map for a set, where name matching cannot settle it (the map-code skill drafts it; a person
+ * accepts it). Its own status, like usage guidance. */
+export interface CodeDecision {
+  status: DecisionStatus;
+  by?: string;
+  confidence?: number;
+  setHash?: string;
+  props: Record<string, CodePropDecision>;
+  questions?: string[];
+}
+
 /** Behaviour templates a decision can choose for a component set (when structure and names cannot tell). */
 export const ARCHETYPES = ['generic', 'button', 'link', 'checkbox', 'switch', 'disclosure', 'combobox'] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
@@ -79,6 +116,8 @@ export interface SetDecision {
   setHash?: string;
   /** Usage guidance (when to use, when not, per variant, content), with its own review status. */
   usage?: UsageDecision;
+  /** Code mode: how Figma properties are set on the component in code, with its own review status. */
+  code?: CodeDecision;
 }
 
 export interface DecisionsFile {
@@ -150,6 +189,33 @@ export function validateDecisions(file: unknown, ir?: FigmaIR): DecisionProblem[
       }
       if (sets && u.setHash && !sets.some((st) => st.hash === u.setHash)) warn(setName, 'Figma changed this set since the usage guidance was written: check it is still right.');
     }
+    if (d.code) {
+      const c = d.code;
+      if (!['proposed', 'accepted', 'rejected'].includes(c.status)) err(setName, 'code.status must be proposed, accepted or rejected.');
+      if (!c.props || typeof c.props !== 'object') err(setName, 'code.props must be an object keyed by Figma property name.');
+      for (const [prop, cd] of Object.entries(c.props ?? {})) {
+        const where = `code.props.${prop}`;
+        const fp = sets?.flatMap((st) => st.properties).find((x) => x.name === prop);
+        if (ir && !fp) { err(setName, `${where}: not a property of this Figma set.`); continue; }
+        if (!(CODE_SHAPES as readonly string[]).includes(cd.shape)) { err(setName, `${where}: shape must be one of ${CODE_SHAPES.join(', ')}.`); continue; }
+        if (!cd.reason?.trim()) err(setName, `${where}: says no reason.`);
+        const needsProp = !['state', 'none'].includes(cd.shape);
+        if (needsProp && !cd.prop) err(setName, `${where}: shape "${cd.shape}" needs a prop.`);
+        if (cd.prop !== undefined && !/^[A-Za-z_$][\w$-]*$/.test(cd.prop)) err(setName, `${where}: "${cd.prop}" is not a prop name.`);
+        if (cd.on !== undefined && cd.on !== 'parent') err(setName, `${where}: on must be "parent".`);
+        if (['enum', 'state'].includes(cd.shape) && !cd.values) err(setName, `${where}: shape "${cd.shape}" needs values.`);
+        for (const [fv, t] of Object.entries(cd.values ?? {})) {
+          if (fp?.options && !fp.options.includes(fv)) err(setName, `${where}: "${fv}" is not a value of this Figma property.`);
+          if (t === null) continue;
+          const keys = Object.keys(t ?? {}).sort().join(',');
+          if (!['value', 'prop,value', 'component', 'component,withArgs', 'css'].includes(keys)) err(setName, `${where}: the target of "${fv}" must be {value}, {prop, value}, {component} or {css}.`);
+          for (const ref of [...String((t as { value?: unknown }).value ?? '').matchAll(/\{([^}]+)\}/g)].map((m) => m[1]!)) {
+            if (sets && !sets.some((st) => st.properties.some((x) => x.name === ref && x.type === 'VARIANT'))) err(setName, `${where}: "{${ref}}" in "${fv}" is not a variant property of this set.`);
+          }
+        }
+      }
+      if (sets && c.setHash && !sets.some((st) => st.hash === c.setHash)) warn(setName, 'Figma changed this set since the code map was decided: check it is still right.');
+    }
     const names = new Map<string, string>();
     for (const [prop, pd] of Object.entries(d.props ?? {})) {
       if (ir && !figmaProps.has(prop)) { err(setName, 'Not a property of this Figma set.', prop); continue; }
@@ -200,6 +266,8 @@ export interface ActiveDecision {
   archetype?: Archetype;
   description?: string;
   usage?: UsageDecision;
+  /** Code map decisions in force, and whether they are accepted or only previewed. */
+  code?: { status: DecisionStatus; props: Record<string, CodePropDecision> };
   props: Map<string, { name?: string; description?: string; role?: 'api' | 'internal'; values?: Record<string, string>; components?: Record<string, string> }>;
   status: DecisionStatus;
 }
@@ -227,7 +295,8 @@ export function activeDecisions(file: DecisionsFile | undefined, level: ApplyLev
     const description = ok(d.status) ? d.description : undefined;
     const archetype = ok(d.status) ? d.archetype : undefined;
     const usage = d.usage && ok(d.usage.status) ? d.usage : undefined;
-    if (props.size || description || archetype || usage) out.set(setName, { ...(archetype ? { archetype } : {}), ...(description ? { description } : {}), ...(usage ? { usage } : {}), props, status: d.status });
+    const code = d.code && ok(d.code.status) ? { status: d.code.status, props: d.code.props } : undefined;
+    if (props.size || description || archetype || usage || code) out.set(setName, { ...(archetype ? { archetype } : {}), ...(description ? { description } : {}), ...(usage ? { usage } : {}), ...(code ? { code } : {}), props, status: d.status });
   }
   return out;
 }
@@ -267,6 +336,21 @@ export function decidedUsage(set: Pick<IRComponentSet, 'name'>): UsageDecision |
   return ACTIVE.get(set.name)?.usage;
 }
 
+/** Code map decisions for a set, when accepted (or proposed, when previewing proposals). */
+export function decidedCode(set: Pick<IRComponentSet, 'name'>): { status: DecisionStatus; props: Record<string, CodePropDecision> } | undefined {
+  return ACTIVE.get(set.name)?.code;
+}
+
+/** Merges a drafted code map into the file as a proposal: a proposed one is replaced, an accepted or rejected one is
+ * kept (a person decides again only on request). Properties not in the draft keep their decision. */
+export function mergeCode(file: DecisionsFile, setName: string, code: CodeDecision): 'added' | 'updated' | 'kept' {
+  const current = file.sets[setName];
+  if (!current) { file.sets[setName] = { status: 'proposed', code: { ...code, status: 'proposed' } }; return 'added'; }
+  if (current.code && current.code.status !== 'proposed') return 'kept';
+  current.code = { ...code, props: { ...(current.code?.props ?? {}), ...code.props }, status: 'proposed' };
+  return 'updated';
+}
+
 export function decidedSetDescription(set: Pick<IRComponentSet, 'name'>): string | undefined {
   return ACTIVE.get(set.name)?.description;
 }
@@ -278,7 +362,7 @@ export function mergeProposal(file: DecisionsFile, setName: string, proposal: Se
   const current = file.sets[setName];
   if (!current) { file.sets[setName] = { ...proposal, status: 'proposed' }; return 'added'; }
   // Usage guidance has its own status and its own skill: a new interpretation keeps it.
-  if (current.status === 'proposed') { file.sets[setName] = { ...proposal, ...(current.usage ? { usage: current.usage } : {}), status: 'proposed' }; return 'updated'; }
+  if (current.status === 'proposed') { file.sets[setName] = { ...proposal, ...(current.usage ? { usage: current.usage } : {}), ...(current.code ? { code: current.code } : {}), status: 'proposed' }; return 'updated'; }
   if (current.status === 'rejected') return 'kept';
   let revised = false;
   for (const [figma, pd] of Object.entries(proposal.props ?? {})) {
@@ -297,13 +381,14 @@ export function mergeProposal(file: DecisionsFile, setName: string, proposal: Se
 
 /** Sets with something waiting for a person: a proposed set, or revisions of properties in an accepted set. */
 export function hasProposals(d: SetDecision): boolean {
-  return d.status === 'proposed' || Object.values(d.props ?? {}).some((p) => p.revision) || d.usage?.status === 'proposed';
+  return d.status === 'proposed' || Object.values(d.props ?? {}).some((p) => p.revision) || d.usage?.status === 'proposed' || d.code?.status === 'proposed';
 }
 
 /** Accepts or rejects a set's proposals: the set itself when proposed, otherwise the revisions in it. */
 export function decide(d: SetDecision, action: 'accept' | 'reject'): void {
   if (d.status === 'proposed') d.status = action === 'accept' ? 'accepted' : 'rejected';
   if (d.usage?.status === 'proposed') d.usage.status = action === 'accept' ? 'accepted' : 'rejected';
+  if (d.code?.status === 'proposed') d.code.status = action === 'accept' ? 'accepted' : 'rejected';
   for (const p of Object.values(d.props ?? {})) {
     if (!p.revision) continue;
     if (action === 'accept') {

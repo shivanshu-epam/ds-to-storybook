@@ -63,4 +63,41 @@ describe('code mode: reading the API', () => {
     expect(by('State text').code).not.toBe('children');
     expect(by('State').values!['Read-only']).toEqual({ prop: 'readOnly', value: true });
   });
+
+  it('matches names a person would: opposites, synonyms, field values, enum values and component variants', () => {
+    const names = ['Notice', 'Field', 'Search', 'Choice', 'Group', 'Tip'];
+    const more = readComponentApis(src, names);
+    const b = (name: string, d = false) => ({ name, rawName: `${name}#1`, type: 'BOOLEAN' as const, default: d });
+    const tf = (name: string) => v(name, ['False', 'True']);
+    const map = (n: string, props: IRComponentSet['properties']) => {
+      const m = mapComponent(n, [set(n, props)], more.get(n)!, exportsList);
+      return (f: string) => m.mappings.find((x) => x.figma === f)!;
+    };
+    const notice = map('Notice', [tf('High contrast'), b('Close', true)]);
+    expect(notice('High contrast')).toMatchObject({ code: 'lowContrast', shape: 'inverted', values: { True: { value: 'false' }, False: { value: 'true' } } });
+    expect(notice('Close')).toMatchObject({ code: 'hideCloseButton', shape: 'inverted', confidence: 'medium' });
+
+    const field = map('Field', [tf('Text filled'), { name: 'Input text', rawName: 'Input text#2', type: 'TEXT', default: 'Hello' }, b('Show count')]);
+    expect(field('Text filled')).toMatchObject({ code: 'defaultValue', shape: 'state', values: { True: { prop: 'defaultValue', value: 'Hello' }, False: { prop: 'defaultValue', value: '' } } });
+    expect(field('Input text')).toMatchObject({ code: 'defaultValue', shape: 'text' });
+    expect(field('Show count')).toMatchObject({ code: 'enableCounter', shape: 'boolean' });
+    const filled = map('Field', [v('State', ['Enabled', 'Hover', 'Filled']), { name: 'Input text', rawName: 'Input text#2', type: 'TEXT', default: 'Hello' }]);
+    expect(filled('State').values!.Filled).toEqual({ prop: 'defaultValue', value: 'Hello' });
+    expect(filled('Input text').code).toBe('defaultValue');
+
+    expect(map('Search', [tf('Expandable')])('Expandable')).toMatchObject({ shape: 'state', values: { True: { component: 'ExpandableSearch', withArgs: true }, False: { value: 'base' } } });
+    expect(map('Choice', [v('Selection', ['Unchecked', 'Checked', 'Indeterminate'])])('Selection').values).toEqual({ Unchecked: { value: 'base' }, Checked: { prop: 'checked', value: true }, Indeterminate: { prop: 'indeterminate', value: true } });
+    expect(map('Choice', [tf('Selected')])('Selected')).toMatchObject({ code: 'checked', shape: 'boolean' });
+    expect(map('Group', [tf('Horizontal')])('Horizontal')).toMatchObject({ code: 'orientation', shape: 'enum', values: { True: { value: 'horizontal' }, False: { value: 'vertical' } } });
+    expect(map('Tip', [tf('Visible')])('Visible')).toMatchObject({ code: 'defaultOpen', shape: 'boolean' });
+  });
+
+  it('maps an enum value by its words, percentages to numbers, and Open with no prop to interaction', () => {
+    const more = readComponentApis(src, ['Password', 'Progress']);
+    const tf = (name: string) => v(name, ['False', 'True']);
+    const by = (n: string, props: IRComponentSet['properties']) => mapComponent(n, [set(n, props)], more.get(n)!, exportsList).mappings[0]!;
+    expect(by('Password', [tf('Show text')])).toMatchObject({ code: 'type', shape: 'enum', values: { True: { value: 'text' }, False: { value: 'password' } } });
+    expect(by('Password', [tf('Open')])).toMatchObject({ shape: 'state', values: { True: { css: 'open' }, False: { value: 'base' } } });
+    expect(by('Progress', [v('Progress', ['0%', '50%', 'Indeterminate'])]).values).toEqual({ '0%': { value: 'base' }, '50%': { prop: 'value', value: 50 }, Indeterminate: null });
+  });
 });
