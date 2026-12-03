@@ -1,6 +1,7 @@
 // Code mode: map each Figma property of a component to the API of the same component in code. Code wins for API
 // (prop names, value names, shapes); Figma keeps visuals and tokens. Every mapping says why it was made, and every
 // Figma item without a code counterpart (and every code prop without a Figma one) is listed for review.
+import type { CodePropDecision, DecisionStatus } from '../decisions/decisions.ts';
 import type { IRComponentSet, IRProperty } from '../ir/types.ts';
 import type { ApiProp, ComponentApi } from './api.ts';
 
@@ -25,6 +26,12 @@ export interface PropMapping {
   values?: Record<string, ValueTarget | null>;
   confidence: 'high' | 'medium' | 'low';
   reason: string;
+  /** Set by a reviewed decision (ds-sync.decisions.json), not by name matching. */
+  decided?: DecisionStatus;
+  /** The prop is on the parent component this one is rendered inside. */
+  on?: 'parent';
+  /** shape "none" confirmed by a decision: code has no counterpart (reviewed, not a gap). */
+  confirmed?: boolean;
 }
 
 export interface CodeMapEntry {
@@ -113,16 +120,56 @@ const booleanFor = (value: string, props: ApiProp[], used: Set<string>) => {
   return props.find((p) => p.type.kind === 'boolean' && !used.has(p.name) && v.length > 0 && sameWords(v, core(p.name)));
 };
 
-export function mapComponent(component: string, sets: IRComponentSet[], api: ComponentApi, exportsList: string[] = []): CodeMapEntry {
+export interface MapOptions {
+  /** Reviewed decisions for this component's set(s): applied first, checked against the API. */
+  decided?: { status: DecisionStatus; props: Record<string, CodePropDecision> };
+  /** API of the component this one is rendered inside (for decisions with on: "parent"). */
+  parent?: ComponentApi;
+}
+
+/** Why a decision cannot apply to this API, or undefined when it can. */
+function decisionProblem(d: CodePropDecision, p: IRProperty, api: ComponentApi, exportsList: string[], parent?: ComponentApi): string | undefined {
+  if (d.on === 'parent' && !parent?.found) return 'it names the parent component, and this component is not rendered inside one';
+  const owner = d.on === 'parent' ? parent! : api;
+  const has = (name: string) => owner.props.some((x) => x.name === name) || owner.inherited.includes(name) || (name === 'children' && owner.accepts.children);
+  if (d.prop && !has(d.prop)) return `${owner.export} has no prop "${d.prop}"`;
+  const enumOptions = owner.props.find((x) => x.name === d.prop)?.type;
+  for (const [fv, t] of Object.entries(d.values ?? {})) {
+    if (!(p.options ?? []).includes(fv)) return `"${fv}" is not a value of Figma ${p.name}`;
+    if (!t) continue;
+    if ('prop' in t && !has(t.prop)) return `${owner.export} has no prop "${t.prop}"`;
+    if ('component' in t && !exportsList.includes(t.component)) return `the code has no export "${t.component}"`;
+    if ('value' in t && !('prop' in t) && d.shape === 'enum' && enumOptions?.kind === 'enum' && !/\{/.test(t.value) && !enumOptions.options.includes(t.value)) return `"${t.value}" is not a value of ${d.prop} (${enumOptions.options.join(', ')})`;
+  }
+  return undefined;
+}
+
+export function mapComponent(component: string, sets: IRComponentSet[], api: ComponentApi, exportsList: string[] = [], opts: MapOptions = {}): CodeMapEntry {
   const entry: CodeMapEntry = { component, export: api.export, found: api.found, mappings: [], codeOnly: [], conflicts: [] };
   if (!api.found) { entry.conflicts.push(`No export "${api.export}" in code: the Figma API is kept.`); return entry; }
   const props = api.props;
   const used = new Set<string>();
-  const take = (m: PropMapping) => { entry.mappings.push(m); if (m.code) used.add(m.code); for (const t of Object.values(m.values ?? {})) if (t && 'prop' in t) used.add(t.prop); };
+  // A value made from another property ("{Position}-start") shares that property's prop: it does not reserve it.
+  const shared = (m: PropMapping) => Object.values(m.values ?? {}).some((t) => t && 'value' in t && !('prop' in t) && /\{/.test(String(t.value)));
+  const take = (m: PropMapping) => { entry.mappings.push(m); if (m.code && m.on !== 'parent' && !shared(m)) used.add(m.code); for (const t of Object.values(m.values ?? {})) if (t && 'prop' in t && m.on !== 'parent') used.add(t.prop); };
   const all = sets.flatMap((s) => s.properties);
+  // Reviewed decisions first, so name matching never takes a prop a person assigned elsewhere.
+  const decidedNames = new Set<string>();
+  for (const p of all) {
+    const d = opts.decided?.props[p.name];
+    if (!d || decidedNames.has(p.name)) continue;
+    const problem = decisionProblem(d, p, api, exportsList, opts.parent);
+    if (problem) { entry.conflicts.push(`Decision for Figma "${p.name}" not applied: ${problem}. Name matching is used instead.`); continue; }
+    decidedNames.add(p.name);
+    take({
+      figma: p.name, figmaType: p.type, shape: d.shape, ...(d.prop ? { code: d.prop } : {}), ...(d.values ? { values: d.values as Record<string, ValueTarget | null> } : {}),
+      confidence: 'high', reason: d.reason, decided: opts.decided!.status, ...(d.on ? { on: d.on } : {}), ...(d.shape === 'none' ? { confirmed: true } : {}),
+    });
+  }
   // Variant properties first (their values decide the most), then booleans, text and slots.
   const order = (p: IRProperty) => ({ VARIANT: 0, TEXT: 1, BOOLEAN: 2, INSTANCE_SWAP: 3 })[p.type];
   for (const p of [...all].sort((a, b) => order(a) - order(b))) {
+    if (decidedNames.has(p.name)) continue;
     const base = { figma: p.name, figmaType: p.type };
     if (p.type === 'VARIANT') {
       const opts = p.options ?? [];
@@ -264,16 +311,21 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
     else take({ ...base, shape: 'none', confidence: 'low', reason: 'No slot prop in code.' });
   }
   entry.codeOnly = props.map((p) => p.name).filter((n) => !used.has(n));
+  // Figma's order, as in the property panel.
+  const index = new Map(all.map((p, i) => [p.name, i] as const));
+  entry.mappings.sort((a, b) => (index.get(a.figma) ?? 0) - (index.get(b.figma) ?? 0));
   for (const m of entry.mappings) {
+    // Confirmed gaps are reviewed: listed in the map, not raised again for review.
+    if (m.confirmed) continue;
     if (m.shape === 'none') entry.conflicts.push(`Figma "${m.figma}" has no counterpart in code (${m.reason})`);
-    for (const [v, t] of Object.entries(m.values ?? {})) if (t === null) entry.conflicts.push(`Figma ${m.figma}=${v} has no counterpart in code${m.code ? ` (${m.code})` : ''}.`);
+    for (const [v, t] of Object.entries(m.values ?? {})) if (t === null && !m.decided) entry.conflicts.push(`Figma ${m.figma}=${v} has no counterpart in code${m.code ? ` (${m.code})` : ''}.`);
   }
   return entry;
 }
 
 /** Mappings the generator applies today: the generated component takes the code prop and value names. Children, slots,
  * inverted toggles and state props are listed for review; the generated component keeps Figma's shape for them. */
-export const applied = (m: PropMapping) => Boolean(m.code) && ((m.shape === 'enum' || m.shape === 'axis-to-boolean') || (m.shape === 'boolean' && (m.figmaType === 'BOOLEAN' || m.figmaType === 'VARIANT')));
+export const applied = (m: PropMapping) => Boolean(m.code) && m.on !== 'parent' && !Object.values(m.values ?? {}).some((t) => t && 'value' in t && /\{/.test(String(t.value))) && ((m.shape === 'enum' || m.shape === 'axis-to-boolean') || (m.shape === 'boolean' && (m.figmaType === 'BOOLEAN' || m.figmaType === 'VARIANT')));
 
 /** CODE-MAP.md: for review in the pull request. */
 export function codeMapReport(entries: CodeMapEntry[], from: string): string {
@@ -292,7 +344,7 @@ export function codeMapReport(entries: CodeMapEntry[], from: string): string {
   if (entries.length > found.length) lines.push(`Not in code (Figma API kept): ${entries.filter((e) => !e.found).map((e) => e.component).join(', ')}`, '');
   for (const e of found) {
     lines.push(`## ${e.component} → \`${e.export}\``, '', '| Figma | Code | How | Values | Confidence | Applied |', '| --- | --- | --- | --- | --- | --- |');
-    for (const m of e.mappings) lines.push(`| ${m.figma} | ${m.code ? `\`${m.code}\`` : '—'} | ${m.reason} | ${m.values ? Object.entries(m.values).map(([v, t]) => `${v} → ${fmt(t)}`).join('<br>') : ''} | ${m.confidence} | ${applied(m) ? 'yes' : m.code ? 'listed' : ''} |`);
+    for (const m of e.mappings) lines.push(`| ${m.figma} | ${m.code ? `\`${m.on === 'parent' ? 'parent.' : ''}${m.code}\`` : '—'} | ${m.decided ? `**Decision (${m.decided}):** ` : ''}${m.confirmed ? 'Not in code: ' : ''}${m.reason} | ${m.values ? Object.entries(m.values).map(([v, t]) => `${v} → ${fmt(t)}`).join('<br>') : ''} | ${m.confidence} | ${applied(m) ? 'yes' : m.code ? 'listed' : ''} |`);
     lines.push('');
     if (e.codeOnly.length) lines.push(`Only in code: ${e.codeOnly.map((n) => `\`${n}\``).join(', ')}`, '');
     if (e.conflicts.length) lines.push('For review:', '', ...e.conflicts.map((c) => `- ${c}`), '');
@@ -315,8 +367,10 @@ export function setActiveCodeMap(entries: { sets: IRComponentSet[]; entry: CodeM
 /** How a Figma variant property appears in code: its prop, each Figma value's code value, and whether it is a boolean. */
 export function codeAxis(set: Pick<IRComponentSet, 'name'>, figma: string): { prop: string; value: (figmaValue: string) => string | undefined; boolean: boolean } | undefined {
   const m = ACTIVE.get(set.name)?.get(figma);
-  if (!m?.code || !(m.shape === 'enum' || m.shape === 'axis-to-boolean' || m.shape === 'boolean')) return undefined;
+  if (!m?.code || m.on === 'parent' || !(m.shape === 'enum' || m.shape === 'axis-to-boolean' || m.shape === 'boolean')) return undefined;
   const direct = Object.fromEntries(Object.entries(m.values ?? {}).flatMap(([k, t]) => (t && 'value' in t && !('prop' in t) ? [[k, t.value]] : [])));
+  // A value made from another property ("{Position}-start") cannot be one generated prop value.
+  if (Object.values(direct).some((v) => /\{/.test(String(v)))) return undefined;
   // Two Figma values on one code value would merge two designs: keep Figma's names then.
   if (new Set(Object.values(direct)).size !== Object.values(direct).length) return undefined;
   return { prop: m.code, value: (v) => direct[v], boolean: m.shape !== 'enum' };

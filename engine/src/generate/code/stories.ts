@@ -56,17 +56,26 @@ const TAKEN = new Set(['Default', 'Error', 'Map', 'Set', 'Date', 'Image', 'Optio
 const figmaOfProp = (entry: CodeMapEntry, prop: string) => entry.mappings.some((m) => m.code === prop || Object.values(m.values ?? {}).some((t) => t && 'prop' in t && t.prop === prop));
 
 /** Code args for one Figma value, or a separate component, or nothing (a CSS state, or no counterpart). */
-function target(m: PropMapping, t: ValueTarget | null | undefined): { args?: Args; component?: string; withArgs?: boolean } | undefined {
+function target(m: PropMapping, t: ValueTarget | null | undefined, resolve: (v: string) => string = (v) => v): { args?: Args; component?: string; withArgs?: boolean; parentArgs?: Args } | undefined {
   if (!t || 'css' in t) return undefined;
   if ('component' in t) return { component: t.component, ...(t.withArgs ? { withArgs: true, args: {} } : {}) };
-  if ('prop' in t) return { args: { [t.prop]: t.value } };
-  if (t.value === 'base') return { args: {} };
-  if (m.shape === 'axis-to-boolean' || m.shape === 'boolean' || m.shape === 'inverted') return { args: { [m.code!]: t.value === 'true' } };
-  return { args: { [m.code!]: t.value } };
+  let a: Args;
+  if ('prop' in t) a = { [t.prop]: t.value };
+  else if (t.value === 'base') a = {};
+  else if (m.shape === 'axis-to-boolean' || m.shape === 'boolean' || m.shape === 'inverted') a = { [m.code!]: t.value === 'true' };
+  else a = { [m.code!]: resolve(String(t.value)) };
+  // A prop of the parent component (AccordionItem Size is Accordion's size).
+  return m.on === 'parent' ? { args: {}, parentArgs: a } : { args: a };
 }
 
+/** A mapping whose values name another Figma property ("{Position}-start"). */
+const templated = (m: PropMapping) => Object.values(m.values ?? {}).some((t) => t && 'value' in t && !('prop' in t) && /\{/.test(String(t.value)));
+const refsOf = (m: PropMapping) => new Set(Object.values(m.values ?? {}).flatMap((t) => (t && 'value' in t && !('prop' in t) ? [...String(t.value).matchAll(/\{([^}]+)\}/g)].map((x) => x[1]!) : [])));
+
 /** How Figma's value of a property is set in code, for all mapping shapes with values. */
-function valueTargets(m: PropMapping): Record<string, ValueTarget | null> | undefined {
+function valueTargets(m: PropMapping, defaultValue?: string): Record<string, ValueTarget | null> | undefined {
+  // Confirmed not in code: the code renders the Figma default; the other values have no counterpart.
+  if (m.confirmed && m.figmaType === 'VARIANT' && defaultValue !== undefined) return { [defaultValue]: { value: 'base' } };
   if (m.values) return m.values;
   if (m.figmaType === 'VARIANT' && m.shape === 'boolean' && m.code) return { True: { value: 'true' }, False: { value: 'false' }, true: { value: 'true' }, false: { value: 'false' } };
   return undefined;
@@ -78,6 +87,28 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
   const props = new Map(api.props.map((p) => [p.name, p]));
   const all = x.sets.flatMap((s) => s.properties);
   const byFigma = new Map(entry.mappings.map((m) => [m.figma, m]));
+  const defaults: Record<string, string> = Object.fromEntries(all.filter((p) => p.type === 'VARIANT').map((p) => [p.name, String(p.default)]));
+  // "{Position}" in a value: that property's code value in the same design.
+  const resolver = (ctx: Record<string, string>) => (v: string) => v.replace(/\{([^}]+)\}/g, (_, ref: string) => {
+    const fv = ctx[ref] ?? defaults[ref] ?? '';
+    const t = byFigma.get(ref) && valueTargets(byFigma.get(ref)!, defaults[ref])?.[fv];
+    return t && 'value' in t && !('prop' in t) ? String(t.value) : fv.toLowerCase();
+  });
+  /** Code args (and parent args) for a set of Figma values: plain mappings first, then values made from others. */
+  const argsAt = (ctx: Record<string, string>, only?: string) => {
+    const a: Args = {}, pa: Args = {};
+    let comp: string | undefined, withArgs = false, ok = true;
+    const ms = [...entry.mappings].filter((m) => m.figma in ctx && (!only || m.figma === only || refsOf(m).has(only))).sort((x, y) => Number(templated(x)) - Number(templated(y)));
+    for (const m of ms) {
+      const vt = valueTargets(m, defaults[m.figma]);
+      const t = vt ? target(m, vt[ctx[m.figma]!], resolver(ctx)) : undefined;
+      if (!t) { if (!(vt?.[ctx[m.figma]!] && 'value' in vt[ctx[m.figma]!]! && (vt[ctx[m.figma]!] as { value: string }).value === 'base')) ok = false; continue; }
+      if (t.component) { comp = t.component; withArgs = Boolean(t.withArgs); }
+      Object.assign(a, t.args ?? {});
+      Object.assign(pa, t.parentArgs ?? {});
+    }
+    return { a, pa, comp, withArgs, ok };
+  };
   const components = new Set<string>([exp, ...(x.parent ? [x.parent] : [])]);
   const used = new Set<string>(['Default']);
   const story = (s: string) => {
@@ -96,18 +127,25 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
   const actionsRequired: string[] = [];
   // Text and toggles first, then variants: the default variant decides when both set a prop (Text filled=False
   // leaves the field empty even though Figma's input text has copy).
-  const variantDefault = (p: IRComponentSet['properties'][number]) => { const m = byFigma.get(p.name); if (m) Object.assign(args, target(m, valueTargets(m)?.[String(p.default)])?.args ?? {}); };
+  const parentDefaults: Args = {};
+  const variantDefaults = () => { const r = argsAt(defaults); Object.assign(args, r.a); Object.assign(parentDefaults, r.pa); };
+  variantDefaults();
   for (const p of all) {
     const m = byFigma.get(p.name);
-    if (p.type === 'VARIANT') { variantDefault(p); continue; }
+    if (p.type === 'VARIANT') continue;
     if (!m?.code) continue;
+    if (m.on === 'parent') {
+      if (p.type === 'BOOLEAN' && (m.shape === 'boolean' || m.shape === 'inverted')) parentDefaults[m.code] = (String(p.default) === 'true') !== (m.shape === 'inverted');
+      else if (p.type === 'TEXT') parentDefaults[m.code] = String(p.default);
+      continue;
+    }
     // A field's typed text shows only in the variants that fill it (State=Filled, Text filled=True).
     const filledBy = entry.mappings.some((o) => o !== m && Object.values(o.values ?? {}).some((t) => t && 'prop' in t && t.prop === m.code));
     if (p.type === 'TEXT' && (m.shape === 'text' || m.shape === 'children') && !filledBy) args[m.code] = String(p.default);
     else if (p.type === 'BOOLEAN' && m.shape === 'boolean') args[m.code] = String(p.default) === 'true';
     else if (p.type === 'BOOLEAN' && m.shape === 'inverted') args[m.code] = String(p.default) !== 'true';
   }
-  for (const p of all) if (p.type === 'VARIANT') variantDefault(p);
+  variantDefaults();
   Object.assign(args, x.examples ?? {});
   // An id links labels and messages to the control (Carbon and most libraries need it for accessible names).
   if (props.has('id') && !('id' in args)) args.id = `${name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}-1`;
@@ -180,6 +218,7 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
   // Controls: every code prop, with the Figma property it comes from.
   const figmaOf = new Map<string, string[]>();
   for (const m of entry.mappings) {
+    if (m.on === 'parent') continue;
     for (const p of [m.code, ...Object.values(m.values ?? {}).flatMap((t) => (t && 'prop' in t ? [t.prop] : []))]) if (p) figmaOf.set(p, [...(figmaOf.get(p) ?? []), m.figma]);
   }
   const argTypes = api.props.map((p) => {
@@ -197,7 +236,13 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
 
   const idArg = 'id' in args;
   // Items are rendered inside their parent component, one parent per copy (a row of copies stays valid markup).
-  const wrap = (jsx: string) => (x.parent ? `<${x.parent}Story>${jsx}</${x.parent}Story>` : jsx);
+  // A component of the parent's own family (BreadcrumbSkeleton for a BreadcrumbItem) stands for the whole parent:
+  // it is not nested inside another one.
+  const wrap = (jsx: string, pa: Args = {}, comp?: string) => {
+    if (!x.parent || (comp && comp !== exp && comp.startsWith(x.parent))) return jsx;
+    const all2 = { ...parentDefaults, ...pa };
+    return `<${x.parent}Story${Object.keys(all2).length ? ` {...${obj(all2)}}` : ''}>${jsx}</${x.parent}Story>`;
+  };
   const deco = x.parent ? '\n  decorators: [inParent],' : '';
   // Several copies side by side: the same landmark or id repeats only because the story shows copies.
   
@@ -242,18 +287,21 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
     const m = byFigma.get(primary.name)!;
     for (const o of primary.options ?? []) {
       if (o === String(primary.default)) continue;
-      const t = target(m, m.values?.[o]);
-      if (!t?.args) continue;
+      const r = argsAt({ ...defaults, [primary.name]: o }, primary.name);
+      if (!r.ok || r.comp || Object.keys(r.pa).length) continue;
       const a = a11yFor(o, false);
-      stories.push(`/** Figma ${primary.name}=${o}. */\nexport const ${story(o)}: Story = {\n  name: ${q(o)},\n  args: ${obj(t.args)},${deco}${a.param ? `\n  parameters: {\n${a.why}    ${a.param},\n  },` : ''}\n};`);
+      stories.push(`/** Figma ${primary.name}=${o}. */\nexport const ${story(o)}: Story = {\n  name: ${q(o)},\n  args: ${obj(r.a)},${deco}${a.param ? `\n  parameters: {\n${a.why}    ${a.param},\n  },` : ''}\n};`);
     }
   }
   // One story per Figma variant property: each value, set the way code sets it.
   for (const p of variantProps) {
     const m = byFigma.get(p.name);
-    const vt = m ? valueTargets(m) : undefined;
-    if (!m || !vt) continue;
-    const cells = (p.options ?? []).map((o) => ({ o, t: target(m, vt[o]) })).filter((c) => c.t);
+    const vt = m ? valueTargets(m, defaults[m.figma]) : undefined;
+    if (!m || !vt || m.confirmed) continue;
+    const cells = (p.options ?? []).map((o) => {
+      const r = argsAt({ ...defaults, [p.name]: o }, p.name);
+      return { o, t: r.ok ? { args: r.a, parentArgs: r.pa, ...(r.comp ? { component: r.comp, withArgs: r.withArgs } : {}) } : undefined };
+    }).filter((c) => c.t);
     // A variant component (DefinitionTooltip) gets the base's props, but not the trigger element made for the base:
     // its child is the copy of that Figma variant.
     if (cells.length < 1) continue;
@@ -271,7 +319,7 @@ ${a.why}    controls: { disable: true },
   },
   render: (args) => (
     <Row>
-${cells.map((c, i) => `      <Labelled label=${q(c.o)}${cellAttrs(p.name, c.o, c.t!.args)}>${wrap(c.t!.component ? `<${c.t!.component}Story${c.t!.withArgs ? ` {...args}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''}${childArg ? ` children={${q(variantText(p.name, c.o) ?? c.o)}}` : ''}` : ''} />` : `<Component {...args} {...${obj(c.t!.args!)}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
+${cells.map((c, i) => `      <Labelled label=${q(c.o)}${cellAttrs(p.name, c.o, c.t!.args)}>${wrap(c.t!.component ? `<${c.t!.component}Story${c.t!.withArgs ? ` {...args}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''}${childArg ? ` children={${q(variantText(p.name, c.o) ?? c.o)}}` : ''}` : ''} />` : `<Component {...args} {...${obj(c.t!.args!)}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`, c.t!.parentArgs, c.t!.component)}</Labelled>`).join('\n')}
     </Row>
   ),
 };`);
@@ -293,7 +341,7 @@ ${a.why}    controls: { disable: true },
   render: (args) => (
     <Row>
       <Labelled label="Default"${cellAttrs(undefined, undefined, undefined)}>${wrap('<Component {...args} />')}</Labelled>
-${toggles.map((p, i) => `      <Labelled label=${q(`${p.name}: ${String(p.default) === 'true' ? 'off' : 'on'}`)}${cellAttrs(undefined, undefined, undefined)}>${wrap(`<Component {...args} ${byFigma.get(p.name)!.code}={${(String(p.default) !== 'true') !== (byFigma.get(p.name)!.shape === 'inverted')}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
+${toggles.map((p, i) => { const m = byFigma.get(p.name)!; const v = (String(p.default) !== 'true') !== (m.shape === 'inverted'); return `      <Labelled label=${q(`${p.name}: ${String(p.default) === 'true' ? 'off' : 'on'}`)}${cellAttrs(undefined, undefined, undefined)}>${m.on === 'parent' ? wrap(`<Component {...args}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`, { [m.code!]: v }) : wrap(`<Component {...args} ${m.code}={${v}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`; }).join('\n')}
     </Row>
   ),
 };`);
@@ -303,19 +351,10 @@ ${toggles.map((p, i) => `      <Labelled label=${q(`${p.name}: ${String(p.defaul
 
   // Every designed Figma variant through the map: the real component next to Figma, for the visual check.
   const rows = x.sets.flatMap((s) => s.variants.map((v) => {
-    const a: Args = {};
-    let comp: string | undefined;
-    let withArgs = false;
-    let ok = true;
-    for (const [prop, value] of Object.entries(v.values)) {
-      const m = byFigma.get(prop);
-      const vt = m ? valueTargets(m) : undefined;
-      const t = m && vt ? target(m, vt[value]) : undefined;
-      if (!t) { if (!(m && vt?.[value] && 'value' in vt[value]! && vt[value]!.value === 'base')) ok = false; continue; }
-      if (t.component) { comp = t.component; withArgs = Boolean(t.withArgs); }
-      Object.assign(a, t.args ?? {});
-    }
-    return { v, a, comp, withArgs, ok, width: Math.round(v.style.width ?? 0) };
+    // A variant property no mapping covers has no code counterpart: the variant cannot be set up.
+    const unmapped = Object.keys(v.values).some((k) => !byFigma.get(k) || !valueTargets(byFigma.get(k)!, defaults[k]));
+    const r = argsAt(v.values);
+    return { v, a: r.a, pa: r.pa, comp: r.comp, withArgs: r.withArgs, ok: r.ok && !unmapped, width: Math.round(v.style.width ?? 0) };
   })).filter((r) => r.ok);
   stories.push(`/** Every designed Figma variant that code can express, set through the Figma-to-code map (test only; compared with
  * Figma's renders by "ds-sync visual"). ${x.sets.reduce((n, s) => n + s.variants.length, 0) - rows.length} variant(s) need a hover, focus or press, or have no code counterpart. */
@@ -325,7 +364,7 @@ export const FigmaVariants: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
-${rows.map((r) => `      <div data-figma-variant=${q(r.v.nodeId)} title=${q(r.v.name)} style={{ display: 'flex', width: ${r.width} }}>${wrap(r.comp ? `<${r.comp}Story${r.withArgs ? ` {...args} {...${obj(r.a)}}${childArg ? ` children={${q(r.v.parts.find((pt) => pt.type === 'TEXT' && pt.text && !pt.hidden)?.text ?? r.comp)}}` : ''}` : ''} />` : `<Component {...args} {...${obj(r.a)}} />`)}</div>`).join('\n')}
+${rows.map((r) => `      <div data-figma-variant=${q(r.v.nodeId)} title=${q(r.v.name)} style={{ display: 'flex', width: ${r.width} }}>${wrap(r.comp ? `<${r.comp}Story${r.withArgs ? ` {...args} {...${obj(r.a)}}${childArg ? ` children={${q(r.v.parts.find((pt) => pt.type === 'TEXT' && pt.text && !pt.hidden)?.text ?? r.comp)}}` : ''}` : ''} />` : `<Component {...args} {...${obj(r.a)}} />`, r.pa, r.comp)}</div>`).join('\n')}
     </div>
   ),
 };`);
@@ -361,7 +400,7 @@ ${argTypes.join('\n')}
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-${x.parent ? `\n// ${exp} is used inside ${x.parent}.\nconst inParent: Decorator = (Story) => <${x.parent}Story><Story /></${x.parent}Story>;\n` : ''}
+${x.parent ? `\n// ${exp} is used inside ${x.parent}.\nconst inParent: Decorator = (Story) => ${wrap('<Story />')};\n` : ''}
 /** Figma default variant, rendered by ${exp}. */
 export const Default: Story = {${x.parent ? `\n  decorators: [inParent],\n` : ''}${defaultA11y.param ? `${x.parent ? '' : '\n'}  parameters: {\n${defaultA11y.why}    ${defaultA11y.param},\n  },\n` : ''}};
 

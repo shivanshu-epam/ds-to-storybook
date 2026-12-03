@@ -86,7 +86,8 @@ Figma names properties for designers (`Show Leading Icon`, `isIntermediate`, `Sc
 3. Hand over to the `review-decisions` skill: the user accepts, edits or rejects. Never accept on their behalf.
 4. `ds-sync generate` applies accepted decisions. `--decisions proposed` previews proposals; the report marks it.
 5. **Usage guidance** (the docs Usage section, missing until written): `ds-sync generate` writes one evidence file per component to `.ds-sync/usage/`. Run `ds-sync usage` (headless, same cost note as interpret) or, for a few components, the `write-usage` skill in this session, then record each answer with `ds-sync usage --from <answer.json> --only <Component>`. Every sentence must cite the evidence; the engine drops sentences that do not. The team accepts with `ds-sync decisions accept --only <set>`.
-6. When the team has existing component code, `ds-sync eval --reference <components folder> --decisions proposed` measures how many of its props the generated API matches. The reference is only for measuring: never give it to the interpret step.
+6. **Code map** (code mode, `generate.code`): `ds-sync generate` maps Figma properties to the real component's props by name and writes `.ds-sync/code-map/<Component>.json` for components with properties it could not map. Run `ds-sync map` (headless, same cost note) or the `map-code` skill in this session, and record each answer with `ds-sync map --from <answer.json> --only <Component>`. The engine keeps only mappings the code can express. Accepted decisions are checked against the code on every run; CODE-MAP.md shows any that no longer apply.
+7. When the team has existing component code, `ds-sync eval --reference <components folder> --decisions proposed` measures how many of its props the generated API matches. The reference is only for measuring: never give it to the interpret step.
 
 ## 6. Keep it in sync
 

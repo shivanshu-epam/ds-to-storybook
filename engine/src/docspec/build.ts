@@ -88,6 +88,8 @@ export interface DocSpecInput {
   /** Code mode: Figma values shown by interacting with the real component (hover, focus, press), and the variants
    * that need such a state. */
   interactive?: { values: Record<string, string[]>; variants: string[] };
+  /** Code mode: Figma items a reviewed decision confirms code has no counterpart for (a property, or some values). */
+  notInCode?: Record<string, { reason: string; values?: string[] }>;
 }
 
 export function buildDocSpec(x: DocSpecInput): DocSpec {
@@ -129,8 +131,15 @@ export function buildDocSpec(x: DocSpecInput): DocSpec {
         return { figma: o, coverage };
       });
     }
-    const valueMissing = values?.some((v) => v.coverage === 'missing');
+    let valueMissing = values?.some((v) => v.coverage === 'missing');
     const coverage: Coverage = mentioned ? 'shown' : arg || props.length ? 'control' : 'missing';
+    // Confirmed by a reviewed decision: the code has no counterpart. Not expected in the code's Storybook.
+    const none = x.notInCode?.[p.name];
+    if (none && !none.values) {
+      properties.push({ figma: p.name, type: p.type, props, role, default: p.default as string | boolean, control: 'hidden', coverage: 'n/a', ...(p.type === 'VARIANT' ? { values: (p.options ?? []).map((o) => ({ figma: o, coverage: 'n/a' as Coverage })) } : {}), description: { text: `Not in code: ${none.reason} (ds-sync.decisions.json).`, source: 'decision' } });
+      continue;
+    }
+    if (none?.values && values) { values = values.map((v) => (none.values!.includes(v.figma) && v.coverage === 'missing' ? { ...v, coverage: 'n/a' as Coverage } : v)); valueMissing = values.some((v) => v.coverage === 'missing'); }
     // A decision marks Figma construction properties internal: not API, so not expected in Storybook.
     if (decidedInternal(s, p.name)) {
       properties.push({ figma: p.name, type: p.type, props, role, default: p.default as string | boolean, control: 'hidden', coverage: 'n/a', ...(p.type === 'VARIANT' ? { values: (p.options ?? []).map((o) => ({ figma: o, coverage: 'n/a' as Coverage })) } : {}), description: { text: 'Internal: a Figma construction property, not part of the API (ds-sync.decisions.json).', source: 'decision' } });
@@ -152,7 +161,10 @@ export function buildDocSpec(x: DocSpecInput): DocSpec {
   const renderedIds = variantIds.filter((id) => (x.stories ?? '').includes(`'${id}'`) || (x.stories ?? '').includes(`"${id}"`));
   const rendered = renderedIds.length;
   const interactiveVariants = variantIds.filter((id) => !renderedIds.includes(id) && x.interactive?.variants.includes(id)).length;
-  if (rendered + interactiveVariants < variantIds.length) gaps.push({ item: 'variants', message: `${variantIds.length - rendered - interactiveVariants} of ${variantIds.length} designed Figma variants are not rendered in any story.` });
+  // Designs that use a value code confirmed it does not have: reviewed, not expected to render.
+  const naIds = new Set(x.sets.flatMap((s) => s.variants.filter((v) => !renderedIds.includes(v.nodeId) && !x.interactive?.variants.includes(v.nodeId) && Object.entries(v.values).some(([k, val]) => { const n = x.notInCode?.[k]; return n && (n.values ? n.values.includes(val) : String(s.properties.find((p) => p.name === k)?.default) !== val); })).map((v) => v.nodeId)));
+  const notInCode = naIds.size;
+  if (rendered + interactiveVariants + notInCode < variantIds.length) gaps.push({ item: 'variants', message: `${variantIds.length - rendered - interactiveVariants - notInCode} of ${variantIds.length} designed Figma variants are not rendered in any story.` });
 
   // Docs page sections required by the reference.
   const headings = [...(x.mdx ?? '').matchAll(/^#{2,3} (.+)$/gm)].map((m) => m[1]!.trim());
@@ -190,9 +202,9 @@ export function buildDocSpec(x: DocSpecInput): DocSpec {
     coverage: {
       properties: { total: properties.length, covered: propsCovered },
       values: { total: allValues.length, shown: allValues.filter((v) => v.coverage === 'shown').length, control: allValues.filter((v) => v.coverage === 'control' || v.coverage === 'test' || v.coverage === 'interactive').length, missing: valuesMissing },
-      variants: { total: variantIds.length, rendered, ...(x.interactive ? { interactive: interactiveVariants } : {}) },
+      variants: { total: variantIds.length, rendered, ...(x.interactive ? { interactive: interactiveVariants } : {}), ...(notInCode ? { notInCode } : {}) },
       sections: { required: sections.filter((s) => s.required).length, present: sections.filter((s) => s.required && s.status === 'present').length },
-      complete: propsCovered === properties.length && valuesMissing === 0 && rendered + interactiveVariants === variantIds.length,
+      complete: propsCovered === properties.length && valuesMissing === 0 && rendered + interactiveVariants + notInCode === variantIds.length,
     },
     gaps,
   };
@@ -210,12 +222,12 @@ export function coverageReport(specs: DocSpec[]): string {
     `- Components: ${specs.length}; every Figma item in Storybook: ${complete}/${specs.length}`,
     `- Figma properties in Storybook: ${sum((s) => s.coverage.properties.covered)}/${sum((s) => s.coverage.properties.total)}`,
     `- Property values: ${sum((s) => s.coverage.values.shown)} shown in a story, ${sum((s) => s.coverage.values.control)} reachable through a control or by interaction, ${sum((s) => s.coverage.values.missing)} missing`,
-    `- Designed variants rendered: ${sum((s) => s.coverage.variants.rendered)}/${sum((s) => s.coverage.variants.total)}${specs.some((s) => s.coverage.variants.interactive !== undefined) ? ` (plus ${sum((s) => s.coverage.variants.interactive ?? 0)} in a hover, focus or pressed state, shown by interacting with the real component)` : ''}`,
+    `- Designed variants rendered: ${sum((s) => s.coverage.variants.rendered)}/${sum((s) => s.coverage.variants.total)}${specs.some((s) => s.coverage.variants.interactive !== undefined) ? ` (plus ${sum((s) => s.coverage.variants.interactive ?? 0)} in a hover, focus or pressed state, shown by interacting with the real component)` : ''}${sum((s) => s.coverage.variants.notInCode ?? 0) ? `; ${sum((s) => s.coverage.variants.notInCode ?? 0)} use a value a reviewed decision confirms the code does not have` : ''}`,
     `- Required docs sections present: ${sum((s) => s.coverage.sections.present)}/${sum((s) => s.coverage.sections.required)}`,
     '',
     '| Component | Kind | Properties | Values (shown / control / missing) | Variants | Sections | Complete |',
     '| --- | --- | --- | --- | --- | --- | --- |',
-    ...specs.map((s) => `| ${s.component} | ${s.kind.title}${s.kind.from === 'fallback' ? ' (generic)' : ''} | ${s.coverage.properties.covered}/${s.coverage.properties.total} | ${s.coverage.values.shown} / ${s.coverage.values.control} / ${s.coverage.values.missing} | ${s.coverage.variants.rendered}${s.coverage.variants.interactive ? `+${s.coverage.variants.interactive}` : ''}/${s.coverage.variants.total} | ${s.coverage.sections.present}/${s.coverage.sections.required} | ${s.coverage.complete ? 'yes' : 'no'} |`),
+    ...specs.map((s) => `| ${s.component} | ${s.kind.title}${s.kind.from === 'fallback' ? ' (generic)' : ''} | ${s.coverage.properties.covered}/${s.coverage.properties.total} | ${s.coverage.values.shown} / ${s.coverage.values.control} / ${s.coverage.values.missing} | ${s.coverage.variants.rendered}${s.coverage.variants.interactive ? `+${s.coverage.variants.interactive}` : ''}${s.coverage.variants.notInCode ? ` (${s.coverage.variants.notInCode} n/a)` : ''}/${s.coverage.variants.total} | ${s.coverage.sections.present}/${s.coverage.sections.required} | ${s.coverage.complete ? 'yes' : 'no'} |`),
     '',
     '## Gaps',
     '',

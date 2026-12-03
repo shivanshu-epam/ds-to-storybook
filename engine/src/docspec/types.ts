@@ -75,8 +75,9 @@ export interface DocSpec {
   coverage: {
     properties: { total: number; covered: number };
     values: { total: number; shown: number; control: number; missing: number };
-    /** interactive: variants in a hover, focus or pressed state, shown by interacting with the real component. */
-    variants: { total: number; rendered: number; interactive?: number };
+    /** interactive: variants in a hover, focus or pressed state, shown by interacting with the real component.
+     * notInCode: variants using a value a reviewed decision confirms the code does not have. */
+    variants: { total: number; rendered: number; interactive?: number; notInCode?: number };
     sections: { required: number; present: number };
     /** Every Figma item is in Storybook (shown, a control, or rendered in the variants story). */
     complete: boolean;

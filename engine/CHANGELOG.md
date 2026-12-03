@@ -16,6 +16,25 @@ The Figma-to-code map now finds properties whose names differ from the code's bu
 - Variants that are separate components: "Expandable" on Search is `ExpandableSearch`, "Clickable" on Tile is `ClickableTile`; they get the same props.
 - "Open" with no prop for it counts as reached by interaction, like hover and focus.
 
+### Code map decisions and the map-code skill
+
+What name matching cannot settle is decided once, reviewed, and checked against the code on every run. On Carbon's real components, with the proposals previewed: every Figma item is in Storybook for 47 of 54 components (was 9), 348 of 353 Figma properties (was 258), 4 values missing (was 70), and 1,064 designed variants rendered (was 744) plus 617 shown by interaction and 252 confirmed as not in code. All 209 story tests pass.
+
+- `ds-sync.decisions.json` takes a `code` block per set, with its own status: for each Figma property, its shape (enum, boolean, inverted, text, children, slot, state, or none), the prop, per-value targets, a reason and evidence. A decision that names a prop, value or component the code does not have is not applied, and CODE-MAP.md says why.
+- A value can be built from another property: Alignment=Start is `"{Position}-start"`, so Position=Top with Alignment=Start renders `align="top-start"`.
+- A prop can live on the parent: `"on": "parent"` sets AccordionItem's Size on its Accordion.
+- `"shape": "none"` (or a value set to null) confirms the code has no counterpart. It counts as reviewed in DOCS-COVERAGE.md, not as a gap, and the docs page says why.
+- `ds-sync generate` writes one evidence file per component to `.ds-sync/code-map/`: every Figma property with its mapping today, what is still open, the code's props with their types and descriptions, the parent's props, and related exports. The new `map-code` skill proposes mappings from it. `ds-sync map` runs it headless (or records a session's answer with `--from`). Only mappings the code can express are kept, as a proposal for a person to accept.
+
+### Every story test passes on Carbon's real components
+
+- Figma's "Trigger" swap on a tooltip is its child: the stories render the designed trigger (a button around the designed icon).
+- Labels and messages Figma has only as text layers ("Choose a time") fill `labelText`, `label`, `legendText` and the invalid and warning texts. The component's own layers come first, and every fill is logged with where it came from.
+- Story cells take the Figma width when the design is fixed or fills its container, so fluid fields keep their size.
+- Disabled copies are exempt from the text contrast check (WCAG 1.4.3 exempts inactive components), only inside the disabled cell.
+- `generate.code.knownIssues` records reviewed accessibility issues in the team's own markup, per story and axe rule, with the reason. The docs page lists them, and every other rule is still checked.
+- A separate component from the parent's family (BreadcrumbSkeleton for a BreadcrumbItem) is not nested inside the parent.
+
 ## 0.3.0
 
 The first version published to npm, as `@shivanshu.mathur/ds-sync`: npm does not accept the unscoped name `ds-sync`, as too similar to `deasync`. The command it installs is still `ds-sync`. (0.2.0 was prepared but never published; its notes follow). It adds the documentation engine, code mode, usage guidance and enhance mode.

@@ -75,3 +75,15 @@ export function Hint(_: { children: ReactNode; label?: string; description?: str
 export function Picker(_: { labelText?: string; invalid?: boolean; invalidText?: string; disabled?: boolean; id?: string }): unknown {
   return null;
 }
+export function Popup(_: { align?: 'top' | 'top-start' | 'bottom' | 'bottom-start'; label: string }): unknown {
+  return null;
+}
+export function Group2(_: { size?: 'sm' | 'lg'; children?: ReactNode }): unknown {
+  return null;
+}
+export function Group2Item(_: { title?: string }): unknown {
+  return null;
+}
+export function Group2Skeleton(_: { rows?: number }): unknown {
+  return null;
+}
