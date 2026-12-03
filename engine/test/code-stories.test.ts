@@ -47,4 +47,21 @@ describe('code mode: stories of the real component', () => {
     expect(mdx).toMatch(/## Figma to code[\s\S]*Style[\s\S]*kind/);
     expect(mdx).toMatch(/### Only in code/);
   });
+
+  it('sets opposite toggles the other way round, and passes props to a variant component', () => {
+    const more = readComponentApis(src, ['Notice', 'Search']);
+    const tf = (name: string) => ({ name, rawName: name, type: 'VARIANT' as const, default: 'False', options: ['False', 'True'] });
+    const notice: IRComponentSet = { ...set, name: 'Notice', properties: [tf('High contrast'), { name: 'Close', rawName: 'Close#1', type: 'BOOLEAN', default: true }], variants: [variant('N:1', { 'High contrast': 'False' }), variant('N:2', { 'High contrast': 'True' })] };
+    const n = codeStories({ name: 'Notice', title: 'Notice', from: '@acme/ui', sets: [notice], entry: mapComponent('Notice', [notice], more.get('Notice')!, exportsList), api: more.get('Notice')!, fileKey: 'F' }).files[0]!.content;
+    expect(n).toContain('args: { lowContrast: true, hideCloseButton: false }');
+    expect(n).toContain("<Labelled label='True'><Component {...args} {...{ lowContrast: false }} /></Labelled>");
+    expect(n).toContain("<Labelled label='Close: off'><Component {...args} hideCloseButton={true} /></Labelled>");
+    expect(n).toMatch(/data-figma-variant='N:2'.*lowContrast: false/);
+
+    const search: IRComponentSet = { ...set, name: 'Search', properties: [tf('Expandable')], variants: [variant('S:1', { Expandable: 'False' }), variant('S:2', { Expandable: 'True' })] };
+    const t = codeStories({ name: 'Search', title: 'Search', from: '@acme/ui', sets: [search], entry: mapComponent('Search', [search], more.get('Search')!, exportsList), api: more.get('Search')!, fileKey: 'F' }).files[0]!.content;
+    expect(t).toContain("import { ExpandableSearch, Search } from '@acme/ui';");
+    expect(t).toContain("<Labelled label='True'><ExpandableSearchStory {...args} /></Labelled>");
+    expect(t).toMatch(/data-figma-variant='S:2'[^\n]*<ExpandableSearchStory \{\.\.\.args\}/);
+  });
 });

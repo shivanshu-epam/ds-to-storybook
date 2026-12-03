@@ -36,12 +36,12 @@ const obj = (a: Args) => `{ ${Object.entries(a).map(([k, v]) => `${/^[A-Za-z_$][
 const TAKEN = new Set(['Default', 'Error', 'Map', 'Set', 'Date', 'Image', 'Option', 'Range', 'File', 'Text', 'Node', 'Element', 'Event', 'Object', 'Array', 'String', 'Number', 'Boolean', 'Symbol', 'Promise', 'JSON', 'Math', 'URL', 'Selection', 'Location', 'History', 'Storage', 'Window', 'Document', 'Function', 'RegExp', 'Meta', 'StoryObj', 'Story', 'Labelled', 'Row', 'Matrix', 'fn']);
 
 /** Code args for one Figma value, or a separate component, or nothing (a CSS state, or no counterpart). */
-function target(m: PropMapping, t: ValueTarget | null | undefined): { args?: Args; component?: string } | undefined {
+function target(m: PropMapping, t: ValueTarget | null | undefined): { args?: Args; component?: string; withArgs?: boolean } | undefined {
   if (!t || 'css' in t) return undefined;
-  if ('component' in t) return { component: t.component };
+  if ('component' in t) return { component: t.component, ...(t.withArgs ? { withArgs: true, args: {} } : {}) };
   if ('prop' in t) return { args: { [t.prop]: t.value } };
   if (t.value === 'base') return { args: {} };
-  if (m.shape === 'axis-to-boolean' || m.shape === 'boolean') return { args: { [m.code!]: t.value === 'true' } };
+  if (m.shape === 'axis-to-boolean' || m.shape === 'boolean' || m.shape === 'inverted') return { args: { [m.code!]: t.value === 'true' } };
   return { args: { [m.code!]: t.value } };
 }
 
@@ -72,13 +72,20 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
   // Default args: Figma's default variant and copy, in code terms; required props get a value so the component renders.
   const args: Args = {};
   const actionsRequired: string[] = [];
+  // Text and toggles first, then variants: the default variant decides when both set a prop (Text filled=False
+  // leaves the field empty even though Figma's input text has copy).
+  const variantDefault = (p: IRComponentSet['properties'][number]) => { const m = byFigma.get(p.name); if (m) Object.assign(args, target(m, valueTargets(m)?.[String(p.default)])?.args ?? {}); };
   for (const p of all) {
     const m = byFigma.get(p.name);
+    if (p.type === 'VARIANT') { variantDefault(p); continue; }
     if (!m?.code) continue;
-    if (p.type === 'TEXT' && (m.shape === 'text' || m.shape === 'children')) args[m.code] = String(p.default);
-    else if (p.type === 'VARIANT') { const t = target(m, valueTargets(m)?.[String(p.default)]); Object.assign(args, t?.args ?? {}); }
+    // A field's typed text shows only in the variants that fill it (State=Filled, Text filled=True).
+    const filledBy = entry.mappings.some((o) => o !== m && Object.values(o.values ?? {}).some((t) => t && 'prop' in t && t.prop === m.code));
+    if (p.type === 'TEXT' && (m.shape === 'text' || m.shape === 'children') && !filledBy) args[m.code] = String(p.default);
     else if (p.type === 'BOOLEAN' && m.shape === 'boolean') args[m.code] = String(p.default) === 'true';
+    else if (p.type === 'BOOLEAN' && m.shape === 'inverted') args[m.code] = String(p.default) !== 'true';
   }
+  for (const p of all) if (p.type === 'VARIANT') variantDefault(p);
   Object.assign(args, x.examples ?? {});
   // An id links labels and messages to the control (Carbon and most libraries need it for accessible names).
   if (props.has('id') && !('id' in args)) args.id = `${name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()}-1`;
@@ -116,7 +123,7 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
     const figma = figmaOf.get(p.name);
     const desc = [figma ? `Figma: ${[...new Set(figma)].join(', ')}.` : 'Code only (not in Figma).', p.description ?? ''].filter(Boolean).join(' ');
     const control = p.type.kind === 'enum' ? `control: '${p.type.options.length > 5 ? 'select' : 'inline-radio'}', options: [${p.type.options.map(q).join(', ')}]`
-      : p.type.kind === 'boolean' ? "control: 'boolean'" : p.type.kind === 'string' || p.type.kind === 'node' ? "control: 'text'" : p.type.kind === 'number' ? "control: 'number'" : 'control: false';
+      : p.type.kind === 'boolean' ? "control: 'boolean'" : p.type.kind === 'string' || p.type.kind === 'node' || (p.type.kind === 'other' && /^(string \| number|number \| string)$/.test(p.type.text)) ? "control: 'text'" : p.type.kind === 'number' ? "control: 'number'" : 'control: false';
     return `    ${/^[A-Za-z_$][\w$]*$/.test(p.name) ? p.name : q(p.name)}: { ${control}, description: ${q(desc)} },`;
   });
   // Inherited props a Figma property maps to (children for the label text): controls too, with their Figma source.
@@ -158,14 +165,14 @@ export function codeStories(x: CodeStoriesInput): { files: GeneratedFile[]; show
     for (const c of cells) if (c.t!.component) components.add(c.t!.component);
     const skipped = (p.options ?? []).filter((o) => !cells.some((c) => c.o === o));
     const n = story(p.name);
-    const note = skipped.length ? `${skipped.join(', ')}: ${skipped.every((o) => vt[o] && 'css' in vt[o]!) ? 'real interactions on the component (hover, focus, press it)' : 'no counterpart in code'}.` : undefined;
+    const note = skipped.length ? `${skipped.join(', ')}: ${skipped.every((o) => vt[o] && 'css' in vt[o]!) ? 'real interactions on the component (hover, focus, press or open it)' : 'no counterpart in code'}.` : undefined;
     stories.push(`/** Figma ${p.name}${note ? `. ${note}` : ''} */
 export const ${n}: Story = {
   name: ${q(p.name)},
   parameters: { controls: { disable: true }, ${MULTI} },
   render: (args) => (
     <Row>
-${cells.map((c, i) => `      <Labelled label=${q(c.o)}>${wrap(c.t!.component ? `<${c.t!.component}Story />` : `<Component {...args} {...${obj(c.t!.args!)}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
+${cells.map((c, i) => `      <Labelled label=${q(c.o)}>${wrap(c.t!.component ? `<${c.t!.component}Story${c.t!.withArgs ? ` {...args}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''}` : ''} />` : `<Component {...args} {...${obj(c.t!.args!)}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
     </Row>
   ),
 };`);
@@ -173,7 +180,7 @@ ${cells.map((c, i) => `      <Labelled label=${q(c.o)}>${wrap(c.t!.component ? `
     shown.push(p.name);
   }
   // Figma booleans and slots that map to code: on and off.
-  const toggles = all.filter((p) => p.type === 'BOOLEAN' && byFigma.get(p.name)?.shape === 'boolean');
+  const toggles = all.filter((p) => p.type === 'BOOLEAN' && ['boolean', 'inverted'].includes(byFigma.get(p.name)?.shape ?? ''));
   if (toggles.length) {
     const n = story('Options');
     stories.push(`/** Figma boolean properties, each switched from its default. */
@@ -183,7 +190,7 @@ export const ${n}: Story = {
   render: (args) => (
     <Row>
       <Labelled label="Default">${wrap('<Component {...args} />')}</Labelled>
-${toggles.map((p, i) => `      <Labelled label=${q(`${p.name}: ${String(p.default) === 'true' ? 'off' : 'on'}`)}>${wrap(`<Component {...args} ${byFigma.get(p.name)!.code}={${String(p.default) !== 'true'}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
+${toggles.map((p, i) => `      <Labelled label=${q(`${p.name}: ${String(p.default) === 'true' ? 'off' : 'on'}`)}>${wrap(`<Component {...args} ${byFigma.get(p.name)!.code}={${(String(p.default) !== 'true') !== (byFigma.get(p.name)!.shape === 'inverted')}}${idArg ? ` id={\`\${args.id}-${i + 1}\`}` : ''} />`)}</Labelled>`).join('\n')}
     </Row>
   ),
 };`);
@@ -195,16 +202,17 @@ ${toggles.map((p, i) => `      <Labelled label=${q(`${p.name}: ${String(p.defaul
   const rows = x.sets.flatMap((s) => s.variants.map((v) => {
     const a: Args = {};
     let comp: string | undefined;
+    let withArgs = false;
     let ok = true;
     for (const [prop, value] of Object.entries(v.values)) {
       const m = byFigma.get(prop);
       const vt = m ? valueTargets(m) : undefined;
       const t = m && vt ? target(m, vt[value]) : undefined;
       if (!t) { if (!(m && vt?.[value] && 'value' in vt[value]! && vt[value]!.value === 'base')) ok = false; continue; }
-      if (t.component) comp = t.component;
+      if (t.component) { comp = t.component; withArgs = Boolean(t.withArgs); }
       Object.assign(a, t.args ?? {});
     }
-    return { v, a, comp, ok, width: Math.round(v.style.width ?? 0) };
+    return { v, a, comp, withArgs, ok, width: Math.round(v.style.width ?? 0) };
   })).filter((r) => r.ok);
   stories.push(`/** Every designed Figma variant that code can express, set through the Figma-to-code map (test only; compared with
  * Figma's renders by "ds-sync visual"). ${x.sets.reduce((n, s) => n + s.variants.length, 0) - rows.length} variant(s) need a hover, focus or press, or have no code counterpart. */
@@ -214,7 +222,7 @@ export const FigmaVariants: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
-${rows.map((r) => `      <div data-figma-variant=${q(r.v.nodeId)} title=${q(r.v.name)} style={{ display: 'flex', width: ${r.width} }}>${wrap(r.comp ? `<${r.comp}Story />` : `<Component {...args} {...${obj(r.a)}} />`)}</div>`).join('\n')}
+${rows.map((r) => `      <div data-figma-variant=${q(r.v.nodeId)} title=${q(r.v.name)} style={{ display: 'flex', width: ${r.width} }}>${wrap(r.comp ? `<${r.comp}Story${r.withArgs ? ` {...args} {...${obj(r.a)}}` : ''} />` : `<Component {...args} {...${obj(r.a)}} />`)}</div>`).join('\n')}
     </div>
   ),
 };`);
@@ -255,7 +263,7 @@ export const Default: Story = {${x.parent ? `\n  decorators: [inParent],\n` : ''
 ${stories.join('\n\n')}
 `;
   const table = (head: string[], rows: string[][]) => `<table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>{${JSON.stringify(c)}}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  const fmt = (t: ValueTarget | null) => (!t ? '—' : 'css' in t ? `:${t.css} (CSS)` : 'component' in t ? `<${t.component}>` : 'prop' in t ? `${t.prop}=${JSON.stringify(t.value)}` : t.value);
+  const fmt = (t: ValueTarget | null) => (!t ? '—' : 'css' in t ? (t.css === 'open' ? 'opened by interaction' : `:${t.css} (CSS)`) : 'component' in t ? `<${t.component}>` : 'prop' in t ? `${t.prop}=${JSON.stringify(t.value)}` : t.value);
   const desc = x.sets.map((s) => s.description).find((d) => d?.trim());
   const mdx = `import { Canvas, Controls, Meta, Primary, Title } from '@storybook/addon-docs/blocks';
 

@@ -39,3 +39,32 @@ type Polymorphic<T, P> = P & { as?: T };
 export const InlineNotification = <T = 'div'>(_: Polymorphic<T, { kind?: 'info' | 'error'; title?: string; children?: Node }>): unknown => null;
 
 export const ButtonKinds = ['primary'] as const;
+
+// Names that differ from Figma's but mean the same, or the opposite.
+export function Notice(_: { lowContrast?: boolean; hideCloseButton?: boolean; title?: string }): unknown {
+  return null;
+}
+export function Field(_: { defaultValue?: string; value?: string; labelText: string; enableCounter?: boolean; placeholder?: string }): unknown {
+  return null;
+}
+export function Search(_: { labelText: string; size?: 'sm' | 'md' | 'lg' }): unknown {
+  return null;
+}
+export function ExpandableSearch(_: { labelText: string; size?: 'sm' | 'md' | 'lg' }): unknown {
+  return null;
+}
+export function Choice(_: { checked?: boolean; defaultChecked?: boolean; indeterminate?: boolean; labelText: string }): unknown {
+  return null;
+}
+export function Group(_: { orientation?: 'horizontal' | 'vertical'; legendText: string }): unknown {
+  return null;
+}
+export function Tip(_: { defaultOpen?: boolean; label: string }): unknown {
+  return null;
+}
+export function Password(_: { type?: 'text' | 'password'; labelText: string }): unknown {
+  return null;
+}
+export function Progress(_: { value?: number; label: string }): unknown {
+  return null;
+}

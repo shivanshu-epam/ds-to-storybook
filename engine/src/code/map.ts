@@ -8,9 +8,10 @@ import type { ApiProp, ComponentApi } from './api.ts';
 export type ValueTarget =
   | { value: string }
   /** Another prop set to a value (Size=Expressive -> isExpressive: true). */
-  | { prop: string; value: string | boolean }
-  /** A separate component (State=Skeleton -> ButtonSkeleton). */
-  | { component: string }
+  | { prop: string; value: string | boolean | number }
+  /** A separate component (State=Skeleton -> ButtonSkeleton). withArgs: a variant of the same component
+   * (Expandable -> ExpandableSearch) that takes the same props, so stories pass them on. */
+  | { component: string; withArgs?: boolean }
   /** Handled by the browser, not a prop (hover, focus, pressed). */
   | { css: string };
 
@@ -41,11 +42,18 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const SIZE: Record<string, string> = { '2xlarge': '2xl', xxlarge: '2xl', '2xl': '2xl', xxl: '2xl', xlarge: 'xl', extralarge: 'xl', xl: 'xl', large: 'lg', lg: 'lg', l: 'lg', medium: 'md', md: 'md', m: 'md', small: 'sm', sm: 'sm', s: 'sm', xsmall: 'xs', extrasmall: 'xs', xs: 'xs', '2xsmall': '2xs', xxsmall: '2xs', '2xs': '2xs' };
 const canon = (s: string) => SIZE[norm(s)] ?? norm(s);
 const words = (s: string) => s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const PREFIX = new Set(['has', 'is', 'show', 'with', 'enable', 'enabled', 'hide', 'should']);
-const SYNONYM: Record<string, string> = { error: 'invalid', warning: 'warn', message: 'text', caption: 'text' };
+// "default" makes an uncontrolled initial value (defaultOpen, defaultSelected): the same Figma state.
+const PREFIX = new Set(['has', 'is', 'show', 'with', 'enable', 'enabled', 'hide', 'disable', 'should', 'default']);
+// Words that name the same thing in design and in code. "low" is the opposite of "high" (see NEGATIVE).
+const SYNONYM: Record<string, string> = {
+  error: 'invalid', warning: 'warn', message: 'text', caption: 'text', counter: 'count',
+  expanded: 'open', visible: 'open', checked: 'selected', low: 'high',
+};
 const core = (s: string) => words(s).filter((w) => !PREFIX.has(w)).map((w) => SYNONYM[w] ?? w);
-/** "Show label" vs hideLabel: the same words, opposite meaning. */
-const NEGATIVE = new Set(['hide', 'hidden', 'disable', 'no', 'without']);
+/** "Show label" vs hideLabel, "High contrast" vs lowContrast: the same words, opposite meaning. */
+const NEGATIVE = new Set(['hide', 'hidden', 'disable', 'no', 'without', 'low']);
+/** Words code adds to a Figma name without changing what it means: "Close" -> hideCloseButton, "Current" -> isCurrentPage. */
+const GENERIC = new Set(['button', 'page', 'icon', 'item', 'label', 'mode']);
 const inverted = (figma: string, code: string) => words(figma).some((w) => NEGATIVE.has(w)) !== words(code).some((w) => NEGATIVE.has(w));
 const APPEARANCE = new Set(['kind', 'variant', 'style', 'type', 'appearance', 'emphasis', 'intent', 'hierarchy', 'color', 'colour', 'theme']);
 const PSEUDO: Record<string, string> = { hover: 'hover', hovered: 'hover', focus: 'focus', focused: 'focus', active: 'pressed', pressed: 'pressed', focusvisible: 'focus' };
@@ -59,10 +67,34 @@ const STATE_PROPS: Record<string, string[]> = {
 const sameWords = (a: string[], b: string[]) => a.length > 0 && a.length === b.length && a.every((w) => b.includes(w));
 const nameScore = (figma: string, code: string) => {
   if (norm(figma) === norm(code)) return 1;
-  if (sameWords(core(figma), core(code))) return 0.9;
+  const f = core(figma), c = core(code);
+  if (sameWords(f, c)) return 0.9;
   if (APPEARANCE.has(norm(figma)) && APPEARANCE.has(norm(code))) return 0.5;
+  // One generic word more in code: "Close" -> hideCloseButton.
+  if (f.length > 0 && c.length === f.length + 1 && f.every((w) => c.includes(w)) && GENERIC.has(c.find((w) => !f.includes(w))!)) return 0.8;
   return 0;
 };
+
+/** The boolean prop that best matches a Figma name: the closest name, then a controlled prop before its default* twin. */
+const bestBoolean = (name: string, props: ApiProp[], used: Set<string>, min = 0.8) =>
+  props
+    .filter((c) => c.type.kind === 'boolean' && !used.has(c.name) && nameScore(name, c.name) >= min)
+    .sort((a, b) => nameScore(name, b.name) - nameScore(name, a.name) || Number(/^default/.test(a.name)) - Number(/^default/.test(b.name)))[0];
+
+/** A separate component for a Figma value: Skeleton -> ButtonSkeleton, Expandable -> ExpandableSearch. */
+const componentFor = (value: string, exp: string, exportsList: string[]): ValueTarget | undefined => {
+  const v = value.replace(/[^A-Za-z0-9]/g, '');
+  if (!v) return undefined;
+  if (exportsList.includes(`${exp}${v}`)) return { component: `${exp}${v}` };
+  if (exportsList.includes(`${v}${exp}`)) return { component: `${v}${exp}`, withArgs: true };
+  return undefined;
+};
+const TRUE = /^true$/i;
+/** Text properties that hold what a person typed into a field: its value, not a label. */
+const FIELD_WORDS = new Set(['input', 'body', 'query', 'field', 'value']);
+/** Takes text: string, or a union with string (defaultValue?: string | number). */
+const stringy = (c: ApiProp) => c.type.kind === 'string' || (c.type.kind === 'other' && /\bstring\b/.test(c.type.text));
+const why = (figma: string, code: string) => (norm(figma) === norm(code) ? 'Same name' : `Same meaning as ${code}`);
 
 function enumMatch(options: string[], code: string[]): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {};
@@ -90,10 +122,34 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
     if (p.type === 'VARIANT') {
       const opts = p.options ?? [];
       if (opts.length === 2 && opts.every((o) => /^(true|false)$/i.test(o))) {
-        const b = props.find((c) => c.type.kind === 'boolean' && !used.has(c.name) && nameScore(p.name, c.name) >= 0.9);
-        if (b && inverted(p.name, b.name)) take({ ...base, code: b.name, shape: 'inverted', confidence: 'medium', reason: `Opposite of ${b.name}.` });
-        else if (b) take({ ...base, code: b.name, shape: 'boolean', confidence: 'high', reason: `Same name, both true/false.` });
-        else take({ ...base, shape: 'none', confidence: 'low', reason: 'No boolean prop with this name in code.' });
+        const on = opts.find((o) => TRUE.test(o))!, off = opts.find((o) => !TRUE.test(o))!;
+        const b = bestBoolean(p.name, props, used);
+        const sure = (n: string) => (nameScore(p.name, n) >= 0.9 ? 'high' : 'medium');
+        if (b && inverted(p.name, b.name)) { take({ ...base, code: b.name, shape: 'inverted', values: { [on]: { value: 'false' }, [off]: { value: 'true' } }, confidence: 'medium', reason: `Opposite of ${b.name}.` }); continue; }
+        if (b) { take({ ...base, code: b.name, shape: 'boolean', confidence: sure(b.name), reason: `${why(p.name, b.name)}, both true/false.` }); continue; }
+        // "Horizontal" is a value of orientation.
+        // "Show text" on a password field is type="text".
+        const isValue = (o: string) => canon(o) === canon(p.name) || sameWords(core(p.name), words(o));
+        const e = props.find((c) => c.type.kind === 'enum' && !used.has(c.name) && c.type.options.some(isValue));
+        if (e && e.type.kind === 'enum') {
+          const value = e.type.options.find(isValue)!;
+          const other = e.type.options.length === 2 ? e.type.options.find((o) => o !== value)! : undefined;
+          take({ ...base, code: e.name, shape: 'enum', values: { [on]: { value }, [off]: other ? { value: other } : { value: 'base' } }, confidence: 'medium', reason: `"${p.name}" is ${e.name}="${value}".` });
+          continue;
+        }
+        // "Text filled": the field holds text (its value prop set to the Figma text).
+        const field = ['defaultValue', 'value'].map((n) => props.find((c) => c.name === n && stringy(c))).find(Boolean);
+        if (field && words(p.name).includes('filled')) {
+          const text = all.find((x) => x.type === 'TEXT' && words(x.name).some((w) => FIELD_WORDS.has(w)));
+          take({ ...base, code: field.name, shape: 'state', values: { [on]: { prop: field.name, value: String(text?.default ?? 'Text') }, [off]: { prop: field.name, value: '' } }, confidence: 'medium', reason: `Filled: ${field.name} is set.` });
+          continue;
+        }
+        // "Expandable" on Search is ExpandableSearch; "Skeleton" on DataTable is DataTableSkeleton.
+        const comp = componentFor(p.name, api.export, exportsList);
+        if (comp) { take({ ...base, shape: 'state', values: { [on]: comp, [off]: { value: 'base' } }, confidence: 'medium', reason: `True is the separate component ${(comp as { component: string }).component}.` }); continue; }
+        // "Open" with no prop for it: the menu or list opens when a person clicks the component.
+        if (sameWords(core(p.name), ['open'])) { take({ ...base, shape: 'state', values: { [on]: { css: 'open' }, [off]: { value: 'base' } }, confidence: 'medium', reason: 'Opens by interaction (click or keyboard); no prop sets it.' }); continue; }
+        take({ ...base, shape: 'none', confidence: 'low', reason: 'No boolean prop with this name in code.' });
         continue;
       }
       const isState = opts.some((o) => PSEUDO[norm(o)] || norm(o) === 'disabled');
@@ -115,13 +171,22 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
         if (b) return { prop: b.name, value: true };
         const own = booleanFor(o, props, used);
         if (own) return { prop: own.name, value: true };
-        const comp = exportsList.find((e) => e === `${api.export}${o.replace(/[^A-Za-z0-9]/g, '')}`);
-        return comp ? { component: comp } : null;
+        // State=Filled: the field holds Figma's input text.
+        if (n === 'filled') {
+          const fp = ['defaultValue', 'value'].map((x) => props.find((c) => c.name === x && stringy(c))).find(Boolean);
+          const text = all.find((x) => x.type === 'TEXT' && words(x.name).some((w) => FIELD_WORDS.has(w)));
+          if (fp) return { prop: fp.name, value: String(text?.default ?? 'Text') };
+        }
+        // "25%" on a progress bar is value={25}.
+        const pct = /^(\d+(?:\.\d+)?)\s*%$/.exec(o.trim());
+        const num = props.find((c) => c.name === 'value' && c.type.kind === 'number');
+        if (pct && num) return { prop: num.name, value: Number(pct[1]) };
+        return componentFor(o, api.export, exportsList) ?? null;
       };
       if (best) {
         for (const o of opts) {
           const m = best.matched[o];
-          values[o] = m ? { value: m } : isState ? stateValue(o) : booleanFor(o, props, used) ? { prop: booleanFor(o, props, used)!.name, value: true } : null;
+          values[o] = m ? { value: m } : isState ? stateValue(o) : booleanFor(o, props, used) ? { prop: booleanFor(o, props, used)!.name, value: true } : componentFor(o, api.export, exportsList) ?? null;
         }
         take({ ...base, code: best.prop.name, shape: 'enum', values, confidence: best.score >= 1.5 ? 'high' : 'medium', reason: `${opts.filter((o) => best!.matched[o]).length}/${opts.length} values match ${best.prop.name}${nameScore(p.name, best.prop.name) >= 0.9 ? ', same name' : ''}.` });
         continue;
@@ -141,13 +206,22 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
         }
         if (entry.mappings.at(-1)?.figma === p.name) continue;
       }
+      // Unchecked / Checked / Indeterminate: the default is the base, each other value a boolean prop or a component.
+      {
+        const t = Object.fromEntries(opts.map((o) => [o, String(p.default) === o ? ({ value: 'base' } as ValueTarget) : stateValue(o)]));
+        // Values code has no counterpart for stay listed (null); at least one other value must map.
+        if (opts.length > 1 && t[String(p.default)] && opts.some((o) => o !== String(p.default) && t[o])) {
+          take({ ...base, shape: 'state', values: t, confidence: 'medium', reason: 'Each value is a prop or a component of its own; the default is the base.' });
+          continue;
+        }
+      }
       take({ ...base, shape: 'none', confidence: 'low', reason: 'No code prop has these values.' });
       continue;
     }
     if (p.type === 'BOOLEAN') {
-      const b = props.find((c) => c.type.kind === 'boolean' && !used.has(c.name) && nameScore(p.name, c.name) >= 0.9);
+      const b = bestBoolean(p.name, props, used);
       if (b && inverted(p.name, b.name)) { take({ ...base, code: b.name, shape: 'inverted', confidence: 'medium', reason: `Opposite of ${b.name}: Figma on is ${b.name}={false}.` }); continue; }
-      if (b) { take({ ...base, code: b.name, shape: 'boolean', confidence: 'high', reason: 'Same name.' }); continue; }
+      if (b) { take({ ...base, code: b.name, shape: 'boolean', confidence: nameScore(p.name, b.name) >= 0.9 ? 'high' : 'medium', reason: `${why(p.name, b.name)}.` }); continue; }
       // A Figma toggle that shows a slot: the slot prop's presence in code ("Icon" -> renderIcon).
       const shares = (c: ApiProp) => core(c.name).some((w) => w !== 'text' && core(p.name).includes(w));
       const s = props.find((c) => (c.type.kind === 'node' || (c.type.kind === 'other' && c.type.text === 'component')) && shares(c)) ?? props.find((c) => c.type.kind === 'string' && shares(c));
@@ -164,6 +238,10 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
       if (t) { take({ ...base, code: t.name, shape: 'text', confidence: nameScore(p.name, t.name) >= 0.9 ? 'high' : 'medium', reason: 'Text prop with a matching name.' }); continue; }
       // Inputs and toggles hold a value, not content (a button inherits `value` too, so only these count).
       const formControl = props.some((c) => ['value', 'checked', 'toggled', 'defaultValue'].includes(c.name)) || api.inherited.some((n) => ['placeholder', 'checked', 'readOnly'].includes(n));
+      // "Input text" in a field is what was typed: its value (uncontrolled, so the story stays editable). A "Text
+      // filled" variant may already have claimed the same prop: both describe the field's value.
+      const field = ['defaultValue', 'value'].map((n) => props.find((c) => c.name === n && stringy(c))).find((c) => c && (!used.has(c.name) || entry.mappings.some((m) => m.shape === 'state' && (m.code === c.name || Object.values(m.values ?? {}).some((t) => t && 'prop' in t && t.prop === c.name)))));
+      if (formControl && field && words(p.name).some((w) => FIELD_WORDS.has(w))) { take({ ...base, code: field.name, shape: 'text', confidence: 'medium', reason: `The text typed into the field: ${field.name}.` }); continue; }
       if (api.accepts.children && !formControl && !used.has('children')) { take({ ...base, code: 'children', shape: 'children', confidence: 'medium', reason: 'The component takes children; the Figma text is its content.' }); continue; }
       take({ ...base, shape: 'none', confidence: 'low', reason: 'No text prop in code.' });
       continue;
@@ -188,7 +266,7 @@ export const applied = (m: PropMapping) => Boolean(m.code) && ((m.shape === 'enu
 
 /** CODE-MAP.md: for review in the pull request. */
 export function codeMapReport(entries: CodeMapEntry[], from: string): string {
-  const fmt = (t: ValueTarget | null) => (!t ? '—' : 'value' in t && !('prop' in t) ? `\`${t.value}\`` : 'prop' in t ? `\`${t.prop}={${JSON.stringify(t.value)}}\`` : 'component' in t ? `<\`${t.component}\`>` : `CSS :${t.css}`);
+  const fmt = (t: ValueTarget | null) => (!t ? '—' : 'value' in t && !('prop' in t) ? `\`${t.value}\`` : 'prop' in t ? `\`${t.prop}={${JSON.stringify(t.value)}}\`` : 'component' in t ? `<\`${t.component}\`>` : t.css === 'open' ? 'opened by interaction' : `CSS :${t.css}`);
   const found = entries.filter((e) => e.found);
   const lines = [
     '# Figma to code map',

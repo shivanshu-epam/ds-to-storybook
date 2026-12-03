@@ -2,6 +2,20 @@
 
 All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
+## Unreleased
+
+### Code mode matches what a person would
+
+The Figma-to-code map now finds properties whose names differ from the code's but mean the same, or the opposite. On Carbon's real components, the Figma properties in Storybook went from 211 to 258 of 353, the designed variants rendered from 330 to 744 of 1991 (plus 617 shown by interaction), and the passing story tests from 136 to 176.
+
+- Opposites: "Close" is `hideCloseButton={false}`, "High contrast" is `lowContrast={false}`, "Overflow" is `disableOverflow={false}`. They now get stories and variant renders.
+- Same meaning: Visible, Expanded and Open match `open` or `defaultOpen`; Selected matches `checked`; Show count matches `enableCounter`; Current matches `isCurrentPage` (one generic extra word, such as Button or Page, is allowed).
+- A true/false property named after a value of an enum prop: "Horizontal" is `orientation="horizontal"`, and "Show text" on a password field is `type="text"`.
+- Values that are props of their own: Unchecked / Checked / Indeterminate, Invalid / Warning / Read-only, and percentages ("25%" is `value={25}`).
+- Field text: "Input text" is the field's `defaultValue`, shown only in the variants that fill it (Text filled=True, State=Filled).
+- Variants that are separate components: "Expandable" on Search is `ExpandableSearch`, "Clickable" on Tile is `ClickableTile`; they get the same props.
+- "Open" with no prop for it counts as reached by interaction, like hover and focus.
+
 ## 0.3.0
 
 The first version published to npm, as `@shivanshu.mathur/ds-sync`: npm does not accept the unscoped name `ds-sync`, as too similar to `deasync`. The command it installs is still `ds-sync`. (0.2.0 was prepared but never published; its notes follow). It adds the documentation engine, code mode, usage guidance and enhance mode.
