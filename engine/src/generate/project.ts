@@ -242,9 +242,13 @@ export function Stack({ children }: { children: ReactNode }) {
   return <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 24 }}>{children}</div>;
 }
 
-export function Labelled({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * One labelled copy in a row. width: the Figma design's width, for components that fill their container (a fluid
+ * field shrinks to nothing without it). inactive: a disabled copy, which WCAG 1.4.3 exempts from text contrast.
+ */
+export function Labelled({ label, children, width, inactive }: { label: string; children: ReactNode; width?: number; inactive?: boolean }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+    <div data-inactive={inactive ? '' : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: width ? 'stretch' : 'flex-start', gap: 8, ...(width ? { width } : {}) }}>
       <span style={caption}>{label}</span>
       {children}
     </div>

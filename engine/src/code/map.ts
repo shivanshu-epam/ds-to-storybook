@@ -75,6 +75,11 @@ const nameScore = (figma: string, code: string) => {
   return 0;
 };
 
+/** Figma and code name the same thing ("Error text" and invalidText, "Label text" and labelText). */
+export const sameName = (figma: string, code: string) => nameScore(figma, code) >= 0.9;
+/** Words of a name, lower case: "labelText" -> ["label", "text"]. */
+export const nameWords = words;
+
 /** The boolean prop that best matches a Figma name: the closest name, then a controlled prop before its default* twin. */
 const bestBoolean = (name: string, props: ApiProp[], used: Set<string>, min = 0.8) =>
   props
@@ -244,6 +249,12 @@ export function mapComponent(component: string, sets: IRComponentSet[], api: Com
       if (formControl && field && words(p.name).some((w) => FIELD_WORDS.has(w))) { take({ ...base, code: field.name, shape: 'text', confidence: 'medium', reason: `The text typed into the field: ${field.name}.` }); continue; }
       if (api.accepts.children && !formControl && !used.has('children')) { take({ ...base, code: 'children', shape: 'children', confidence: 'medium', reason: 'The component takes children; the Figma text is its content.' }); continue; }
       take({ ...base, shape: 'none', confidence: 'low', reason: 'No text prop in code.' });
+      continue;
+    }
+    // The element a tooltip or popover attaches to is the component's child: "Trigger" on Tooltip is children.
+    const childrenProp = props.find((c) => c.name === 'children' && c.type.kind === 'node');
+    if (childrenProp && !used.has('children') && words(p.name).some((w) => ['trigger', 'anchor', 'target'].includes(w))) {
+      take({ ...base, code: 'children', shape: 'slot', confidence: 'medium', reason: 'The element the component attaches to: its child.' });
       continue;
     }
     // A swap whose visibility toggle already maps to a slot prop is that same slot.

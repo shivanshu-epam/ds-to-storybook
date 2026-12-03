@@ -64,4 +64,38 @@ describe('code mode: stories of the real component', () => {
     expect(t).toContain("<Labelled label='True'><ExpandableSearchStory {...args} /></Labelled>");
     expect(t).toMatch(/data-figma-variant='S:2'[^\n]*<ExpandableSearchStory \{\.\.\.args\}/);
   });
+
+  it('renders the designed trigger, fills labels and messages from Figma copy, and keeps tests precise', () => {
+    const more = readComponentApis(src, ['Hint', 'Picker']);
+    const part = (over: Record<string, unknown>) => ({ path: String(over.name), parent: '', style: {} as never, type: 'FRAME', ...over }) as never;
+    const hint: IRComponentSet = {
+      ...set, name: 'Hint',
+      properties: [{ name: 'Position', rawName: 'Position', type: 'VARIANT', default: 'Top', options: ['Top', 'Bottom'] }, { name: 'Trigger', rawName: 'Trigger#1', type: 'INSTANCE_SWAP', default: '1:2' }],
+      variants: ['Top', 'Bottom'].map((v, i) => ({ ...variant(`H:${i}`, { Position: v }), parts: [part({ name: 'Content', type: 'INSTANCE', instanceProps: { 'Hint text': 'Saved to drafts' } }), part({ name: 'Trigger', type: 'INSTANCE', instanceOf: 'Help', refs: { mainComponent: 'Trigger' } })] })),
+    };
+    const h = codeStories({ name: 'Hint', title: 'Hint', from: '@acme/ui', sets: [hint], entry: mapComponent('Hint', [hint], more.get('Hint')!, exportsList), api: more.get('Hint')!, fileKey: 'F', icons: { from: '@acme/icons', names: new Set(['Help']) } });
+    const t = h.files[0]!.content;
+    expect(t).toContain("import { Help } from '@acme/icons';");
+    expect(t).toMatch(/children: <button type="button" aria-label='Help'[^>]*><Help \/><\/button>/);
+    expect(t).toContain("children: { control: false,");
+    expect(t).toContain("label: 'Saved to drafts'");
+    expect(h.copied).toEqual(['label = "Saved to drafts" (Figma "Hint text" on "Content")']);
+
+    const states = ['Enabled', 'Error', 'Disabled'];
+    const picker: IRComponentSet = {
+      ...set, name: 'Picker',
+      properties: [{ name: 'State', rawName: 'State', type: 'VARIANT', default: 'Enabled', options: states }],
+      variants: states.map((v, i) => ({ ...variant(`P:${i}`, { State: v }), style: { width: 288, sizingH: 'FIXED' } as never, parts: [part({ name: 'Choose a time', parent: 'Label margin', type: 'TEXT', text: 'Choose a time' }), part({ name: 'Menu', type: 'INSTANCE', instanceProps: { 'Label text': 'Label', 'Error text': 'Pick a valid time' } })] })),
+    };
+    const known = [{ story: 'State', rules: ['aria-allowed-attr'], reason: 'Upstream markup.' }, { story: 'Nope', rules: ['x'], reason: 'y' }];
+    const pk = codeStories({ name: 'Picker', title: 'Picker', from: '@acme/ui', sets: [picker], entry: mapComponent('Picker', [picker], more.get('Picker')!, exportsList), api: more.get('Picker')!, fileKey: 'F', knownIssues: known });
+    const ps = pk.files[0]!.content;
+    expect(ps).toContain("labelText: 'Choose a time'");
+    expect(ps).toContain("invalidText: 'Pick a valid time'");
+    expect(ps).toContain("<Labelled label='Disabled' width={288} inactive>");
+    expect(ps).toContain("{ id: 'color-contrast', selector: '*:not([data-inactive] *)' }, { id: 'aria-allowed-attr', enabled: false }");
+    expect(ps).toContain('// Known issue (config code.knownIssues): aria-allowed-attr: Upstream markup.');
+    expect(pk.unknownIssues).toEqual(['Nope']);
+    expect(pk.files[1]!.content).toMatch(/## Known issues[\s\S]*aria-allowed-attr[\s\S]*Upstream markup\./);
+  });
 });

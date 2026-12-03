@@ -68,3 +68,10 @@ export function Password(_: { type?: 'text' | 'password'; labelText: string }): 
 export function Progress(_: { value?: number; label: string }): unknown {
   return null;
 }
+type ReactNode = Node | boolean;
+export function Hint(_: { children: ReactNode; label?: string; description?: string; align?: 'top' | 'bottom' }): unknown {
+  return null;
+}
+export function Picker(_: { labelText?: string; invalid?: boolean; invalidText?: string; disabled?: boolean; id?: string }): unknown {
+  return null;
+}
