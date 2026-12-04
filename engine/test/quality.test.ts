@@ -22,7 +22,7 @@ describe('quality report', () => {
     const [complete, works, looks, sourced] = qualityGates(input);
     expect(complete).toMatchObject({ status: 'pass', value: '1/2 components' });
     expect(works).toMatchObject({ status: 'fail', value: '1/2 story tests', open: ['Button › Hover: axe: color-contrast'] });
-    expect(looks).toMatchObject({ status: 'fail', value: '2/3 variants matched or explained (66.7%)', open: ['Tag › C: 22% different, cause not found'] });
+    expect(looks).toMatchObject({ status: 'fail', value: '2/3 variants matched or explained (66.7%)', open: ['Tag › C: 22% different, other'] });
     expect(looks!.details).toContain('Differences by cause: 1 anti-aliasing, 1 other');
     expect(sourced).toMatchObject({ status: 'fail', value: '1/2 components with reviewed usage guidance' });
     expect(sourced!.details[0]).toBe('Described from Figma (description or documentation frames) or an accepted decision: 1/2');

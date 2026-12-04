@@ -11,6 +11,7 @@
 import type { CheckResult } from '../docspec/check.ts';
 import type { DocSpec } from '../docspec/types.ts';
 import type { DecisionsFile } from '../decisions/decisions.ts';
+import { RENDERER_CAUSES, type Cause } from '../visual/visual.ts';
 
 export type GateStatus = 'pass' | 'fail' | 'not run';
 
@@ -85,10 +86,12 @@ export function qualityGates(x: QualityInput): Gate[] {
   const vis = x.visual?.version === x.figma.version ? x.visual.results ?? [] : [];
   if (vis.length) {
     const matched = vis.filter((r) => r.verdict === 'match').length;
-    const explained = vis.filter((r) => r.explained ?? r.verdict === 'match').length;
+    // Decided here from each variant's cause (not a stored flag): matched, or different only because the two renderers differ.
+    const ok = (r: (typeof vis)[number]) => !r.error && (r.verdict === 'match' || (r.cause !== undefined && RENDERER_CAUSES.has(r.cause as Cause)));
+    const explained = vis.filter(ok).length;
     const causes = new Map<string, number>();
     for (const r of vis) if (r.cause) causes.set(r.cause, (causes.get(r.cause) ?? 0) + 1);
-    const open = vis.filter((r) => !(r.explained ?? r.verdict === 'match'));
+    const open = vis.filter((r) => !ok(r));
     gates.push({
       id: 'looks', title: 'Looks right', status: open.length ? 'fail' : 'pass', value: `${explained}/${vis.length} variants matched or explained (${pct(explained, vis.length)})`,
       details: [
@@ -96,7 +99,7 @@ export function qualityGates(x: QualityInput): Gate[] {
         ...(causes.size ? [`Differences by cause: ${[...causes.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', ')}`] : []),
         'The full comparison, with Figma and Storybook images side by side: .ds-sync/visual/report.html',
       ],
-      open: open.slice(0, 20).map((r) => `${r.component} › ${r.name}: ${r.error ?? `${r.diff}% different, cause not found`}`),
+      open: open.sort((a, b) => b.diff - a.diff).slice(0, 25).map((r) => `${r.component} › ${r.name}: ${r.error ?? `${r.diff}% different, ${r.cause ?? 'cause not found'}${r.detail ? ` (${r.detail})` : ''}`}`),
     });
   } else gates.push({ id: 'looks', title: 'Looks right', status: 'not run', value: x.visual?.results?.length ? 'out of date' : 'not run', details: [x.visual?.results?.length ? `The last visual check was for Figma version ${x.visual.version}; this Storybook is from ${x.figma.version}. Run ds-sync visual again.` : 'Run the visual check with Storybook running: ds-sync visual'], open: [] });
 

@@ -66,12 +66,16 @@ export interface VariantResult {
  */
 export type Cause = 'size' | 'anti-aliasing' | 'offset' | 'colour' | 'other';
 export const CAUSES: Record<Cause, string> = {
-  size: 'The rendered box is not Figma\'s size',
+  size: 'The rendered box is not Figma\'s size: to review',
   'anti-aliasing': 'Differences only on edges and text: Figma and Chrome draw them differently',
-  offset: 'A shift of one or two pixels: spacing, padding or a text baseline',
-  colour: 'A fill or text colour differs',
-  other: 'Not classified: needs a person',
+  offset: 'A shift of one or two pixels: text baseline or rounding',
+  colour: 'A fill or text colour differs: to review',
+  other: 'Not classified: to review',
 };
+/** Causes that come from the two renderers, not from the design or the code: explained without a person. Size and
+ * colour describe what differs, not why: each one is a finding (a generator bug, a token, a design inconsistency)
+ * until a person fixes or accepts it. */
+export const RENDERER_CAUSES = new Set<Cause>(['anti-aliasing', 'offset']);
 
 /**
  * Below 2% and the same size (±1px), the renders match (anti-aliasing and font hinting). Up to 10%, or a size
@@ -166,8 +170,8 @@ export const classify = (r: VariantResult, pixels?: { cause: Cause; detail?: str
   return pixels;
 };
 
-/** Matched, or not matching with a known cause (anything but "other" and errors). */
-export const explained = (r: VariantResult) => !r.error && (verdict(r) === 'match' || (r.cause !== undefined && r.cause !== 'other'));
+/** Matched, or different only because Figma and Chrome render differently (anti-aliasing, a pixel of offset). */
+export const explained = (r: VariantResult) => !r.error && (verdict(r) === 'match' || (r.cause !== undefined && RENDERER_CAUSES.has(r.cause)));
 
 export async function runVisual(source: VisualSource, o: VisualOptions): Promise<{ results: VariantResult[]; report: string }> {
   const scale = o.scale ?? 2;
@@ -306,7 +310,7 @@ function reportHtml(m: VisualManifest, results: VariantResult[]): string {
   }).sort((a, b) => b.worst - a.worst);
   const row = (r: VariantResult) => `<tr class="${verdict(r)}">
   <td><b>${esc(r.name)}</b><br><code>${esc(r.nodeId)}</code></td>
-  <td class="num">${r.error ? '—' : `${r.diff}%`}<br><span class="badge">${verdict(r)}</span>${r.cause ? `<br><span class="cause ${r.cause === 'other' ? 'open' : ''}">${esc(r.cause)}</span>${r.detail ? `<br><small>${esc(r.detail)}</small>` : ''}` : ''}</td>
+  <td class="num">${r.error ? '—' : `${r.diff}%`}<br><span class="badge">${verdict(r)}</span>${r.cause ? `<br><span class="cause ${RENDERER_CAUSES.has(r.cause) ? '' : 'open'}">${esc(r.cause)}</span>${r.detail ? `<br><small>${esc(r.detail)}</small>` : ''}` : ''}</td>
   <td class="num">Figma ${r.figmaSize.join('×')}<br>Code ${r.codeSize.join('×')}</td>
   ${r.files ? `<td><img src="${r.files.figma}" alt="Figma render"></td><td><img src="${r.files.code}" alt="Storybook render"></td><td><img src="${r.files.diff}" alt="Difference"></td>` : `<td colspan="3">${esc(r.error ?? '')}</td>`}
 </tr>`;

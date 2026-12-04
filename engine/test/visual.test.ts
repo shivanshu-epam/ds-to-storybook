@@ -55,6 +55,9 @@ describe('visual check', () => {
     expect(classify({ ...r, diff: 1 })).toBeUndefined();
     expect(explained({ ...r, diff: 5, cause: 'offset' })).toBe(true);
     expect(explained({ ...r, diff: 5, cause: 'other' })).toBe(false);
+    // Size and colour say what differs, not why: findings for a person, not explained.
+    expect(explained({ ...r, diff: 5, cause: 'size' })).toBe(false);
+    expect(explained({ ...r, diff: 5, cause: 'colour' })).toBe(false);
     expect(explained({ ...r, diff: 1 })).toBe(true);
   });
 
