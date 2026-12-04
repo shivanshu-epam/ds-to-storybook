@@ -135,6 +135,25 @@ export function acceptKnownIssue(stories: string, issue: string | Record<string,
   return withImport.replace(/parameters: \{ ?/, `parameters: {\n    // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:\n${lines.join('\n')}\n    a11y: { test: inModes(${modes}) ? 'todo' : 'error' },\n    `);
 }
 
+/**
+ * The accepted design issues that apply to a component: its own, and those of every component it renders (a page of
+ * buttons in the orange brand fails where the button does). Each inherited reason names the component it comes from.
+ * Mode-specific issues stay mode-specific; an issue accepted in every mode makes the result apply in every mode.
+ */
+export function inheritedIssue(name: string, issues: Record<string, string | Record<string, string>>, nested: Iterable<string>): string | Record<string, string> | undefined {
+  const own = issues[name];
+  const parts = [...new Set(nested)].filter((n) => n !== name && issues[n]).sort().map((n) => [n, issues[n]!] as const);
+  if (!parts.length) return own;
+  const all = [...(own ? [[name, own] as const] : []), ...parts];
+  const label = (n: string, why: string) => (n === name ? why : `${n}: ${why}`);
+  if (all.some(([, i]) => typeof i === 'string')) {
+    return all.map(([n, i]) => (typeof i === 'string' ? label(n, i) : Object.entries(i).map(([m, w]) => `${m}: ${label(n, w)}`).join('; '))).join('; ');
+  }
+  const merged: Record<string, string> = {};
+  for (const [n, i] of all) for (const [m, w] of Object.entries(i as Record<string, string>)) merged[m] = merged[m] ? `${merged[m]}; ${label(n, w)}` : label(n, w);
+  return merged;
+}
+
 function knownIssueNotes(issue: string | Record<string, string>): string[] {
   return typeof issue === 'string'
     ? [`Known design issue (accessibility checks report instead of failing): ${issue}`]
@@ -308,6 +327,22 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     for (const v of set.variants) registry.set(v.nodeId, entry);
   }
   const lookupEntry = (id: string) => registry.get(id);
+  // Every component a component renders, through nested instances at any depth.
+  const nestedComponents = (sets: IRComponentSet[]) => {
+    const out = new Set<string>();
+    const seen = new Set<IRComponentSet>();
+    const queue = [...sets];
+    for (let st = queue.pop(); st; st = queue.pop()) {
+      if (seen.has(st)) continue;
+      seen.add(st);
+      for (const v of st.variants) for (const part of v.parts) {
+        const e = part.instanceComponentId ? registry.get(part.instanceComponentId) : undefined;
+        if (e && !out.has(e.component)) { out.add(e.component); queue.push(e.set); }
+      }
+    }
+    return out;
+  };
+  const issueOf = (name: string, sets: IRComponentSet[]) => inheritedIssue(name, gen.overrides?.knownIssues ?? {}, nestedComponents(sets));
 
   // Sidebar: category titles from configuration, and building blocks (Figma's "_" / "." / "Base" convention, or configuration).
   for (const c of plan) {
@@ -332,12 +367,12 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
           ...(radioControl && radioSet ? { related: { control: { name: radioControl.name, set: radioSet } } } : {}),
           instance: (part) => {
             const entry = part.instanceComponentId ? registry.get(part.instanceComponentId) : undefined;
-            return entry ? instanceRef(entry, part, iconMap, lookupEntry) : undefined;
+            return entry ? instanceRef(entry, part, iconMap, lookupEntry, c.template) : undefined;
           },
           lookup: lookupEntry,
         })
       : SPECIALISED[c.template](ctx, c.name);
-    const issue = gen.overrides?.knownIssues?.[c.name];
+    const issue = issueOf(c.name, Object.values(ctx.sets));
     if (issue) {
       // Accepted design issue: axe still runs and reports, but does not fail the story tests (in the listed modes).
       for (const f of result.files) if (f.path.endsWith('.stories.tsx')) f.content = acceptKnownIssue(f.content, issue);
@@ -384,7 +419,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       name: c.name, template, sets, report: result.report, ...(itemBehaviour ? { itemBehaviour } : {}), ...(nestedBehaviour ? { nestedBehaviour } : {}),
       css: (result.core as GenericCore | undefined)?.css ?? result.files.find((f) => f.path.endsWith('.module.css'))?.content ?? '',
       buildingBlock: blockOf(c), ...(visual[c.name] ? { visual: visual[c.name] } : {}),
-      knownIssues: issueCount(gen.overrides?.knownIssues?.[c.name]),
+      knownIssues: issueCount(issueOf(c.name, sets)),
       questions: sets.reduce((n, s) => n + (decisionsFile?.sets[s.name]?.questions?.length ?? 0), 0),
       described: sets.some((s) => s.description.trim()) || Boolean(leadSentence(sets.flatMap((s) => s.docFrames))) || Boolean(docs.decidedDescription),
       describedProps: Object.keys(docs.descriptions ?? {}).length,
@@ -431,7 +466,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const core = result.core as GenericCore | undefined;
       const comp = compositions.get(c.name) ?? [];
       const exposed = (core?.exposed ?? []).map((e) => ({ prop: e.prop, layer: e.exposed!.name, figma: e.figma, component: e.exposed!.entry.component }));
-      const issue = gen.overrides?.knownIssues?.[c.name];
+      const issue = issueOf(c.name, Object.values(ctx.sets));
       const docsInput: Parameters<typeof docsPage>[0] = {
         name: c.name, title, framework,
         tier: c.template === 'accordion' || comp.length || exposed.length ? 3 : c.template === 'generic' ? 1 : 2,
@@ -584,12 +619,12 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         if (c.template !== 'action' && c.template !== 'checkbox' && c.template !== 'accordion') {
           r = wcGeneric(ctx, c.name, result.core as GenericCore, o, (part) => {
             const entry = part.instanceComponentId ? registry.get(part.instanceComponentId) : undefined;
-            return entry ? instanceRef(entry, part, iconMap, lookupEntry) : undefined;
+            return entry ? instanceRef(entry, part, iconMap, lookupEntry, c.template) : undefined;
           }, tagOf);
         } else if (c.template === 'action') r = wcAction(ctx, c.name, result.core as ActionCore, o);
         else if (c.template === 'checkbox') r = wcCheckbox(ctx, c.name, result.core as CheckboxCore, o);
         else r = wcAccordion(ctx, c.name, result.core as AccordionCore, o);
-        const issue = gen.overrides?.knownIssues?.[c.name];
+        const issue = issueOf(c.name, Object.values(ctx.sets));
         if (issue) for (const f of r.files) if (f.path.endsWith('.stories.ts')) f.content = acceptKnownIssue(f.content, issue);
         wc.push({ name: c.name, r });
         outFiles.push(...r.files);

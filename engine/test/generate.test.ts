@@ -172,6 +172,15 @@ describe('known issues per mode', () => {
     expect(out).toContain(`a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },\n    figma: {}`);
     expect(acceptKnownIssue(stories, 'always')).toContain("a11y: { test: 'todo' },");
   });
+
+  it('applies the accepted issues of the components a component renders, naming each source', async () => {
+    const { inheritedIssue } = await import('../src/generate/index.ts');
+    const issues = { Button: { 'project=b': 'orange is 3.28:1' }, Badge: { 'theme=dark': 'dark text is 3.5:1' }, Page: { 'theme=dark': 'own issue' }, Icon: 'always low' };
+    expect(inheritedIssue('Page', issues, ['Button', 'Badge', 'Spacer'])).toEqual({ 'theme=dark': 'own issue; Badge: dark text is 3.5:1', 'project=b': 'Button: orange is 3.28:1' });
+    expect(inheritedIssue('Card', issues, ['Button'])).toEqual({ 'project=b': 'Button: orange is 3.28:1' });
+    expect(inheritedIssue('Card', issues, ['Spacer'])).toBeUndefined();
+    expect(inheritedIssue('Toolbar', issues, ['Icon', 'Button'])).toBe('project=b: Button: orange is 3.28:1; Icon: always low');
+  });
 });
 
 describe('variants that share their values', () => {
