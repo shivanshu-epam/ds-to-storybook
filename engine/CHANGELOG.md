@@ -2,7 +2,9 @@
 
 All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
-## Unreleased
+## 0.4.0
+
+Code mode for a whole library: a Storybook of the team's real components that shows everything Figma designs, with what name matching cannot settle decided once and reviewed. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.
 
 ### Code mode matches what a person would
 
