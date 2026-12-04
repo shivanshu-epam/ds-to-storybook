@@ -6,6 +6,21 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-list-item';
 
+/**
+ * A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ *
+ * When to use:
+ * - Use a list item for one row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ * - Stack list items in a List container to show a vertical set of related items.
+ * - Choose the type that matches what the row represents, because each type has a fixed set of content.
+ * - To let people pick items, add a Checkbox as a leading or trailing control for multi-select lists, or a Radio for single-select lists.
+ *
+ * When not to use:
+ * - Do not use a list for data people compare across attributes: use a table.
+ * - Do not put a leading control and a leading icon in the same row: use one or the other.
+ *
+ * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ */
 const meta = {
   title: "Components/List-item/ListItem",
   component: 'ds-list-item',
@@ -38,11 +53,11 @@ export const TypeAndState: Story = {
   name: "Type and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Type by State", ["Default","Menu","File","Setting"], ["Default","Hover","Pressed","Focused","Disabled","Selected","Activated","Dragged","Skeleton"], (r, c) => {
+    matrix("Type by State", ["Default","Menu","File","Setting"], ["Default","Hover","Pressed","Focus","Disabled","Selected","Activated","Dragged","Skeleton"], (r, c) => {
       if (r === "Default" && c === "Default") return html`<ds-list-item type="default" state="default" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Default" && c === "Hover") return html`<ds-list-item type="default" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="hover"></ds-list-item>`;
       if (r === "Default" && c === "Pressed") return html`<ds-list-item type="default" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="pressed"></ds-list-item>`;
-      if (r === "Default" && c === "Focused") return html`<ds-list-item type="default" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
+      if (r === "Default" && c === "Focus") return html`<ds-list-item type="default" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
       if (r === "Default" && c === "Disabled") return html`<ds-list-item type="default" state=${args.state} size=${args.size} ?disabled=${true} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Default" && c === "Selected") return html`<ds-list-item type="default" state="selected" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Default" && c === "Activated") return html`<ds-list-item type="default" state="activated" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
@@ -51,7 +66,7 @@ export const TypeAndState: Story = {
       if (r === "Menu" && c === "Default") return html`<ds-list-item type="menu" state="default" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Menu" && c === "Hover") return html`<ds-list-item type="menu" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="hover"></ds-list-item>`;
       if (r === "Menu" && c === "Pressed") return html`<ds-list-item type="menu" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="pressed"></ds-list-item>`;
-      if (r === "Menu" && c === "Focused") return html`<ds-list-item type="menu" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
+      if (r === "Menu" && c === "Focus") return html`<ds-list-item type="menu" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
       if (r === "Menu" && c === "Disabled") return html`<ds-list-item type="menu" state=${args.state} size=${args.size} ?disabled=${true} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Menu" && c === "Selected") return html`<ds-list-item type="menu" state="selected" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Menu" && c === "Activated") return html`<ds-list-item type="menu" state="activated" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
@@ -60,7 +75,7 @@ export const TypeAndState: Story = {
       if (r === "File" && c === "Default") return html`<ds-list-item type="file" state="default" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "File" && c === "Hover") return html`<ds-list-item type="file" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="hover"></ds-list-item>`;
       if (r === "File" && c === "Pressed") return html`<ds-list-item type="file" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="pressed"></ds-list-item>`;
-      if (r === "File" && c === "Focused") return html`<ds-list-item type="file" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
+      if (r === "File" && c === "Focus") return html`<ds-list-item type="file" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
       if (r === "File" && c === "Disabled") return html`<ds-list-item type="file" state=${args.state} size=${args.size} ?disabled=${true} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "File" && c === "Selected") return html`<ds-list-item type="file" state="selected" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "File" && c === "Activated") return html`<ds-list-item type="file" state="activated" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
@@ -69,7 +84,7 @@ export const TypeAndState: Story = {
       if (r === "Setting" && c === "Default") return html`<ds-list-item type="setting" state="default" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Setting" && c === "Hover") return html`<ds-list-item type="setting" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="hover"></ds-list-item>`;
       if (r === "Setting" && c === "Pressed") return html`<ds-list-item type="setting" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="pressed"></ds-list-item>`;
-      if (r === "Setting" && c === "Focused") return html`<ds-list-item type="setting" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
+      if (r === "Setting" && c === "Focus") return html`<ds-list-item type="setting" state=${args.state} size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl} data-force-state="focus"></ds-list-item>`;
       if (r === "Setting" && c === "Disabled") return html`<ds-list-item type="setting" state=${args.state} size=${args.size} ?disabled=${true} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Setting" && c === "Selected") return html`<ds-list-item type="setting" state="selected" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;
       if (r === "Setting" && c === "Activated") return html`<ds-list-item type="setting" state="activated" size=${args.size} ?disabled=${args.disabled} ?has-leading-control=${args.hasLeadingControl} ?has-trailing-control=${args.hasTrailingControl}></ds-list-item>`;

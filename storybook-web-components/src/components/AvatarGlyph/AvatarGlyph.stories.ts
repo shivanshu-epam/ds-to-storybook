@@ -6,6 +6,22 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-avatar-glyph';
 
+/**
+ * An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ *
+ * When to use:
+ * - Use AvatarGlyph to represent a person or entity at a glance with an image, an icon or initials.
+ * - Use it on its own when you need the avatar alone, without a name or email beside it.
+ * - Use it to represent a person with their photo or initials, or a system account, bot or non-person entity with an icon.
+ * - Use AvatarGlyph where it is static and decorative: it has no hover or interactive states, so it does not look clickable.
+ *
+ * When not to use:
+ * - Do not use AvatarGlyph alone to identify someone next to their name and email: use AvatarIdentity.
+ * - Do not use AvatarGlyph when the avatar opens a profile card or menu: use AvatarIdentity, which has hover, focus and other interactive states.
+ * - Do not rely on the avatar as the only way to identify a person: show their name too.
+ *
+ * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ */
 const meta = {
   title: "Components/Avatar/AvatarGlyph",
   component: 'ds-avatar-glyph',

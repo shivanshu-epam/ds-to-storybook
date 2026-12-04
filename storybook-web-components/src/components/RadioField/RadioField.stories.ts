@@ -6,12 +6,28 @@ import { expect, userEvent, within } from 'storybook/test';
 import { matrix, shadowOf } from '../../storybook/layout';
 import './ds-radio-field';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a RadioField when users must pick exactly one option from a set, and each option needs its own value text.
+ * - Place RadioFields inside a RadioGroup, because selecting one radio clears the others in its group.
+ * - Use a RadioField when an option needs an error or warning message shown with a status icon, through its Invalid and Warning states.
+ * - Keep the set small enough that every option is visible at once.
+ *
+ * When not to use:
+ * - Do not use a RadioField when users may choose several options: use a Checkbox, the equivalent control for multi-select lists.
+ * - Do not use a RadioField when you need only the circle with no label: use RadioControl.
+ * - Do not use radio buttons for a long list of options: use a select.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: "Components/Radio/RadioField",
   component: 'ds-radio-field',
-  args: { label: undefined, checked: false, state: "enabled", position: "left", disabled: false },
+  args: { label: undefined, checked: false, state: "default", position: "left", disabled: false },
   argTypes: {
-    state: { control: 'inline-radio', options: ["enabled", "invalid", "warning", "read-only", "skeleton"], description: "Figma: State" },
+    state: { control: 'inline-radio', options: ["invalid", "warning", "skeleton", "default", "read-only"], description: "Figma: State" },
     position: { control: 'inline-radio', options: ["left", "right"], description: "Figma: Position" },
   },
   render: (args) => html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position=${args.position ?? nothing} ?disabled=${args.disabled}></ds-radio-field>`,
@@ -38,21 +54,21 @@ export const PositionAndState: Story = {
   name: "Position and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Position by State", ["Left","Right"], ["Enabled","Focused","Invalid","Warning","Read-Only","Disabled","Skeleton"], (r, c) => {
-      if (r === "Left" && c === "Enabled") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="enabled" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
-      if (r === "Left" && c === "Focused") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="left" ?disabled=${args.disabled} data-force-state="focus"></ds-radio-field>`;
+    matrix("Position by State", ["Left","Right"], ["Invalid","Warning","Disabled","Skeleton","Default","Focus","Read-only"], (r, c) => {
       if (r === "Left" && c === "Invalid") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="invalid" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
       if (r === "Left" && c === "Warning") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="warning" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
-      if (r === "Left" && c === "Read-Only") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="read-only" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
       if (r === "Left" && c === "Disabled") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="left" ?disabled=${true}></ds-radio-field>`;
       if (r === "Left" && c === "Skeleton") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="skeleton" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
-      if (r === "Right" && c === "Enabled") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="enabled" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
-      if (r === "Right" && c === "Focused") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="right" ?disabled=${args.disabled} data-force-state="focus"></ds-radio-field>`;
+      if (r === "Left" && c === "Default") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="default" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
+      if (r === "Left" && c === "Focus") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="left" ?disabled=${args.disabled} data-force-state="focus"></ds-radio-field>`;
+      if (r === "Left" && c === "Read-only") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="read-only" position="left" ?disabled=${args.disabled}></ds-radio-field>`;
       if (r === "Right" && c === "Invalid") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="invalid" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
       if (r === "Right" && c === "Warning") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="warning" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
-      if (r === "Right" && c === "Read-Only") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="read-only" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
       if (r === "Right" && c === "Disabled") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="right" ?disabled=${true}></ds-radio-field>`;
       if (r === "Right" && c === "Skeleton") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="skeleton" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
+      if (r === "Right" && c === "Default") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="default" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
+      if (r === "Right" && c === "Focus") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state=${args.state ?? nothing} position="right" ?disabled=${args.disabled} data-force-state="focus"></ds-radio-field>`;
+      if (r === "Right" && c === "Read-only") return html`<ds-radio-field label=${args.label ?? nothing} ?checked=${args.checked} state="read-only" position="right" ?disabled=${args.disabled}></ds-radio-field>`;
       return html``;
     }),
 };

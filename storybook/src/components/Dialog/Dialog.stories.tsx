@@ -7,6 +7,22 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { Dialog, type DialogProps } from './Dialog';
 
+/**
+ * A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ *
+ * When to use:
+ * - Use a dialog to focus the user on exactly one task or decision; it blocks the page until that is resolved.
+ * - Use it to get an immediate response the user needs to continue something they just started.
+ * - Use it to notify the user of urgent information tied to their current work.
+ * - Use it to confirm a decision, especially a destructive or irreversible one.
+ *
+ * When not to use:
+ * - Do not use a dialog for information that isn't urgent: use an inline Alert instead.
+ * - Do not use a dialog for tasks users repeat often, or when even the largest size isn't enough room: let them complete it on the page, or use a full page.
+ * - Do not open a dialog from inside another dialog.
+ *
+ * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ */
 const meta = {
   title: 'Components/Dialog/Dialog',
   component: Dialog,
@@ -27,7 +43,7 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   project=project-b: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1)
+    //   project=project-b: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
     //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1
     a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '348:627' }, generator: 'dialog' },
@@ -74,7 +90,7 @@ export const Default: Story = {
 /** The close button closes it. */
 export const CloseButton: Story = {
   name: "Close button",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { open: undefined, defaultOpen: true },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -88,7 +104,7 @@ export const CloseButton: Story = {
 /** Figma Type=Alert is an alertdialog. */
 export const AlertRole: Story = {
   name: "Alert role",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { type: 'alert' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('alertdialog')).toBeInTheDocument();
@@ -171,7 +187,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

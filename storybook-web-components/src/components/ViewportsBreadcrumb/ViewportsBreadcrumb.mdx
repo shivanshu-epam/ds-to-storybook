@@ -2,13 +2,14 @@
 import { Meta, Title, Canvas, Controls, Source } from '@storybook/addon-docs/blocks';
 import * as Stories from './ViewportsBreadcrumb.stories';
 
-<Meta of={Stories} />
+<Meta of={Stories} tags={['!dev']} />
 
 <Title>ViewportsBreadcrumb</Title>
 
 ## Overview
 
 <p>{"A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level."}</p>
+<p>{"Building block: Figma marks it as internal (its name starts with \"_\" or \".\" or ends with \"Base\"), so it is not listed in the sidebar. Use the parent component unless you are composing your own."}</p>
 
 ## Preview
 
@@ -44,7 +45,7 @@ The default configuration (every property at its Figma default).
 
 ## Accessibility
 
-<ul><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
+<ul><li>{"Known design issue in project=project-b (accessibility checks report instead of failing there): BreadcrumbItem: Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"}</li><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
 
 ## Code
 

@@ -11,7 +11,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** Figma: Size. Default sm. */
   size?: 'sm' | 'md' | 'lg';
   /** Figma: State. Default default. "error" also sets aria-invalid. */
-  state?: 'default' | 'error';
+  state?: 'default' | 'error' | 'filled';
   /** Figma: State=Disabled. */
   disabled?: boolean;
   /** Figma: Required (boolean). Default true. Also sets the native required attribute. */

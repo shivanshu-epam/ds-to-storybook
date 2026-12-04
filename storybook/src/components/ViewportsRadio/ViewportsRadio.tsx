@@ -19,7 +19,7 @@ export function ViewportsRadio({ viewport = 'mobile', className, ...rest }: View
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-viewport={viewport} {...rest}>
       <span className={styles.radioMobile} data-layer="radioMobile">{"Radio / Mobile"}</span>
       <div className={styles.responsiveContent} data-layer="responsiveContent">
-        <span className={styles.liveRadioControl} data-layer="liveRadioControl"><RadioControl /></span>
+        <span className={styles.liveRadioControl} data-layer="liveRadioControl"><RadioControl aria-label="Live / radiocontrol" /></span>
         <span className={styles.liveRadioField} data-layer="liveRadioField"><RadioField /></span>
         <span className={styles.liveRadioGroup} data-layer="liveRadioGroup"><RadioGroup /></span>
       </div>

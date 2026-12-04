@@ -6,6 +6,22 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-dropdown-trigger';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use DropdownTrigger as the field of a dropdown, the select control that opens a menu of options.
+ * - The trigger shows the selected option, or placeholder text when nothing is selected.
+ * - Pair it with DropdownMenu for the option list, or use Dropdown, which combines the trigger and the menu.
+ * - Use a dropdown when people choose one option from a list that is too long to show all at once.
+ *
+ * When not to use:
+ * - Do not use a dropdown for two to five options that fit on screen: use radio buttons.
+ * - Do not use a dropdown to start actions: use a menu.
+ * - When you need the field and its open option list together, use Dropdown instead of placing DropdownTrigger on its own.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: "Components/Dropdown/DropdownTrigger",
   component: 'ds-dropdown-trigger',
@@ -36,22 +52,22 @@ export const SizeAndState: Story = {
   name: "Size and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Size by State", ["Small","Medium","Large"], ["Default","Hover","Focused","Disabled","Error","Read-only"], (r, c) => {
+    matrix("Size by State", ["Small","Medium","Large"], ["Default","Hover","Focus","Disabled","Error","Read-only"], (r, c) => {
       if (r === "Small" && c === "Default") return html`<ds-dropdown-trigger size="small" state="default" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Small" && c === "Hover") return html`<ds-dropdown-trigger size="small" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="hover"></ds-dropdown-trigger>`;
-      if (r === "Small" && c === "Focused") return html`<ds-dropdown-trigger size="small" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
+      if (r === "Small" && c === "Focus") return html`<ds-dropdown-trigger size="small" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
       if (r === "Small" && c === "Disabled") return html`<ds-dropdown-trigger size="small" state=${args.state} ?expanded=${args.expanded} ?disabled=${true} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Small" && c === "Error") return html`<ds-dropdown-trigger size="small" state="error" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Small" && c === "Read-only") return html`<ds-dropdown-trigger size="small" state="read-only" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Medium" && c === "Default") return html`<ds-dropdown-trigger size="medium" state="default" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Medium" && c === "Hover") return html`<ds-dropdown-trigger size="medium" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="hover"></ds-dropdown-trigger>`;
-      if (r === "Medium" && c === "Focused") return html`<ds-dropdown-trigger size="medium" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
+      if (r === "Medium" && c === "Focus") return html`<ds-dropdown-trigger size="medium" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
       if (r === "Medium" && c === "Disabled") return html`<ds-dropdown-trigger size="medium" state=${args.state} ?expanded=${args.expanded} ?disabled=${true} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Medium" && c === "Error") return html`<ds-dropdown-trigger size="medium" state="error" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Medium" && c === "Read-only") return html`<ds-dropdown-trigger size="medium" state="read-only" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Large" && c === "Default") return html`<ds-dropdown-trigger size="large" state="default" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Large" && c === "Hover") return html`<ds-dropdown-trigger size="large" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="hover"></ds-dropdown-trigger>`;
-      if (r === "Large" && c === "Focused") return html`<ds-dropdown-trigger size="large" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
+      if (r === "Large" && c === "Focus") return html`<ds-dropdown-trigger size="large" state=${args.state} ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable} data-force-state="focus"></ds-dropdown-trigger>`;
       if (r === "Large" && c === "Disabled") return html`<ds-dropdown-trigger size="large" state=${args.state} ?expanded=${args.expanded} ?disabled=${true} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Large" && c === "Error") return html`<ds-dropdown-trigger size="large" state="error" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;
       if (r === "Large" && c === "Read-only") return html`<ds-dropdown-trigger size="large" state="read-only" ?expanded=${args.expanded} ?disabled=${args.disabled} ?clearable=${args.clearable}></ds-dropdown-trigger>`;

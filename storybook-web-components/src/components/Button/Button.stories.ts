@@ -7,18 +7,33 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { labelled, matrix, row, shadowOf } from '../../storybook/layout';
 import './ds-button';
 
+/**
+ * A button triggers an immediate action, such as submit, confirm, open or delete.
+ *
+ * When to use:
+ * - Use a button to trigger an immediate action in the current context, such as submitting a form, confirming a choice, opening something or deleting an item.
+ * - Use the button's emphasis levels to keep the most important action on a screen the easiest one to find.
+ * - Use one primary action in a context and pair it with lower-emphasis actions.
+ * - Keep every button in a group the same size.
+ *
+ * When not to use:
+ * - Do not use a button when activating it takes the user to another page or location: use a text link instead.
+ * - Do not place two primary buttons in the same context, because they read as equally important.
+ * - Do not use a button only to show or hide content inline: use a disclosure or accordion.
+ *
+ * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
+ */
 const meta = {
   title: "Components/Button/Button",
   component: 'ds-button',
-  args: { variant: "primary", size: "sm", radius: "default", disabled: false, label: "Button", onClick: fn() },
+  args: { variant: "primary", size: "sm", disabled: false, label: "Button", onClick: fn() },
   argTypes: {
     variant: { control: 'inline-radio', options: ["primary","secondary","ghost","danger"], description: "Figma: Variant" },
     size: { control: 'inline-radio', options: ["sm","md","lg"], description: "Figma: Size" },
-    radius: { control: 'inline-radio', options: ["default","rounded","none"], description: "Figma: Radius" },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
     label: { control: 'text', description: 'Figma: label text (slot content)' },
   },
-  render: (args) => html`<ds-button variant=${args.variant} size=${args.size} radius=${args.radius} ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`,
+  render: (args) => html`<ds-button variant=${args.variant} size=${args.size} ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
     //   project=project-b: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
@@ -45,27 +60,27 @@ export const VariantsAndStates: Story = {
   name: "Variants and states",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Variant by State", ["Primary","Secondary","Ghost","Danger"], ["Default","Hover","Pressed","Focused","Disabled"], (r, c) => {
-      if (r === "Primary" && c === "Default") return html`<ds-button variant="primary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled}>${args.label}</ds-button>`;
-      if (r === "Primary" && c === "Hover") return html`<ds-button variant="primary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
-      if (r === "Primary" && c === "Pressed") return html`<ds-button variant="primary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
-      if (r === "Primary" && c === "Focused") return html`<ds-button variant="primary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
-      if (r === "Primary" && c === "Disabled") return html`<ds-button variant="primary" size=${args.size} radius=${args.radius} ?disabled=${true}>${args.label}</ds-button>`;
-      if (r === "Secondary" && c === "Default") return html`<ds-button variant="secondary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled}>${args.label}</ds-button>`;
-      if (r === "Secondary" && c === "Hover") return html`<ds-button variant="secondary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
-      if (r === "Secondary" && c === "Pressed") return html`<ds-button variant="secondary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
-      if (r === "Secondary" && c === "Focused") return html`<ds-button variant="secondary" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
-      if (r === "Secondary" && c === "Disabled") return html`<ds-button variant="secondary" size=${args.size} radius=${args.radius} ?disabled=${true}>${args.label}</ds-button>`;
-      if (r === "Ghost" && c === "Default") return html`<ds-button variant="ghost" size=${args.size} radius=${args.radius} ?disabled=${args.disabled}>${args.label}</ds-button>`;
-      if (r === "Ghost" && c === "Hover") return html`<ds-button variant="ghost" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
-      if (r === "Ghost" && c === "Pressed") return html`<ds-button variant="ghost" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
-      if (r === "Ghost" && c === "Focused") return html`<ds-button variant="ghost" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
-      if (r === "Ghost" && c === "Disabled") return html`<ds-button variant="ghost" size=${args.size} radius=${args.radius} ?disabled=${true}>${args.label}</ds-button>`;
-      if (r === "Danger" && c === "Default") return html`<ds-button variant="danger" size=${args.size} radius=${args.radius} ?disabled=${args.disabled}>${args.label}</ds-button>`;
-      if (r === "Danger" && c === "Hover") return html`<ds-button variant="danger" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
-      if (r === "Danger" && c === "Pressed") return html`<ds-button variant="danger" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
-      if (r === "Danger" && c === "Focused") return html`<ds-button variant="danger" size=${args.size} radius=${args.radius} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
-      if (r === "Danger" && c === "Disabled") return html`<ds-button variant="danger" size=${args.size} radius=${args.radius} ?disabled=${true}>${args.label}</ds-button>`;
+    matrix("Variant by State", ["Primary","Secondary","Ghost","Danger"], ["Default","Hover","Pressed","Focus","Disabled"], (r, c) => {
+      if (r === "Primary" && c === "Default") return html`<ds-button variant="primary" size=${args.size} ?disabled=${args.disabled}>${args.label}</ds-button>`;
+      if (r === "Primary" && c === "Hover") return html`<ds-button variant="primary" size=${args.size} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
+      if (r === "Primary" && c === "Pressed") return html`<ds-button variant="primary" size=${args.size} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
+      if (r === "Primary" && c === "Focus") return html`<ds-button variant="primary" size=${args.size} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
+      if (r === "Primary" && c === "Disabled") return html`<ds-button variant="primary" size=${args.size} ?disabled=${true}>${args.label}</ds-button>`;
+      if (r === "Secondary" && c === "Default") return html`<ds-button variant="secondary" size=${args.size} ?disabled=${args.disabled}>${args.label}</ds-button>`;
+      if (r === "Secondary" && c === "Hover") return html`<ds-button variant="secondary" size=${args.size} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
+      if (r === "Secondary" && c === "Pressed") return html`<ds-button variant="secondary" size=${args.size} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
+      if (r === "Secondary" && c === "Focus") return html`<ds-button variant="secondary" size=${args.size} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
+      if (r === "Secondary" && c === "Disabled") return html`<ds-button variant="secondary" size=${args.size} ?disabled=${true}>${args.label}</ds-button>`;
+      if (r === "Ghost" && c === "Default") return html`<ds-button variant="ghost" size=${args.size} ?disabled=${args.disabled}>${args.label}</ds-button>`;
+      if (r === "Ghost" && c === "Hover") return html`<ds-button variant="ghost" size=${args.size} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
+      if (r === "Ghost" && c === "Pressed") return html`<ds-button variant="ghost" size=${args.size} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
+      if (r === "Ghost" && c === "Focus") return html`<ds-button variant="ghost" size=${args.size} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
+      if (r === "Ghost" && c === "Disabled") return html`<ds-button variant="ghost" size=${args.size} ?disabled=${true}>${args.label}</ds-button>`;
+      if (r === "Danger" && c === "Default") return html`<ds-button variant="danger" size=${args.size} ?disabled=${args.disabled}>${args.label}</ds-button>`;
+      if (r === "Danger" && c === "Hover") return html`<ds-button variant="danger" size=${args.size} ?disabled=${args.disabled} data-force-state="hover">${args.label}</ds-button>`;
+      if (r === "Danger" && c === "Pressed") return html`<ds-button variant="danger" size=${args.size} ?disabled=${args.disabled} data-force-state="pressed">${args.label}</ds-button>`;
+      if (r === "Danger" && c === "Focus") return html`<ds-button variant="danger" size=${args.size} ?disabled=${args.disabled} data-force-state="focus">${args.label}</ds-button>`;
+      if (r === "Danger" && c === "Disabled") return html`<ds-button variant="danger" size=${args.size} ?disabled=${true}>${args.label}</ds-button>`;
       return html``;
     }),
 };
@@ -75,20 +90,9 @@ export const Size: Story = {
   name: "Size",
   parameters: { controls: { disable: true } },
   render: (args) => row([
-    labelled("Sm", html`<ds-button variant=${args.variant} size="sm" radius=${args.radius} ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
-    labelled("Md", html`<ds-button variant=${args.variant} size="md" radius=${args.radius} ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
-    labelled("Lg", html`<ds-button variant=${args.variant} size="lg" radius=${args.radius} ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
-  ]),
-};
-
-/** Figma Radius axis. */
-export const Radius: Story = {
-  name: "Radius",
-  parameters: { controls: { disable: true } },
-  render: (args) => row([
-    labelled("Default", html`<ds-button variant=${args.variant} size=${args.size} radius="default" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
-    labelled("Rounded", html`<ds-button variant=${args.variant} size=${args.size} radius="rounded" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
-    labelled("None", html`<ds-button variant=${args.variant} size=${args.size} radius="none" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
+    labelled("Sm", html`<ds-button variant=${args.variant} size="sm" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
+    labelled("Md", html`<ds-button variant=${args.variant} size="md" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
+    labelled("Lg", html`<ds-button variant=${args.variant} size="lg" ?disabled=${args.disabled} @click=${args.onClick}>${args.label}</ds-button>`),
   ]),
 };
 
@@ -97,15 +101,15 @@ export const WithIcons: Story = {
   name: "With icons",
   parameters: { controls: { disable: true } },
   render: (args) => row([
-    labelled("Has leading icon", html`<ds-button variant=${args.variant} size=${args.size} radius=${args.radius} ?disabled=${args.disabled} leading-icon="actionAdd16" @click=${args.onClick}>${args.label}</ds-button>`),
-    labelled("Has trailing icon", html`<ds-button variant=${args.variant} size=${args.size} radius=${args.radius} ?disabled=${args.disabled} trailing-icon="navChevronDown16" @click=${args.onClick}>${args.label}</ds-button>`),
+    labelled("Has leading icon", html`<ds-button variant=${args.variant} size=${args.size} ?disabled=${args.disabled} leading-icon="actionAdd16" @click=${args.onClick}>${args.label}</ds-button>`),
+    labelled("Has trailing icon", html`<ds-button variant=${args.variant} size=${args.size} ?disabled=${args.disabled} trailing-icon="navChevronDown16" @click=${args.onClick}>${args.label}</ds-button>`),
   ]),
 };
 
 /** State=Disabled: clicks are ignored. */
 export const Disabled: Story = {
   name: "Disabled",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvasElement, args }) => {
     const button = within(shadowOf(canvasElement, 'ds-button') as unknown as HTMLElement).getByRole('button');
@@ -118,7 +122,7 @@ export const Disabled: Story = {
 /** WAI-ARIA button pattern: focusable; Enter and Space activate. (Tab order inside Shadow DOM is not simulated by the test library, so focus is set directly.) */
 export const Keyboard: Story = {
   name: "Keyboard",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   play: async ({ canvasElement, args }) => {
     const root = shadowOf(canvasElement, 'ds-button');
     const button = within(root as unknown as HTMLElement).getByRole('button');

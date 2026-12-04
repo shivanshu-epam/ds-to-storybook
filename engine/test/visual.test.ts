@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PNG } from 'pngjs';
 
 import { storyId } from '../src/generate/index.ts';
-import { compare, mergeSummary, verdict } from '../src/visual/visual.ts';
+import { classify, classifyPixels, compare, explained, mergeSummary, verdict } from '../src/visual/visual.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +35,32 @@ describe('visual check', () => {
     expect(verdict({ ...r, diff: 1, codeSize: [12, 10] })).toBe('check');
     expect(verdict({ ...r, diff: 30 })).toBe('differs');
   });
+  it('gives each difference a cause: colour, offset, edges only, size', () => {
+    // A 40×40 render: white, with a filled square.
+    const draw = (w: number, h: number, fill: (x: number, y: number) => [number, number, number]) => {
+      const p = new PNG({ width: w, height: h });
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p.data.set([...fill(x, y), 255], (y * w + x) * 4);
+      return PNG.sync.write(p);
+    };
+    const square = (c: [number, number, number], at = 10) => (x: number, y: number): [number, number, number] => (x >= at && x < at + 20 && y >= 10 && y < 30 ? c : [255, 255, 255]);
+    expect(compare(draw(40, 40, square([0, 0, 200])), draw(40, 40, square([200, 0, 0]))).cause).toEqual({ cause: 'colour', detail: 'Figma #0000c8, Storybook #c80000' });
+    expect(compare(draw(40, 40, square([0, 0, 200])), draw(40, 40, square([0, 0, 200], 12))).cause).toMatchObject({ cause: 'offset', detail: '-2 px across (device pixels)' });
+    // Differences only along the square's edge (as text and borders rasterise): edges, not a shift.
+    const sq = PNG.sync.read(draw(40, 40, square([0, 0, 0])));
+    const mask = new PNG({ width: 40, height: 40 });
+    for (let y = 10; y < 30; y++) mask.data.set([255, 0, 0, 255], (y * 40 + 10) * 4);
+    expect(classifyPixels(sq, sq, mask, 20)).toEqual({ cause: 'anti-aliasing', detail: '100% of the differing pixels are on edges' });
+    const r = { component: 'X', nodeId: '1', name: 'n', figmaSize: [10, 10] as [number, number], codeSize: [10, 10] as [number, number] };
+    expect(classify({ ...r, diff: 5, codeSize: [14, 10] })).toEqual({ cause: 'size', detail: 'Figma 10×10, Storybook 14×10' });
+    expect(classify({ ...r, diff: 1 })).toBeUndefined();
+    expect(explained({ ...r, diff: 5, cause: 'offset' })).toBe(true);
+    expect(explained({ ...r, diff: 5, cause: 'other' })).toBe(false);
+    // Size and colour say what differs, not why: findings for a person, not explained.
+    expect(explained({ ...r, diff: 5, cause: 'size' })).toBe(false);
+    expect(explained({ ...r, diff: 5, cause: 'colour' })).toBe(false);
+    expect(explained({ ...r, diff: 1 })).toBe(true);
+  });
+
   it('keeps the other components when a run is limited to some (--only), for the same Figma version only', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'ds-vis-')), 'summary.json');
     const m = { fileKey: 'F', version: '1' };

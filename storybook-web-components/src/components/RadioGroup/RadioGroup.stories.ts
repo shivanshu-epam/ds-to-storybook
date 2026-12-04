@@ -6,12 +6,28 @@ import { expect, userEvent, within } from 'storybook/test';
 import { matrix, shadowOf } from '../../storybook/layout';
 import './ds-radio-group';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a RadioGroup when users must pick exactly one option from a set, shown as a titled group.
+ * - A RadioGroup puts a group label above its RadioFields, so selecting one option clears the others in the group.
+ * - Use it for a small set of options that are all visible at once.
+ * - Use the Read-Only state to show a choice that was already made; it always has one option selected.
+ *
+ * When not to use:
+ * - Do not use a RadioGroup when users can choose more than one option: use a Checkbox.
+ * - Do not use a RadioGroup for a long list of options: use a select.
+ * - For a single labeled option, use RadioField, or RadioControl for the circle alone; for single-select lists, use a list item with a RadioControl.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: "Components/Radio/RadioGroup",
   component: 'ds-radio-group',
-  args: { label: undefined, state: "enabled", horizontal: false, disabled: false },
+  args: { label: undefined, state: "default", horizontal: false, disabled: false },
   argTypes: {
-    state: { control: 'inline-radio', options: ["enabled", "read-only", "invalid", "warning"], description: "Figma: State" },
+    state: { control: 'inline-radio', options: ["invalid", "warning", "default", "read-only"], description: "Figma: State" },
     horizontal: { control: 'boolean', description: "Figma: Horizontal" },
   },
   render: (args) => html`<ds-radio-group label=${args.label ?? nothing} state=${args.state ?? nothing} ?horizontal=${args.horizontal} ?disabled=${args.disabled}></ds-radio-group>`,
@@ -47,15 +63,15 @@ export const StateAndHorizontal: Story = {
   name: "State and horizontal",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("State by Horizontal", ["Enabled","Read-Only","Invalid","Warning"], ["false","true"], (r, c) => {
-      if (r === "Enabled" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="enabled" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
-      if (r === "Enabled" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="enabled" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
-      if (r === "Read-Only" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="read-only" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
-      if (r === "Read-Only" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="read-only" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
+    matrix("State by Horizontal", ["Invalid","Warning","Default","Read-only"], ["false","true"], (r, c) => {
       if (r === "Invalid" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="invalid" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
       if (r === "Invalid" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="invalid" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
       if (r === "Warning" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="warning" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
       if (r === "Warning" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="warning" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
+      if (r === "Default" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="default" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
+      if (r === "Default" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="default" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
+      if (r === "Read-only" && c === "false") return html`<ds-radio-group label=${args.label ?? nothing} state="read-only" ?horizontal=${false} ?disabled=${args.disabled}></ds-radio-group>`;
+      if (r === "Read-only" && c === "true") return html`<ds-radio-group label=${args.label ?? nothing} state="read-only" ?horizontal=${true} ?disabled=${args.disabled}></ds-radio-group>`;
       return html``;
     }),
 };

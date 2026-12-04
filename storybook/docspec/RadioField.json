@@ -11,7 +11,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "522:125",
@@ -44,18 +44,10 @@
         "disabled"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "inline-radio",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Focused",
-          "coverage": "shown"
-        },
         {
           "figma": "Invalid",
           "coverage": "shown"
@@ -65,15 +57,23 @@
           "coverage": "shown"
         },
         {
-          "figma": "Read-Only",
-          "coverage": "shown"
-        },
-        {
           "figma": "Disabled",
           "coverage": "shown"
         },
         {
           "figma": "Skeleton",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Focus",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Read-only",
           "coverage": "shown"
         }
       ]
@@ -141,16 +141,16 @@
       ]
     },
     {
-      "export": "ReadOnly",
-      "name": "Read-Only",
+      "export": "Skeleton",
+      "name": "Skeleton",
       "visibility": "dev",
       "shows": [
         "State"
       ]
     },
     {
-      "export": "Skeleton",
-      "name": "Skeleton",
+      "export": "ReadOnly",
+      "name": "Read-only",
       "visibility": "dev",
       "shows": [
         "State"

@@ -11,7 +11,7 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
   /** Figma: Style. Default filled. */
   styleVariant?: 'filled' | 'outlined' | 'subtle';
   /** Figma: Type. Default text. */
-  type?: 'text' | 'numeric' | 'dot';
+  type?: 'text' | 'dot';
   /** Figma: Size. Default sm. */
   size?: 'sm' | 'md' | 'lg';
   /** Figma: Has leading icon (boolean). Default false. */

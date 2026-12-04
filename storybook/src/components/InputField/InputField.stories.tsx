@@ -5,6 +5,21 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { InputField, type InputFieldProps } from './InputField';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use InputField when a field needs a label, helper text or a validation message around the bare input.
+ * - Use InputField for the field rows of a form, grouped in multi-column rows such as first and last name or city, state and zip, or full width such as country.
+ * - Use it for short free-form text such as a name or an email address, with a visible label.
+ *
+ * When not to use:
+ * - Do not use InputField when you need only the bare field without a label or message row: use InputControl.
+ * - Do not use InputField for long text: use a text area.
+ * - Do not use InputField when the answer is one of a known set of options: use a select or radio buttons.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: 'Components/Form/InputField',
   component: InputField,
@@ -22,7 +37,7 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
     a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '428:2042' }, generator: 'generic' },
 } satisfies Meta<typeof InputField>;
@@ -39,7 +54,7 @@ export const State: Story = {
   name: "State",
   parameters: { controls: { disable: true } },
   render: (args) => {
-    const values: Record<string, Partial<InputFieldProps>> = { 'Default': { state: 'default' }, 'Focused': { 'data-force-state': 'focus' }, 'Invalid': { state: 'invalid' }, 'Success': { state: 'success' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' } };
+    const values: Record<string, Partial<InputFieldProps>> = { 'Default': { state: 'default' }, 'Focus': { 'data-force-state': 'focus' }, 'Invalid': { state: 'invalid' }, 'Success': { state: 'success' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' } };
     return (
       <Row>
         {Object.entries(values).map(([label, props]) => (
@@ -90,13 +105,13 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
         { id: '428:2036', name: 'State=Default', width: 280, props: { state: 'default' } as Partial<InputFieldProps> },
-        { id: '428:2037', name: 'State=Focused', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputFieldProps> },
+        { id: '428:2037', name: 'State=Focus', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputFieldProps> },
         { id: '428:2038', name: 'State=Invalid', width: 280, props: { state: 'invalid' } as Partial<InputFieldProps> },
         { id: '428:2039', name: 'State=Success', width: 280, props: { state: 'success' } as Partial<InputFieldProps> },
         { id: '428:2040', name: 'State=Disabled', width: 280, props: { disabled: true } as Partial<InputFieldProps> },

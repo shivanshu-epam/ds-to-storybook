@@ -4,7 +4,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsSwitch, type ViewportsSwitchProps } from './ViewportsSwitch';
 
+/**
+ * A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ */
 const meta = {
+  tags: ['!dev', '!manifest'],
   title: 'Components/Switch/ViewportsSwitch',
   component: ViewportsSwitch,
   argTypes: {
@@ -40,7 +48,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

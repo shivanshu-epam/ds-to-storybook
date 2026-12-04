@@ -5,6 +5,20 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-separator';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * When to use:
+ * - Use Separator between the items of a breadcrumb trail, as a decorative divider between one level and the next.
+ * - Place items and separators on one horizontal line, with equal spacing around each separator.
+ * - Treat the separator as decoration only: it has no states, does nothing when clicked, and keyboard focus skips it.
+ *
+ * When not to use:
+ * - Do not use Separator to separate groups of content outside a breadcrumb: use Divider.
+ * - Do not mix separator types within one trail: pick Slash or Chevron and use it for the whole trail.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   title: "Components/Breadcrumb/Separator",
   component: 'ds-separator',

@@ -30,7 +30,7 @@ export class DsRadioControl extends LitElement {
   /** Accessible name when no field labels it */
   declare accessibleLabel: string | undefined;
   /** Figma: State */
-  declare state: "enabled" | "skeleton" | "read-only" | "invalid" | "warning";
+  declare state: "skeleton" | "invalid" | "warning" | "default" | "read-only";
   /** Figma: State=Disabled */
   declare disabled: boolean;
   /** Set by the group: whether Tab stops here (roving tabindex) */
@@ -46,7 +46,7 @@ export class DsRadioControl extends LitElement {
     this.name = undefined;
     this.value = 'on';
     this.accessibleLabel = undefined;
-    this.state = "enabled";
+    this.state = "default";
     this.disabled = false;
     this.tabStop = true;
     this.groupReadOnly = false;

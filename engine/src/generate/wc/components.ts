@@ -211,7 +211,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
         imports.add(`import '../${nested.component}/${ntag}';`);
         const props = nested.props
           .map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}`
-            : x.prop === 'aria-label' ? (nested.kind === 'switch' || nested.kind === 'button' || nested.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`)
+            : x.prop === 'aria-label' ? (nested.kind === 'switch' || nested.kind === 'radio' || nested.kind === 'button' || nested.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`)
             : x.prop === 'defaultChecked' ? '?checked=${true}'
             : `.${wcProp(x.prop)}=\${${wcVal(x)}}`))
           .join(' ');
@@ -223,7 +223,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
         for (const copy of l.copies ?? []) {
           const n = instance(copy);
           if (!n) continue;
-          const cp = n.props.map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}` : x.prop === 'aria-label' ? (n.kind === 'switch' || n.kind === 'button' || n.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`) : x.prop === 'defaultChecked' ? '?checked=${true}' : `.${wcProp(x.prop)}=\${${wcVal(x)}}`)).join(' ');
+          const cp = n.props.map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}` : x.prop === 'aria-label' ? (n.kind === 'switch' || n.kind === 'radio' || n.kind === 'button' || n.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`) : x.prop === 'defaultChecked' ? '?checked=${true}' : `.${wcProp(x.prop)}=\${${wcVal(x)}}`)).join(' ');
           const one = `<span ${c}><${ntag}${cp ? ' ' + cp : ''}>${n.text !== undefined ? `\${${wcText(l, js(n.text))}}` : ''}${slottedIcons(n)}</${ntag}></span>`;
           const b = boolFor(copy.refs?.visible);
           el += `\n${indent}${b ? `\${this.${b} ? html\`${one}\` : nothing}` : one}`;

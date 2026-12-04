@@ -5,6 +5,21 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { ListItem, type ListItemProps } from './ListItem';
 
+/**
+ * A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ *
+ * When to use:
+ * - Use a list item for one row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ * - Stack list items in a List container to show a vertical set of related items.
+ * - Choose the type that matches what the row represents, because each type has a fixed set of content.
+ * - To let people pick items, add a Checkbox as a leading or trailing control for multi-select lists, or a Radio for single-select lists.
+ *
+ * When not to use:
+ * - Do not use a list for data people compare across attributes: use a table.
+ * - Do not put a leading control and a leading icon in the same row: use one or the other.
+ *
+ * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ */
 const meta = {
   title: 'Components/List-item/ListItem',
   component: ListItem,
@@ -38,7 +53,7 @@ export const TypeAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<ListItemProps>> = { 'Default': { type: 'default' }, 'Menu': { type: 'menu' }, 'File': { type: 'file' }, 'Setting': { type: 'setting' } };
-    const columns: Record<string, Partial<ListItemProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Pressed': { 'data-force-state': 'pressed' }, 'Focused': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Selected': { state: 'selected' }, 'Activated': { state: 'activated' }, 'Dragged': { state: 'dragged' }, 'Skeleton': { state: 'skeleton' } };
+    const columns: Record<string, Partial<ListItemProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Pressed': { 'data-force-state': 'pressed' }, 'Focus': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Selected': { state: 'selected' }, 'Activated': { state: 'activated' }, 'Dragged': { state: 'dragged' }, 'Skeleton': { state: 'skeleton' } };
     return (
       <Matrix
         label="Type by State"
@@ -117,7 +132,7 @@ export const Skeleton: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
@@ -131,9 +146,9 @@ export const FigmaVariants: Story = {
         { id: '520:39', name: 'Type=Default, State=Pressed, Size=Sm', width: 360, props: { type: 'default', size: 'sm', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:45', name: 'Type=Default, State=Pressed, Size=Md', width: 360, props: { type: 'default', size: 'md', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:51', name: 'Type=Default, State=Pressed, Size=Lg', width: 360, props: { type: 'default', size: 'lg', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
-        { id: '520:57', name: 'Type=Default, State=Focused, Size=Sm', width: 360, props: { type: 'default', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:63', name: 'Type=Default, State=Focused, Size=Md', width: 360, props: { type: 'default', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:69', name: 'Type=Default, State=Focused, Size=Lg', width: 360, props: { type: 'default', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:57', name: 'Type=Default, State=Focus, Size=Sm', width: 360, props: { type: 'default', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:63', name: 'Type=Default, State=Focus, Size=Md', width: 360, props: { type: 'default', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:69', name: 'Type=Default, State=Focus, Size=Lg', width: 360, props: { type: 'default', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
         { id: '520:75', name: 'Type=Default, State=Disabled, Size=Sm', width: 360, props: { type: 'default', disabled: true, size: 'sm' } as Partial<ListItemProps> },
         { id: '520:81', name: 'Type=Default, State=Disabled, Size=Md', width: 360, props: { type: 'default', disabled: true, size: 'md' } as Partial<ListItemProps> },
         { id: '520:87', name: 'Type=Default, State=Disabled, Size=Lg', width: 360, props: { type: 'default', disabled: true, size: 'lg' } as Partial<ListItemProps> },
@@ -158,9 +173,9 @@ export const FigmaVariants: Story = {
         { id: '520:216', name: 'Type=Menu, State=Pressed, Size=Sm', width: 360, props: { type: 'menu', size: 'sm', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:224', name: 'Type=Menu, State=Pressed, Size=Md', width: 360, props: { type: 'menu', size: 'md', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:232', name: 'Type=Menu, State=Pressed, Size=Lg', width: 360, props: { type: 'menu', size: 'lg', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
-        { id: '520:240', name: 'Type=Menu, State=Focused, Size=Sm', width: 360, props: { type: 'menu', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:248', name: 'Type=Menu, State=Focused, Size=Md', width: 360, props: { type: 'menu', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:256', name: 'Type=Menu, State=Focused, Size=Lg', width: 360, props: { type: 'menu', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:240', name: 'Type=Menu, State=Focus, Size=Sm', width: 360, props: { type: 'menu', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:248', name: 'Type=Menu, State=Focus, Size=Md', width: 360, props: { type: 'menu', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:256', name: 'Type=Menu, State=Focus, Size=Lg', width: 360, props: { type: 'menu', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
         { id: '520:264', name: 'Type=Menu, State=Disabled, Size=Sm', width: 360, props: { type: 'menu', disabled: true, size: 'sm' } as Partial<ListItemProps> },
         { id: '520:272', name: 'Type=Menu, State=Disabled, Size=Md', width: 360, props: { type: 'menu', disabled: true, size: 'md' } as Partial<ListItemProps> },
         { id: '520:280', name: 'Type=Menu, State=Disabled, Size=Lg', width: 360, props: { type: 'menu', disabled: true, size: 'lg' } as Partial<ListItemProps> },
@@ -185,9 +200,9 @@ export const FigmaVariants: Story = {
         { id: '520:471', name: 'Type=File, State=Pressed, Size=Sm', width: 360, props: { type: 'file', size: 'sm', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:486', name: 'Type=File, State=Pressed, Size=Md', width: 360, props: { type: 'file', size: 'md', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:501', name: 'Type=File, State=Pressed, Size=Lg', width: 360, props: { type: 'file', size: 'lg', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
-        { id: '520:516', name: 'Type=File, State=Focused, Size=Sm', width: 360, props: { type: 'file', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:531', name: 'Type=File, State=Focused, Size=Md', width: 360, props: { type: 'file', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:546', name: 'Type=File, State=Focused, Size=Lg', width: 360, props: { type: 'file', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:516', name: 'Type=File, State=Focus, Size=Sm', width: 360, props: { type: 'file', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:531', name: 'Type=File, State=Focus, Size=Md', width: 360, props: { type: 'file', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:546', name: 'Type=File, State=Focus, Size=Lg', width: 360, props: { type: 'file', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
         { id: '520:561', name: 'Type=File, State=Disabled, Size=Sm', width: 360, props: { type: 'file', disabled: true, size: 'sm' } as Partial<ListItemProps> },
         { id: '520:576', name: 'Type=File, State=Disabled, Size=Md', width: 360, props: { type: 'file', disabled: true, size: 'md' } as Partial<ListItemProps> },
         { id: '520:591', name: 'Type=File, State=Disabled, Size=Lg', width: 360, props: { type: 'file', disabled: true, size: 'lg' } as Partial<ListItemProps> },
@@ -212,9 +227,9 @@ export const FigmaVariants: Story = {
         { id: '520:834', name: 'Type=Setting, State=Pressed, Size=Sm', width: 360, props: { type: 'setting', size: 'sm', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:846', name: 'Type=Setting, State=Pressed, Size=Md', width: 360, props: { type: 'setting', size: 'md', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
         { id: '520:858', name: 'Type=Setting, State=Pressed, Size=Lg', width: 360, props: { type: 'setting', size: 'lg', 'data-force-state': 'pressed' } as Partial<ListItemProps> },
-        { id: '520:870', name: 'Type=Setting, State=Focused, Size=Sm', width: 360, props: { type: 'setting', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:882', name: 'Type=Setting, State=Focused, Size=Md', width: 360, props: { type: 'setting', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
-        { id: '520:894', name: 'Type=Setting, State=Focused, Size=Lg', width: 360, props: { type: 'setting', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:870', name: 'Type=Setting, State=Focus, Size=Sm', width: 360, props: { type: 'setting', size: 'sm', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:882', name: 'Type=Setting, State=Focus, Size=Md', width: 360, props: { type: 'setting', size: 'md', 'data-force-state': 'focus' } as Partial<ListItemProps> },
+        { id: '520:894', name: 'Type=Setting, State=Focus, Size=Lg', width: 360, props: { type: 'setting', size: 'lg', 'data-force-state': 'focus' } as Partial<ListItemProps> },
         { id: '520:906', name: 'Type=Setting, State=Disabled, Size=Sm', width: 360, props: { type: 'setting', disabled: true, size: 'sm' } as Partial<ListItemProps> },
         { id: '520:918', name: 'Type=Setting, State=Disabled, Size=Md', width: 360, props: { type: 'setting', disabled: true, size: 'md' } as Partial<ListItemProps> },
         { id: '520:930', name: 'Type=Setting, State=Disabled, Size=Lg', width: 360, props: { type: 'setting', disabled: true, size: 'lg' } as Partial<ListItemProps> },

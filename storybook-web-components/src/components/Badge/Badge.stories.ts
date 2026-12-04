@@ -6,6 +6,22 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-badge';
 
+/**
+ * A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ *
+ * When to use:
+ * - Use a badge to show a status, a count, a label or a notification on another element.
+ * - Use Status to show an item's state: success, warning, error, info or neutral.
+ * - Use a Numeric badge to show a count, such as unread notifications, and a Dot badge to show that something needs attention without a count.
+ * - Use a Text badge to tag an item with a short label, and make it dismissible when users should be able to remove it.
+ *
+ * When not to use:
+ * - Don't use a badge as a primary action, a button or a main navigation target: use a Button.
+ * - Don't use a badge for anything longer than a short label, a single count or one icon: no paragraphs, multiple icons or nested badges.
+ * - Don't reuse a status color for an unrelated meaning.
+ *
+ * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ */
 const meta = {
   title: "Components/Badge/Badge",
   component: 'ds-badge',
@@ -13,7 +29,7 @@ const meta = {
   argTypes: {
     status: { control: 'inline-radio', options: ["success", "warning", "error", "info", "neutral"], description: "Figma: Status" },
     styleVariant: { control: 'inline-radio', options: ["filled", "outlined", "subtle"], description: "Figma: Style" },
-    type: { control: 'inline-radio', options: ["text", "numeric", "dot"], description: "Figma: Type" },
+    type: { control: 'inline-radio', options: ["text", "dot"], description: "Figma: Type" },
     size: { control: 'inline-radio', options: ["sm", "md", "lg"], description: "Figma: Size" },
     hasLeadingIcon: { control: 'boolean', description: "Figma: Has leading icon" },
     isDismissible: { control: 'boolean', description: "Figma: Is dismissible" },
@@ -64,7 +80,6 @@ export const Type: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => row([
     labelled("Text", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="text" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
-    labelled("Numeric", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="numeric" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
     labelled("Dot", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="dot" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
   ]),
 };

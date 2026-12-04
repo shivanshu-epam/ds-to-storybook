@@ -28,7 +28,7 @@ export class DsViewportsRadio extends LitElement {
     return html`<div class="root" part="root" data-viewport=${this.viewport} data-force-state=${this.forceState ?? nothing}>
         <span class="radioMobile" part="radioMobile">${"Radio / Mobile"}</span>
         <div class="responsiveContent" part="responsiveContent">
-          <span class="liveRadioControl" part="liveRadioControl"><ds-radio-control></ds-radio-control></span>
+          <span class="liveRadioControl" part="liveRadioControl"><ds-radio-control accessible-label="Live / radiocontrol"></ds-radio-control></span>
           <span class="liveRadioField" part="liveRadioField"><ds-radio-field></ds-radio-field></span>
           <span class="liveRadioGroup" part="liveRadioGroup"><ds-radio-group></ds-radio-group></span>
         </div>

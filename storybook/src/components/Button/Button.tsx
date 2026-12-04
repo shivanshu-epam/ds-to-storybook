@@ -8,8 +8,6 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   /** Figma: Size. Default sm. */
   size?: 'sm' | 'md' | 'lg';
-  /** Figma: Radius. Default default. */
-  radius?: 'default' | 'rounded' | 'none';
   /** Figma: Has leading icon. An icon element, e.g. <Icon name="…" />. */
   leadingIcon?: ReactNode;
   /** Figma: Has trailing icon. An icon element, e.g. <Icon name="…" />. */
@@ -20,9 +18,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   'data-force-state'?: string;
 }
 
-export function Button({ variant = 'primary', size = 'sm', radius = 'default', leadingIcon, trailingIcon, type = 'button', className, children, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'sm', leadingIcon, trailingIcon, type = 'button', className, children, ...rest }: ButtonProps) {
   return (
-    <button type={type} className={[styles.root, className].filter(Boolean).join(' ')} data-variant={variant} data-size={size} data-radius={radius} {...rest}>
+    <button type={type} className={[styles.root, className].filter(Boolean).join(' ')} data-variant={variant} data-size={size} {...rest}>
       {leadingIcon && <span className={styles.leadingIcon} aria-hidden="true">{leadingIcon}</span>}
       {children !== undefined && children !== null && <span className={styles.label}>{children}</span>}
       {trailingIcon && <span className={styles.trailingIcon} aria-hidden="true">{trailingIcon}</span>}

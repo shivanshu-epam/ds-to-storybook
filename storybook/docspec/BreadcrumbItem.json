@@ -10,7 +10,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "224:1461",
@@ -103,7 +103,7 @@
           "coverage": "shown"
         },
         {
-          "figma": "Focused",
+          "figma": "Focus",
           "coverage": "shown"
         },
         {

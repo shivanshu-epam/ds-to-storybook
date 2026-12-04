@@ -5,12 +5,27 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Matrix } from '../../storybook/layout';
 import { RadioControl, type RadioControlProps } from './RadioControl';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a radio button to let users pick exactly one option from a set.
+ * - Use RadioControl, the circle alone with no label, when another component supplies the option's text, such as a list item in a single-select list.
+ * - Keep the options to a small set that users can see all at once.
+ *
+ * When not to use:
+ * - Do not use RadioControl when users may choose more than one option: use Checkbox.
+ * - Do not use RadioControl on its own for a labeled option: use RadioField, which adds the value text and an optional error or warning row, and wrap the fields in a RadioGroup with a group label.
+ * - Do not use radio buttons for a long list of options: use a select.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: 'Components/Radio/RadioControl',
   component: RadioControl,
   args: { 'aria-label': 'Radio', onChange: fn() },
   argTypes: {
-    state: { control: 'inline-radio', options: ['enabled', 'skeleton', 'read-only', 'invalid', 'warning'], description: 'Figma: State' },
+    state: { control: 'inline-radio', options: ['skeleton', 'invalid', 'warning', 'default', 'read-only'], description: 'Figma: State' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
     'data-force-state': { table: { disable: true } },
   },
@@ -21,7 +36,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 
-/** Figma default variant: State=Enabled, Selected=false. */
+/** Figma default variant: State=Default, Selected=false. */
 export const Default: Story = {
   name: "Default",
   play: async ({ canvasElement, args }) => {
@@ -36,7 +51,7 @@ export const Default: Story = {
 /** Disabled: cannot be selected. */
 export const DisabledDoesNotSelect: Story = {
   name: "Disabled does not select",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const radio = within(canvasElement).getByRole('radio', { name: 'Radio' });
@@ -52,7 +67,7 @@ export const SelectedAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<RadioControlProps>> = { 'false': {}, 'true': { defaultChecked: true } };
-    const columns: Record<string, Partial<RadioControlProps>> = { 'Enabled': { state: 'enabled' }, 'Hovered': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Pressed': { 'data-force-state': 'pressed' }, 'Disabled': { disabled: true }, 'Skeleton': { state: 'skeleton' }, 'Read-Only': { state: 'read-only' }, 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' } };
+    const columns: Record<string, Partial<RadioControlProps>> = { 'Pressed': { 'data-force-state': 'pressed' }, 'Disabled': { disabled: true }, 'Skeleton': { state: 'skeleton' }, 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' }, 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Read-only': { state: 'read-only' } };
     return (
       <Matrix
         label="Selected by State"
@@ -76,12 +91,6 @@ export const Skeleton: Story = {
   args: { state: 'skeleton' },
 };
 
-/** Figma State=Read-Only. */
-export const ReadOnly: Story = {
-  name: 'Read-Only',
-  args: { state: 'read-only' },
-};
-
 /** Figma State=Invalid. */
 export const Invalid: Story = {
   name: 'Invalid',
@@ -94,27 +103,33 @@ export const Warning: Story = {
   args: { state: 'warning' },
 };
 
+/** Figma State=Read-only. */
+export const ReadOnly: Story = {
+  name: 'Read-only',
+  args: { state: 'read-only' },
+};
+
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
-        { id: '521:2613', name: 'State=Enabled, Selected=false', width: 28, props: { state: 'enabled' } as Partial<RadioControlProps> },
-        { id: '521:2617', name: 'State=Enabled, Selected=true', width: 28, props: { state: 'enabled', defaultChecked: true } as Partial<RadioControlProps> },
-        { id: '521:2621', name: 'State=Hovered, Selected=false', width: 28, props: { 'data-force-state': 'hover' } as Partial<RadioControlProps> },
-        { id: '521:2625', name: 'State=Hovered, Selected=true', width: 28, props: { defaultChecked: true, 'data-force-state': 'hover' } as Partial<RadioControlProps> },
-        { id: '521:2629', name: 'State=Focused, Selected=false', width: 28, props: { 'data-force-state': 'focus' } as Partial<RadioControlProps> },
-        { id: '521:2633', name: 'State=Focused, Selected=true', width: 28, props: { defaultChecked: true, 'data-force-state': 'focus' } as Partial<RadioControlProps> },
+        { id: '521:2613', name: 'State=Default, Selected=false', width: 28, props: { state: 'default' } as Partial<RadioControlProps> },
+        { id: '521:2617', name: 'State=Default, Selected=true', width: 28, props: { state: 'default', defaultChecked: true } as Partial<RadioControlProps> },
+        { id: '521:2621', name: 'State=Hover, Selected=false', width: 28, props: { 'data-force-state': 'hover' } as Partial<RadioControlProps> },
+        { id: '521:2625', name: 'State=Hover, Selected=true', width: 28, props: { defaultChecked: true, 'data-force-state': 'hover' } as Partial<RadioControlProps> },
+        { id: '521:2629', name: 'State=Focus, Selected=false', width: 28, props: { 'data-force-state': 'focus' } as Partial<RadioControlProps> },
+        { id: '521:2633', name: 'State=Focus, Selected=true', width: 28, props: { defaultChecked: true, 'data-force-state': 'focus' } as Partial<RadioControlProps> },
         { id: '521:2637', name: 'State=Pressed, Selected=false', width: 28, props: { 'data-force-state': 'pressed' } as Partial<RadioControlProps> },
         { id: '521:2641', name: 'State=Pressed, Selected=true', width: 28, props: { defaultChecked: true, 'data-force-state': 'pressed' } as Partial<RadioControlProps> },
         { id: '521:2645', name: 'State=Disabled, Selected=false', width: 28, props: { disabled: true } as Partial<RadioControlProps> },
         { id: '521:2649', name: 'State=Disabled, Selected=true', width: 28, props: { disabled: true, defaultChecked: true } as Partial<RadioControlProps> },
         { id: '521:2653', name: 'State=Skeleton, Selected=false', width: 28, props: { state: 'skeleton' } as Partial<RadioControlProps> },
         { id: '521:2657', name: 'State=Skeleton, Selected=true', width: 28, props: { state: 'skeleton', defaultChecked: true } as Partial<RadioControlProps> },
-        { id: '521:2661', name: 'State=Read-Only, Selected=true', width: 28, props: { state: 'read-only', defaultChecked: true } as Partial<RadioControlProps> },
+        { id: '521:2661', name: 'State=Read-only, Selected=true', width: 28, props: { state: 'read-only', defaultChecked: true } as Partial<RadioControlProps> },
         { id: '521:2665', name: 'State=Invalid, Selected=false', width: 28, props: { state: 'invalid' } as Partial<RadioControlProps> },
         { id: '521:2669', name: 'State=Invalid, Selected=true', width: 28, props: { state: 'invalid', defaultChecked: true } as Partial<RadioControlProps> },
         { id: '521:2673', name: 'State=Warning, Selected=false', width: 28, props: { state: 'warning' } as Partial<RadioControlProps> },

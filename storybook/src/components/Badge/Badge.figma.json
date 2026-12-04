@@ -26,7 +26,7 @@
     {
       "prop": "type",
       "figma": "Type (variant)",
-      "type": "'text' | 'numeric' | 'dot'",
+      "type": "'text' | 'dot'",
       "default": "'text'"
     },
     {

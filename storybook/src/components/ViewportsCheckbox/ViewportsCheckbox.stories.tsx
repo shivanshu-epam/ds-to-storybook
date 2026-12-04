@@ -4,7 +4,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsCheckbox, type ViewportsCheckboxProps } from './ViewportsCheckbox';
 
+/**
+ * A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ */
 const meta = {
+  tags: ['!dev', '!manifest'],
   title: 'Components/Checkbox/ViewportsCheckbox',
   component: ViewportsCheckbox,
   argTypes: {
@@ -40,7 +48,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

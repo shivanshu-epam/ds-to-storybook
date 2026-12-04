@@ -6,6 +6,20 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Row } from '../../storybook/layout';
 import { DropdownMenu, type DropdownMenuProps } from './DropdownMenu';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use DropdownMenu as the option list of a dropdown, which is a select control: a trigger field that opens a menu of options.
+ * - Use it with DropdownTrigger, or use Dropdown, which puts the trigger and the menu together and shows them collapsed or expanded.
+ * - Turn on Show Search to add a search row at the top of the menu.
+ * - Turn on Grouped to show options under a group label.
+ *
+ * When not to use:
+ * - If you need the whole select control, use Dropdown instead of DropdownMenu by itself.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: 'Components/Dropdown/DropdownMenu',
   component: DropdownMenu,
@@ -18,8 +32,9 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   project=project-b: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1)
-    a11y: { test: inModes({"project":"project-b"}) ? 'todo' : 'error' },
+    //   project=project-b: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1
+    //   theme=dark: ListItem: Dark theme: #9ca3af on #374151 is 4.05:1
+    a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '400:1970' }, generator: 'generic' },
 } satisfies Meta<typeof DropdownMenu>;
 
@@ -60,7 +75,7 @@ export const Options: Story = {
 };
 
 export const MovesFocus: Story = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   name: 'Moves between items',
   play: async ({ canvasElement }) => {
     const menu = within(canvasElement).getByRole('menu');
@@ -77,7 +92,7 @@ export const MovesFocus: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

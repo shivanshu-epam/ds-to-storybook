@@ -20,7 +20,7 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Default → default, Hover → :hover (CSS), Pressed → :pressed (CSS), Focused → :focus (CSS), Disabled → disabled, Selected → state=\"selected\", Activated → state=\"activated\", Dragged → state=\"dragged\", Skeleton → state=\"skeleton\""
+      "note": "States: Default → default, Hover → :hover (CSS), Pressed → :pressed (CSS), Focus → :focus (CSS), Disabled → disabled, Selected → state=\"selected\", Activated → state=\"activated\", Dragged → state=\"dragged\", Skeleton → state=\"skeleton\""
     },
     {
       "prop": "size",

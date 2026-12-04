@@ -50,7 +50,7 @@ export class DsInput extends LitElement {
   /** Figma: Size */
   declare size: "sm" | "md" | "lg";
   /** Figma: State */
-  declare state: "default" | "error";
+  declare state: "default" | "error" | "filled";
   /** Figma: State=Disabled */
   declare disabled: boolean;
   /** Figma: Required */

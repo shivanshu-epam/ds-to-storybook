@@ -4,6 +4,22 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Labelled, Row } from '../../storybook/layout';
 import { PaginationDot, type PaginationDotProps } from './PaginationDot';
 
+/**
+ * A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ *
+ * When to use:
+ * - Use PaginationDots in a carousel to show which slide is in view and how many slides there are.
+ * - Use them as one of the three parts that make up a carousel in this system, together with NavControl and AutoplayToggle, around your own viewport and slides.
+ * - Use pagination as one way to advance through the slides, alongside controls or swipe.
+ * - Use a carousel, and so its dots, only when the items exceed the available space and only some should be visible at once.
+ *
+ * When not to use:
+ * - Do not use a carousel with PaginationDots for content that users need to compare side by side or read in full.
+ * - Do not rely on dots alone to move one slide forward or back: use the Prev and Next NavControl buttons for that.
+ * - Do not hide the navigation without giving users another way to advance.
+ *
+ * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ */
 const meta = {
   title: 'Components/Carousel/PaginationDot',
   component: PaginationDot,
@@ -39,7 +55,7 @@ export const State: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

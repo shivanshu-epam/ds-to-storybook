@@ -5,19 +5,31 @@ import { html } from 'lit';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-divider';
 
+/**
+ * A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ *
+ * When to use:
+ * - Use a divider to draw a rule line that separates groups of content.
+ * - Inside a List Item or Tabs, you can use a divider with State=Selected or Focused to draw a heavier, tinted line next to the active row or tab.
+ *
+ * When not to use:
+ * - Do not use a divider where spacing alone already separates the content.
+ * - Do not use a divider as something people click or interact with: its State is a visual signal that you set, not a response to the user.
+ *
+ * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ */
 const meta = {
   title: "Components/Divider/Divider",
   component: 'ds-divider',
-  args: { orientation: "horizontal", styleVariant: "solid", size: "sm", color: "light", state: "default", disabled: false },
+  args: { orientation: "horizontal", styleVariant: "solid", size: "sm", state: "default", disabled: false },
   argTypes: {
     orientation: { control: 'inline-radio', options: ["horizontal", "vertical"], description: "Figma: Orientation" },
     styleVariant: { control: 'inline-radio', options: ["solid", "dotted", "dash"], description: "Figma: Style" },
     size: { control: 'inline-radio', options: ["sm", "md"], description: "Figma: Size" },
-    color: { control: 'select', options: ["light", "dark", "subtle", "transparent", "danger", "success", "neutral", "warning", "info"], description: "Figma: Color" },
     state: { control: 'inline-radio', options: ["default", "selected"], description: "Figma: State" },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
   },
-  render: (args) => html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`,
+  render: (args) => html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${args.disabled}></ds-divider>`,
   parameters: { figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "697:1083" }, generator: 'generic' },
 } satisfies Meta;
 
@@ -32,17 +44,17 @@ export const OrientationAndState: Story = {
   name: "Orientation and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Orientation by State", ["Horizontal","Vertical"], ["Default","Hover","Focused","Selected","Disabled"], (r, c) => {
-      if (r === "Horizontal" && c === "Default") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state="default" ?disabled=${args.disabled}></ds-divider>`;
-      if (r === "Horizontal" && c === "Hover") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-divider>`;
-      if (r === "Horizontal" && c === "Focused") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-divider>`;
-      if (r === "Horizontal" && c === "Selected") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state="selected" ?disabled=${args.disabled}></ds-divider>`;
-      if (r === "Horizontal" && c === "Disabled") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${true}></ds-divider>`;
-      if (r === "Vertical" && c === "Default") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state="default" ?disabled=${args.disabled}></ds-divider>`;
-      if (r === "Vertical" && c === "Hover") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-divider>`;
-      if (r === "Vertical" && c === "Focused") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-divider>`;
-      if (r === "Vertical" && c === "Selected") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state="selected" ?disabled=${args.disabled}></ds-divider>`;
-      if (r === "Vertical" && c === "Disabled") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} color=${args.color} state=${args.state} ?disabled=${true}></ds-divider>`;
+    matrix("Orientation by State", ["Horizontal","Vertical"], ["Default","Hover","Focus","Selected","Disabled"], (r, c) => {
+      if (r === "Horizontal" && c === "Default") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} state="default" ?disabled=${args.disabled}></ds-divider>`;
+      if (r === "Horizontal" && c === "Hover") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-divider>`;
+      if (r === "Horizontal" && c === "Focus") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-divider>`;
+      if (r === "Horizontal" && c === "Selected") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} state="selected" ?disabled=${args.disabled}></ds-divider>`;
+      if (r === "Horizontal" && c === "Disabled") return html`<ds-divider orientation="horizontal" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${true}></ds-divider>`;
+      if (r === "Vertical" && c === "Default") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state="default" ?disabled=${args.disabled}></ds-divider>`;
+      if (r === "Vertical" && c === "Hover") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-divider>`;
+      if (r === "Vertical" && c === "Focus") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-divider>`;
+      if (r === "Vertical" && c === "Selected") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state="selected" ?disabled=${args.disabled}></ds-divider>`;
+      if (r === "Vertical" && c === "Disabled") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${true}></ds-divider>`;
       return html``;
     }),
 };
@@ -52,9 +64,9 @@ export const Style: Story = {
   name: "Style",
   parameters: { controls: { disable: true } },
   render: (args) => row([
-    labelled("Solid", html`<ds-divider orientation=${args.orientation} style-variant="solid" size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Dotted", html`<ds-divider orientation=${args.orientation} style-variant="dotted" size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Dash", html`<ds-divider orientation=${args.orientation} style-variant="dash" size=${args.size} color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
+    labelled("Solid", html`<ds-divider orientation=${args.orientation} style-variant="solid" size=${args.size} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
+    labelled("Dotted", html`<ds-divider orientation=${args.orientation} style-variant="dotted" size=${args.size} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
+    labelled("Dash", html`<ds-divider orientation=${args.orientation} style-variant="dash" size=${args.size} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
   ]),
 };
 
@@ -63,24 +75,7 @@ export const Size: Story = {
   name: "Size",
   parameters: { controls: { disable: true } },
   render: (args) => row([
-    labelled("Sm", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size="sm" color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Md", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size="md" color=${args.color} state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-  ]),
-};
-
-/** Figma Color. */
-export const Color: Story = {
-  name: "Color",
-  parameters: { controls: { disable: true } },
-  render: (args) => row([
-    labelled("Light", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="light" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Dark", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="dark" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Subtle", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="subtle" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Transparent", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="transparent" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Danger", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="danger" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Success", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="success" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Neutral", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="neutral" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Warning", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="warning" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
-    labelled("Info", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size=${args.size} color="info" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
+    labelled("Sm", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size="sm" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
+    labelled("Md", html`<ds-divider orientation=${args.orientation} style-variant=${args.styleVariant} size="md" state=${args.state} ?disabled=${args.disabled}></ds-divider>`),
   ]),
 };

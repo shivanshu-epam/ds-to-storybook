@@ -718,7 +718,8 @@ export function humanize(layer: string): string {
 }
 
 /** JSX attributes for one placed instance: its variant, plus the boolean and text overrides set on it in Figma. */
-export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<string, IconAsset>, lookup?: EntryLookup): InstanceRef {
+/** parent: the template of the component placing the instance (a radio field labels its own radio control). */
+export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<string, IconAsset>, lookup?: EntryLookup, parent?: string): InstanceRef {
   const plan = propPlan(entry.set);
   const variant = entry.set.variants.find((v) => v.nodeId === part.instanceComponentId);
   const sw = entry.kind === 'switch' || entry.kind === 'radio' ? switchAxis(plan.axes) : undefined;
@@ -735,7 +736,9 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
     props.push({ prop: 'aria-label', kind: 'string', value: label });
     notes.push(`Nested ${entry.component} "${part.path}" has no text; it is named "${label}" from its Figma layer name. Confirm the wording.`);
   }
-  if (sw && variant && entry.kind === 'switch' && !plan.texts.length) {
+  // A bare switch, or a bare radio control outside a radio field or group (which label it), is named from its layer.
+  const labelledByParent = entry.kind === 'radio' && ['radio-field', 'radio-group', 'radio-single'].includes(parent ?? '');
+  if (sw && variant && (entry.kind === 'switch' || entry.kind === 'radio') && !plan.texts.length && !labelledByParent) {
     const label = humanize(part.name);
     props.push({ prop: 'aria-label', kind: 'string', value: label });
     notes.push(`Nested ${entry.component} "${part.path}" is named "${label}" from its Figma layer name; confirm the wording.`);

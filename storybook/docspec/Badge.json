@@ -10,13 +10,13 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "211:1961",
         "name": "Badge",
         "page": "↳ badge",
-        "variants": 135
+        "variants": 90
       }
     ],
     "docFrames": [
@@ -139,10 +139,6 @@
       "values": [
         {
           "figma": "Text",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Numeric",
           "coverage": "shown"
         },
         {
@@ -322,14 +318,14 @@
       "covered": 7
     },
     "values": {
-      "total": 14,
-      "shown": 14,
+      "total": 13,
+      "shown": 13,
       "control": 0,
       "missing": 0
     },
     "variants": {
-      "total": 135,
-      "rendered": 135
+      "total": 90,
+      "rendered": 90
     },
     "sections": {
       "required": 7,

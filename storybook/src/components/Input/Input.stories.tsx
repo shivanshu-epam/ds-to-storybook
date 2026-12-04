@@ -6,6 +6,21 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { Input, type InputProps } from './Input';
 
+/**
+ * A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ *
+ * When to use:
+ * - Use an input for typed content in a single-line or multi-line field.
+ * - Use it for short free-form text such as a name or a search term.
+ * - Always pair the field with a persistent label, and mark it with the required indicator when the field is required.
+ * - Add helper text below the field when people need supporting information or a validation message.
+ *
+ * When not to use:
+ * - Do not use an input when the answer is one of a known set of options: use a select or radio buttons.
+ * - Do not use a single-line input for long text: use a multi-line field or a text area.
+ *
+ * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ */
 const meta = {
   title: 'Components/Input/Input',
   component: Input,
@@ -13,7 +28,7 @@ const meta = {
   argTypes: {
     appearance: { control: 'inline-radio', options: ['outlined', 'filled', 'borderless', 'inline'], description: 'Figma: Type' },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'], description: 'Figma: Size' },
-    state: { control: 'inline-radio', options: ['default', 'error'], description: 'Figma: State' },
+    state: { control: 'inline-radio', options: ['default', 'error', 'filled'], description: 'Figma: State' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
     required: { control: 'boolean', description: 'Figma: Required' },
     showLeadingIcon: { control: 'boolean', description: 'Figma: Show leading icon' },
@@ -55,7 +70,7 @@ export const Default: Story = {
 /** Figma State=Error: the input is marked invalid. */
 export const Invalid: Story = {
   name: "Invalid",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { state: 'error' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
@@ -65,7 +80,7 @@ export const Invalid: Story = {
 /** The clear button empties the input and keeps focus in it. */
 export const Clear: Story = {
   name: "Clear",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { clearable: true, defaultValue: 'Hello' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -81,7 +96,7 @@ export const TypeAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<InputProps>> = { 'Outlined': { appearance: 'outlined' }, 'Filled': { appearance: 'filled' }, 'Borderless': { appearance: 'borderless' }, 'Inline': { appearance: 'inline' } };
-    const columns: Record<string, Partial<InputProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Error': { state: 'error' } };
+    const columns: Record<string, Partial<InputProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Error': { state: 'error' }, 'Filled': { state: 'filled' } };
     return (
       <Matrix
         label="Type by State"
@@ -139,6 +154,12 @@ export const ErrorStory: Story = {
   args: { state: 'error' },
 };
 
+/** Figma State=Filled. */
+export const Filled2: Story = {
+  name: 'Filled',
+  args: { state: 'filled' },
+};
+
 /** Figma boolean properties, each switched from its default. */
 export const Options: Story = {
   name: "Optional parts",
@@ -158,7 +179,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
@@ -223,6 +244,18 @@ export const FigmaVariants: Story = {
         { id: '836:932', name: 'Type=Inline, Size=Lg, State=Focus', width: 380, props: { appearance: 'inline', size: 'lg', 'data-force-state': 'focus' } as Partial<InputProps> },
         { id: '836:948', name: 'Type=Inline, Size=Lg, State=Disabled', width: 380, props: { appearance: 'inline', size: 'lg', disabled: true } as Partial<InputProps> },
         { id: '836:964', name: 'Type=Inline, Size=Lg, State=Error', width: 380, props: { appearance: 'inline', size: 'lg', state: 'error' } as Partial<InputProps> },
+        { id: '2053:10380', name: 'Type=Outlined, Size=Sm, State=Filled', width: 260, props: { appearance: 'outlined', size: 'sm', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10395', name: 'Type=Outlined, Size=Md, State=Filled', width: 260, props: { appearance: 'outlined', size: 'md', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10410', name: 'Type=Outlined, Size=Lg, State=Filled', width: 260, props: { appearance: 'outlined', size: 'lg', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10425', name: 'Type=Filled, Size=Sm, State=Filled', width: 260, props: { appearance: 'filled', size: 'sm', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10440', name: 'Type=Filled, Size=Md, State=Filled', width: 260, props: { appearance: 'filled', size: 'md', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10455', name: 'Type=Filled, Size=Lg, State=Filled', width: 260, props: { appearance: 'filled', size: 'lg', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10470', name: 'Type=Borderless, Size=Sm, State=Filled', width: 260, props: { appearance: 'borderless', size: 'sm', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10485', name: 'Type=Borderless, Size=Md, State=Filled', width: 260, props: { appearance: 'borderless', size: 'md', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10500', name: 'Type=Borderless, Size=Lg, State=Filled', width: 260, props: { appearance: 'borderless', size: 'lg', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10515', name: 'Type=Inline, Size=Sm, State=Filled', width: 380, props: { appearance: 'inline', size: 'sm', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10530', name: 'Type=Inline, Size=Md, State=Filled', width: 380, props: { appearance: 'inline', size: 'md', state: 'filled' } as Partial<InputProps> },
+        { id: '2053:10545', name: 'Type=Inline, Size=Lg, State=Filled', width: 380, props: { appearance: 'inline', size: 'lg', state: 'filled' } as Partial<InputProps> },
       ].map((v) => (
         <div key={v.id} data-figma-variant={v.id} title={v.name} style={{ display: 'flex', width: v.width }}>
           <Input {...args} {...v.props} />

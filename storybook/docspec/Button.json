@@ -11,13 +11,13 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "102:122",
         "name": "Button",
         "page": "↳ button",
-        "variants": 180
+        "variants": 60
       }
     ],
     "docFrames": [
@@ -151,37 +151,12 @@
           "coverage": "test"
         },
         {
-          "figma": "Focused",
+          "figma": "Focus",
           "coverage": "test"
         },
         {
           "figma": "Disabled",
           "coverage": "test"
-        }
-      ]
-    },
-    {
-      "figma": "Radius",
-      "type": "VARIANT",
-      "props": [
-        "radius"
-      ],
-      "role": "appearance",
-      "default": "Default",
-      "control": "inline-radio",
-      "coverage": "shown",
-      "values": [
-        {
-          "figma": "Default",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Rounded",
-          "coverage": "shown"
-        },
-        {
-          "figma": "None",
-          "coverage": "shown"
         }
       ]
     }
@@ -212,14 +187,6 @@
       ]
     },
     {
-      "export": "Radius",
-      "name": "Radius",
-      "visibility": "dev",
-      "shows": [
-        "Radius"
-      ]
-    },
-    {
       "export": "WithIcons",
       "name": "With icons",
       "visibility": "dev",
@@ -243,8 +210,7 @@
       "shows": [
         "Variant",
         "Size",
-        "State",
-        "Radius"
+        "State"
       ]
     },
     {
@@ -350,18 +316,18 @@
   ],
   "coverage": {
     "properties": {
-      "total": 7,
-      "covered": 7
+      "total": 6,
+      "covered": 6
     },
     "values": {
-      "total": 15,
-      "shown": 8,
+      "total": 12,
+      "shown": 5,
       "control": 7,
       "missing": 0
     },
     "variants": {
-      "total": 180,
-      "rendered": 180
+      "total": 60,
+      "rendered": 60
     },
     "sections": {
       "required": 7,

@@ -5,7 +5,15 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-carousel';
 
+/**
+ * A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ */
 const meta = {
+  tags: ['!dev', '!manifest'],
   title: "Components/Carousel/ViewportsCarousel",
   component: 'ds-viewports-carousel',
   args: { viewport: "mobile" },

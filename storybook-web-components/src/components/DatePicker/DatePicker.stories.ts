@@ -6,6 +6,20 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-date-picker';
 
+/**
+ * A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ *
+ * When to use:
+ * - Use a date picker to choose a single date, a date range, or a date with a time, from one component.
+ * - Use the presets side list when people often pick common periods such as Today, Yesterday, Last 7 or 30 days, or This or Last month.
+ * - Use it when a selection should take effect only after people confirm it, since the footer's Clear, Cancel and Apply actions keep a stray click from committing a half-made range.
+ *
+ * When not to use:
+ * - Do not use a date picker to choose one option from a list of values that are not dates: use DropdownTrigger.
+ * - Do not use a date picker to start actions: use a menu.
+ *
+ * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ */
 const meta = {
   title: "Components/Date Picker/DatePicker",
   component: 'ds-date-picker',
@@ -20,7 +34,8 @@ const meta = {
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
     //   theme=dark: Dark theme: grey #6b7280 text on #030712 is 4.16:1
-    a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
+    //   project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+    a11y: { test: inModes({"theme":"dark"}, {"project":"project-b"}) ? 'todo' : 'error' },
     figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "660:4998" }, generator: 'generic' },
 } satisfies Meta;
 
@@ -35,24 +50,24 @@ export const TypeAndState: Story = {
   name: "Type and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Type by State", ["Single","Range","DateTime"], ["Default","Hover","Focused","Filled","Disabled","Read-only","Error"], (r, c) => {
+    matrix("Type by State", ["Single","Range","DateTime"], ["Default","Hover","Focus","Filled","Disabled","Read-only","Error"], (r, c) => {
       if (r === "Single" && c === "Default") return html`<ds-date-picker type="single" state="default" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Single" && c === "Hover") return html`<ds-date-picker type="single" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="hover"></ds-date-picker>`;
-      if (r === "Single" && c === "Focused") return html`<ds-date-picker type="single" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
+      if (r === "Single" && c === "Focus") return html`<ds-date-picker type="single" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
       if (r === "Single" && c === "Filled") return html`<ds-date-picker type="single" state="filled" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Single" && c === "Disabled") return html`<ds-date-picker type="single" state=${args.state} ?disabled=${true} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Single" && c === "Read-only") return html`<ds-date-picker type="single" state="read-only" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Single" && c === "Error") return html`<ds-date-picker type="single" state="error" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Range" && c === "Default") return html`<ds-date-picker type="range" state="default" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Range" && c === "Hover") return html`<ds-date-picker type="range" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="hover"></ds-date-picker>`;
-      if (r === "Range" && c === "Focused") return html`<ds-date-picker type="range" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
+      if (r === "Range" && c === "Focus") return html`<ds-date-picker type="range" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
       if (r === "Range" && c === "Filled") return html`<ds-date-picker type="range" state="filled" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Range" && c === "Disabled") return html`<ds-date-picker type="range" state=${args.state} ?disabled=${true} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Range" && c === "Read-only") return html`<ds-date-picker type="range" state="read-only" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "Range" && c === "Error") return html`<ds-date-picker type="range" state="error" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "DateTime" && c === "Default") return html`<ds-date-picker type="date-time" state="default" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "DateTime" && c === "Hover") return html`<ds-date-picker type="date-time" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="hover"></ds-date-picker>`;
-      if (r === "DateTime" && c === "Focused") return html`<ds-date-picker type="date-time" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
+      if (r === "DateTime" && c === "Focus") return html`<ds-date-picker type="date-time" state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar} data-force-state="focus"></ds-date-picker>`;
       if (r === "DateTime" && c === "Filled") return html`<ds-date-picker type="date-time" state="filled" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "DateTime" && c === "Disabled") return html`<ds-date-picker type="date-time" state=${args.state} ?disabled=${true} ?show-calendar=${args.showCalendar}></ds-date-picker>`;
       if (r === "DateTime" && c === "Read-only") return html`<ds-date-picker type="date-time" state="read-only" ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`;

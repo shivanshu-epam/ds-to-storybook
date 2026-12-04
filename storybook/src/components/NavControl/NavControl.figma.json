@@ -20,7 +20,7 @@
     {
       "prop": "—",
       "figma": "State (variant)",
-      "note": "States: Default → default, Hover → :hover (CSS), Focused → :focus (CSS), Disabled → disabled"
+      "note": "States: Default → default, Hover → :hover (CSS), Focus → :focus (CSS), Disabled → disabled"
     },
     {
       "prop": "disabled",

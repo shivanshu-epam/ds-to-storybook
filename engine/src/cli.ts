@@ -31,6 +31,7 @@ import { ExportReader } from './figma/export.ts';
 import { claudeAvailable, interpret } from './ai/interpret.ts';
 import { mergeUsage, toUsageDecision, writeUsage, type UsageEvidence, type UsageProposal } from './ai/usage.ts';
 import { recordCodeMap, sortedDecisions, writeCodeMap, type CodeMapEvidence, type CodeMapProposal } from './ai/codemap.ts';
+import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './quality/quality.ts';
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
 
@@ -57,6 +58,7 @@ Commands:
   interpret Answer the open review files with Claude (headless claude -p + the ds-sync plugin)
   enhance apply  Add the previewed .figma.stories files next to your existing stories (generate.code.stories)
   usage     Draft usage guidance with Claude, every sentence citing the component's evidence (--only, --all, --from <answer.json>)
+  quality   The four accuracy gates (complete, works, looks right, sourced) from the results on disk → a "Quality report" page in each Storybook (--dir, --tests <vitest json>)
   map       Code mode: propose with Claude how the Figma properties name matching left open are set in code, checked against the code's API (--only, --all, --from <answer.json>)
             → proposals in ds-sync.decisions.json (optional; needs Claude Code)
   decisions validate | accept | reject: check ds-sync.decisions.json against Figma, or change
@@ -356,6 +358,45 @@ async function main() {
       });
       log(`Usage: ${res.done.length} drafted, ${res.failed.length} failed, about $${res.costUsd.toFixed(2)} → ${decisionsPath} (proposed; accept with "ds-sync decisions accept")`);
       if (res.failed.length) process.exitCode = 1;
+      break;
+    }
+    case 'quality': {
+      // The accuracy gates of each generated Storybook, from what is already on disk: doc specs, story-test results,
+      // the visual check and the decisions. Written as the Storybook's first page, and as QUALITY.md / quality.json.
+      const g = config.generate;
+      const dirs = values.dir ? [values.dir] : g?.targets?.length ? g.targets.filter((t) => t.target !== 'web-components').map((t) => t.outDir) : g ? [g.outDir] : [];
+      const baselineFile = resolve(config.baseDir, 'ds-sync.docs-baseline.json');
+      const baseline: Baseline = exists(baselineFile) ? (JSON.parse(readFileSync(baselineFile, 'utf8')) as Baseline) : { version: 1, targets: {} };
+      const visualFile = join(p.out, 'visual', 'summary.json');
+      const visualRun = exists(visualFile) ? (JSON.parse(readFileSync(visualFile, 'utf8')) as QualityInput['visual']) : undefined;
+      const decisions = loadDecisions(resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE));
+      let failing = 0;
+      for (const d of dirs) {
+        const dir = resolve(config.baseDir, d);
+        const specs = loadSpecs(dir);
+        if (!specs?.length) { log(`Quality: no docspec/ in ${d} (run ds-sync generate first)`); continue; }
+        const testsFile = values.tests ? resolve(values.tests) : join(dir, 'test-results.json');
+        const first = specs[0]!.figma;
+        const contract = exists(join(dir, 'contract.json')) ? (JSON.parse(readFileSync(join(dir, 'contract.json'), 'utf8')) as { designSystem?: { name?: string } }) : undefined;
+        const name = contract?.designSystem?.name;
+        const input: QualityInput = {
+          name: name ? `${name} (${d})` : d, figma: { fileKey: first.fileKey, ...(name ? { fileName: name } : {}), version: first.version }, specs,
+          docsCheck: checkSpecs(d, specs, baseline.targets[d]),
+          ...(exists(testsFile) ? { tests: JSON.parse(readFileSync(testsFile, 'utf8')) as QualityInput['tests'] } : {}),
+          // The visual check runs on the generated React Storybook only.
+          ...(visualRun && exists(join(dir, 'visual-manifest.json')) ? { visual: visualRun } : {}),
+          ...(decisions ? { decisions } : {}),
+          sets: specs.flatMap((sp) => sp.figma.sets.map((st) => st.name)),
+        };
+        const gates = qualityGates(input);
+        mkdirSync(join(dir, 'src', 'storybook'), { recursive: true });
+        writeText(join(dir, 'src', 'storybook', 'Quality.mdx'), qualityMdx(input, gates));
+        writeText(join(dir, 'QUALITY.md'), qualityMarkdown(input, gates));
+        writeJson(join(dir, 'quality.json'), { figma: input.figma, gates });
+        for (const gate of gates) log(`Quality (${d}): ${gate.title}: ${gate.status}, ${gate.value}`);
+        failing += gates.filter((gate) => gate.status === 'fail').length;
+      }
+      if (values.strict && failing) process.exitCode = 1;
       break;
     }
     case 'map': {

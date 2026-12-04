@@ -63,6 +63,14 @@ describe('component doc spec', () => {
     expect(s.gaps.map((g) => g.item)).toEqual(expect.arrayContaining(['Dismissible', 'section:preview', 'section:usage', 'section:api']));
   });
 
+  it('does not ask a building block for usage guidance or a description of its own', () => {
+    const noDesc = { ...set(props, ['Red', 'Blue', 'Green']), description: '' };
+    const s = buildDocSpec({ name: 'Tag', title: 'Components/Tag', buildingBlock: true, sets: [noDesc], fileKey: 'F', version: '1', report, stories: stories(['Red', 'Blue', 'Green'], ['V:0', 'V:1', 'V:2']), mdx: '## Overview\n\n## Code\n', refs });
+    expect(s.gaps.map((g) => g.item)).not.toContain('section:usage');
+    expect(s.gaps.map((g) => g.item)).not.toContain('description');
+    expect(s.gaps.map((g) => g.item)).toContain('section:preview');
+  });
+
   it('picks the kind from detected behaviour first, then the name, then the generic fallback', () => {
     expect(pickReference(refs, 'collection:tablist', ['Whatever']).ref.id).toBe('tabs');
     expect(pickReference(refs, undefined, ['Notification - Inline']).ref.id).toBe('notification');

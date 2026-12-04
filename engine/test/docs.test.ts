@@ -59,13 +59,13 @@ export const FigmaVariants: Story = {
     expect(s).not.toContain('export type { ChipProps }');
     expect(s).toContain("import { Chip } from './Chip';");
     expect(s).toMatch(/export const IsDisabled: Story = \{\n  name: "Disabled",/);
-    expect(s).toMatch(/export const DisabledDoesNotToggle: Story = \{\n  name: "Disabled does not toggle",\n  tags: \['!dev'\],/);
-    expect(s).toMatch(/FigmaVariants: Story = \{\n  name: "Figma variants",\n  tags: \['!dev', '!test', '!autodocs'\],/);
+    expect(s).toMatch(/export const DisabledDoesNotToggle: Story = \{\n  name: "Disabled does not toggle",\n  tags: \['!dev', '!manifest'\],/);
+    expect(s).toMatch(/FigmaVariants: Story = \{\n  name: "Figma variants",\n  tags: \['!dev', '!manifest', '!test', '!autodocs'\],/);
     expect(s).not.toMatch(/IsDisabled: Story = \{\n  name: "Disabled",\n  tags/);
   });
 
   it('keeps building blocks out of the sidebar', () => {
-    expect(polishStories(stories, { name: 'Chip', documented: new Set(), buildingBlock: true })).toContain("const meta = {\n  tags: ['!dev'],\n");
+    expect(polishStories(stories, { name: 'Chip', documented: new Set(), buildingBlock: true })).toContain("const meta = {\n  tags: ['!dev', '!manifest'],\n");
   });
 
   it('writes the tiered page with plain headings, grouped properties and composition', () => {
@@ -90,7 +90,7 @@ export const FigmaVariants: Story = {
     expect(page).not.toContain('Nested consistency');
     expect(page).toContain('./?path=/docs/components-accordion-design-review--docs');
     expect(designReviewPage(input)).toContain('Nested consistency: 6/6');
-    expect(designReviewPage(input)).toContain('<Meta title="Components/Accordion/Design review" />');
+    expect(designReviewPage(input)).toContain('<Meta title="Components/Accordion/Design review" tags={[\'!manifest\']} />');
     expect(page).toContain('(light, dark)');
     expect(page).not.toMatch(/^## isDisabled/m);
     expect(page).toContain('<Meta of={Stories} />');

@@ -19,7 +19,8 @@
     }
   ],
   "notes": [
-    "Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified."
+    "Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.",
+    "Nested RadioControl \"responsive-content/Live / RadioControl\" is named \"Live / radiocontrol\" from its Figma layer name; confirm the wording."
   ],
   "tabs": [
     {

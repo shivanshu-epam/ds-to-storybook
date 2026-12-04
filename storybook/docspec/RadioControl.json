@@ -11,7 +11,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "521:2681",
@@ -44,22 +44,10 @@
         "disabled"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "inline-radio",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Hovered",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Focused",
-          "coverage": "shown"
-        },
         {
           "figma": "Pressed",
           "coverage": "shown"
@@ -73,15 +61,27 @@
           "coverage": "shown"
         },
         {
-          "figma": "Read-Only",
-          "coverage": "shown"
-        },
-        {
           "figma": "Invalid",
           "coverage": "shown"
         },
         {
           "figma": "Warning",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Hover",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Focus",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Read-only",
           "coverage": "shown"
         }
       ]
@@ -149,14 +149,6 @@
       ]
     },
     {
-      "export": "ReadOnly",
-      "name": "Read-Only",
-      "visibility": "dev",
-      "shows": [
-        "State"
-      ]
-    },
-    {
       "export": "Invalid",
       "name": "Invalid",
       "visibility": "dev",
@@ -167,6 +159,14 @@
     {
       "export": "Warning",
       "name": "Warning",
+      "visibility": "dev",
+      "shows": [
+        "State"
+      ]
+    },
+    {
+      "export": "ReadOnly",
+      "name": "Read-only",
       "visibility": "dev",
       "shows": [
         "State"

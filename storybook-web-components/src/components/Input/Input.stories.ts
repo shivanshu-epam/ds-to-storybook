@@ -7,6 +7,21 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { matrix, row, labelled, shadowOf } from '../../storybook/layout';
 import './ds-input';
 
+/**
+ * A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ *
+ * When to use:
+ * - Use an input for typed content in a single-line or multi-line field.
+ * - Use it for short free-form text such as a name or a search term.
+ * - Always pair the field with a persistent label, and mark it with the required indicator when the field is required.
+ * - Add helper text below the field when people need supporting information or a validation message.
+ *
+ * When not to use:
+ * - Do not use an input when the answer is one of a known set of options: use a select or radio buttons.
+ * - Do not use a single-line input for long text: use a multi-line field or a text area.
+ *
+ * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ */
 const meta = {
   title: "Components/Input/Input",
   component: 'ds-input',
@@ -14,7 +29,7 @@ const meta = {
   argTypes: {
     appearance: { control: 'inline-radio', options: ["outlined", "filled", "borderless", "inline"], description: "Figma: Type" },
     size: { control: 'inline-radio', options: ["sm", "md", "lg"], description: "Figma: Size" },
-    state: { control: 'inline-radio', options: ["default", "error"], description: "Figma: State" },
+    state: { control: 'inline-radio', options: ["default", "error", "filled"], description: "Figma: State" },
   },
   render: (args) => html`<ds-input appearance=${args.appearance} size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`,
   parameters: {
@@ -49,7 +64,7 @@ export const Default: Story = {
 /** Figma State=Error: the input is marked invalid. */
 export const Invalid: Story = {
   name: "Invalid",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { state: "error" },
   play: async ({ canvasElement }) => {
     await expect(within(shadowOf(canvasElement, 'ds-input') as unknown as HTMLElement).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
@@ -59,7 +74,7 @@ export const Invalid: Story = {
 /** The clear button empties the input and keeps focus in it. */
 export const Clear: Story = {
   name: "Clear",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { clearable: true },
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('ds-input')!;
@@ -78,27 +93,31 @@ export const TypeAndState: Story = {
   name: "Type and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Type by State", ["Outlined","Filled","Borderless","Inline"], ["Default","Hover","Focus","Disabled","Error"], (r, c) => {
+    matrix("Type by State", ["Outlined","Filled","Borderless","Inline"], ["Default","Hover","Focus","Disabled","Error","Filled"], (r, c) => {
       if (r === "Outlined" && c === "Default") return html`<ds-input appearance="outlined" size=${args.size} state="default" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Outlined" && c === "Hover") return html`<ds-input appearance="outlined" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="hover"></ds-input>`;
       if (r === "Outlined" && c === "Focus") return html`<ds-input appearance="outlined" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="focus"></ds-input>`;
       if (r === "Outlined" && c === "Disabled") return html`<ds-input appearance="outlined" size=${args.size} state=${args.state} ?disabled=${true} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Outlined" && c === "Error") return html`<ds-input appearance="outlined" size=${args.size} state="error" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
+      if (r === "Outlined" && c === "Filled") return html`<ds-input appearance="outlined" size=${args.size} state="filled" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Filled" && c === "Default") return html`<ds-input appearance="filled" size=${args.size} state="default" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Filled" && c === "Hover") return html`<ds-input appearance="filled" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="hover"></ds-input>`;
       if (r === "Filled" && c === "Focus") return html`<ds-input appearance="filled" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="focus"></ds-input>`;
       if (r === "Filled" && c === "Disabled") return html`<ds-input appearance="filled" size=${args.size} state=${args.state} ?disabled=${true} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Filled" && c === "Error") return html`<ds-input appearance="filled" size=${args.size} state="error" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
+      if (r === "Filled" && c === "Filled") return html`<ds-input appearance="filled" size=${args.size} state="filled" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Borderless" && c === "Default") return html`<ds-input appearance="borderless" size=${args.size} state="default" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Borderless" && c === "Hover") return html`<ds-input appearance="borderless" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="hover"></ds-input>`;
       if (r === "Borderless" && c === "Focus") return html`<ds-input appearance="borderless" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="focus"></ds-input>`;
       if (r === "Borderless" && c === "Disabled") return html`<ds-input appearance="borderless" size=${args.size} state=${args.state} ?disabled=${true} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Borderless" && c === "Error") return html`<ds-input appearance="borderless" size=${args.size} state="error" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
+      if (r === "Borderless" && c === "Filled") return html`<ds-input appearance="borderless" size=${args.size} state="filled" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Inline" && c === "Default") return html`<ds-input appearance="inline" size=${args.size} state="default" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Inline" && c === "Hover") return html`<ds-input appearance="inline" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="hover"></ds-input>`;
       if (r === "Inline" && c === "Focus") return html`<ds-input appearance="inline" size=${args.size} state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount} data-force-state="focus"></ds-input>`;
       if (r === "Inline" && c === "Disabled") return html`<ds-input appearance="inline" size=${args.size} state=${args.state} ?disabled=${true} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       if (r === "Inline" && c === "Error") return html`<ds-input appearance="inline" size=${args.size} state="error" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
+      if (r === "Inline" && c === "Filled") return html`<ds-input appearance="inline" size=${args.size} state="filled" ?disabled=${args.disabled} ?required=${args.required} ?show-leading-icon=${args.showLeadingIcon} ?show-trailing-icon=${args.showTrailingIcon} ?clearable=${args.clearable} ?show-character-count=${args.showCharacterCount} label=${args.label} placeholder=${args.placeholder} helper-text=${args.helperText} character-count=${args.characterCount}></ds-input>`;
       return html``;
     }),
 };

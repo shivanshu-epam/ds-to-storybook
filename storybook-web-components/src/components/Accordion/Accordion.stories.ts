@@ -12,6 +12,21 @@ const BODY = "Panel content goes here. This text explains the section in more de
 const t = (n: number) => `${TITLE} ${n}`;
 const headers = (canvas: HTMLElement) => [...canvas.querySelectorAll('ds-accordion-item')].map((i) => within(i.shadowRoot as unknown as HTMLElement).getByRole('button'));
 
+/**
+ * An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
+ *
+ * When to use:
+ * - Use an accordion to condense long content into scannable headers that users open on demand.
+ * - Use an accordion for FAQ-style content, where users pick the questions they need.
+ * - Users reveal one or more panels on demand, so content stays hidden until they open it.
+ *
+ * When not to use:
+ * - Do not use an accordion for primary navigation.
+ * - Do not put content users must read in full or need to compare in an accordion, because collapsed panels hide it.
+ * - Avoid nesting accordions; if you must, indent and limit to one level.
+ *
+ * @summary An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
+ */
 const meta = {
   title: "Components/Accordion/Accordion",
   component: 'ds-accordion',
@@ -45,7 +60,7 @@ export const Default: Story = {
 /** Single-expand: opening one item closes the other. */
 export const SingleExpand: Story = {
   name: "Single expand",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { expandMode: 'single' },
   render: (args) => html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="one" heading=${t(1)}>${BODY}</ds-accordion-item><ds-accordion-item value="two" heading=${t(2)}>${BODY}</ds-accordion-item></ds-accordion>`,
   play: async ({ canvasElement }) => {
@@ -100,7 +115,7 @@ export const States: Story = {
   render: (args) => stack([
     labelled("Default", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="s0" heading=${t(1)}>${BODY}</ds-accordion-item></ds-accordion>`),
     labelled("Hover", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="s1" heading=${t(2)} data-force-state="hover">${BODY}</ds-accordion-item></ds-accordion>`),
-    labelled("Focused", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="s2" heading=${t(3)} data-force-state="focus">${BODY}</ds-accordion-item></ds-accordion>`),
+    labelled("Focus", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="s2" heading=${t(3)} data-force-state="focus">${BODY}</ds-accordion-item></ds-accordion>`),
     labelled("Expanded", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel} .value=${['s3']}><ds-accordion-item value="s3" heading=${t(4)}>${BODY}</ds-accordion-item></ds-accordion>`),
     labelled("Disabled", html`<ds-accordion variant=${args.variant} size=${args.size} expand-mode=${args.expandMode} heading-level=${args.headingLevel}><ds-accordion-item value="s4" heading=${t(5)} ?disabled=${true}>${BODY}</ds-accordion-item></ds-accordion>`),
   ]),
@@ -109,7 +124,7 @@ export const States: Story = {
 /** WAI-ARIA accordion keyboard: Enter and Space toggle; ArrowDown, ArrowUp, Home and End move focus. */
 export const Keyboard: Story = {
   name: "Keyboard",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   play: async ({ canvasElement }) => {
     const [a, b, c] = headers(canvasElement);
     a!.focus();

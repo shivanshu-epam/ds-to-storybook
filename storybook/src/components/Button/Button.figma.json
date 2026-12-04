@@ -20,10 +20,6 @@
       "figma": "Size (variant)"
     },
     {
-      "prop": "radius",
-      "figma": "Radius (variant)"
-    },
-    {
       "prop": "leadingIcon",
       "figma": "Has leading icon (boolean)",
       "note": "Slot: shown when an element is passed."
@@ -51,7 +47,7 @@
     },
     {
       "prop": ":focus-visible (CSS)",
-      "figma": "State=Focused"
+      "figma": "State=Focus"
     },
     {
       "prop": "disabled",

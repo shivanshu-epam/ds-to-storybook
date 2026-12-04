@@ -17,7 +17,7 @@ export function ViewportsDivider({ viewport = 'mobile', className, ...rest }: Vi
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-viewport={viewport} {...rest}>
       <span className={styles.dividerMobile} data-layer="dividerMobile">{"Divider / Mobile"}</span>
       <div className={styles.responsiveContent} data-layer="responsiveContent">
-        <span className={styles.liveDivider} data-layer="liveDivider"><Divider color="neutral" /></span>
+        <span className={styles.liveDivider} data-layer="liveDivider"><Divider /></span>
       </div>
       <span className={styles.dividerTablet} data-layer="dividerTablet">{"Divider / Tablet"}</span>
       <span className={styles.dividerDesktop} data-layer="dividerDesktop">{"Divider / Desktop"}</span>

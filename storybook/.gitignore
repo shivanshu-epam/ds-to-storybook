@@ -1,3 +1,5 @@
 node_modules/
 storybook-static/
 *.log
+# Story-test results of a local run (ds-sync quality reads them)
+test-results.json

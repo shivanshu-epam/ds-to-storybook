@@ -171,12 +171,14 @@ export function buildDocSpec(x: DocSpecInput): DocSpec {
   const sections: DocSpecSection[] = ref.sections.map((s) => {
     const re = SECTION_HEADINGS[s.id] ?? new RegExp(`^${esc(s.id)}`, 'i');
     const heading = headings.find((h) => re.test(h));
-    return { id: s.id, required: s.required, status: heading ? 'present' : 'missing', ...(heading ? { heading } : {}) };
+    // A building block is a part of other components, not used on its own: usage guidance belongs to them.
+    const required = s.required && !(x.buildingBlock && s.id === 'usage');
+    return { id: s.id, required, status: heading ? 'present' : 'missing', ...(heading ? { heading } : {}) };
   });
   for (const s of sections.filter((s) => s.required && s.status === 'missing')) gaps.push({ item: `section:${s.id}`, message: `The docs page has no "${s.id}" section (required for ${ref.title.toLowerCase()} components).` });
 
   const description = main.description?.trim() ? { text: main.description.trim(), source: 'figma' as Source } : x.decidedDescription ? { text: x.decidedDescription, source: 'decision' as Source } : undefined;
-  if (!description) gaps.push({ item: 'description', message: 'No description in Figma or in decisions: the overview has no prose.' });
+  if (!description && !x.buildingBlock) gaps.push({ item: 'description', message: 'No description in Figma or in decisions: the overview has no prose.' });
 
   const allValues = properties.flatMap((p) => p.values ?? []).filter((v) => v.coverage !== 'n/a');
   const propsCovered = properties.filter((p) => p.coverage !== 'missing').length;

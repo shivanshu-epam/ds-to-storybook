@@ -1,0 +1,7 @@
+# Carbon's Figma file export (get it with the ds-sync Figma plugin: see README.md) and everything generated from it
+figma-export.zip
+storybook/
+storybook-web-components/
+storybook-code/
+.ds-sync/
+code/node_modules/

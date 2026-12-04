@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shivanshu-epam/ds-to-storybook/engine/schemas/contract.schema.json",
+  "title": "ds-sync design-system contract",
+  "description": "Every component of a design system as ds-sync verified it: import, props, Figma source, usage guidance and its review status. Written next to the generated Storybook (contract.json) for AI coding agents and other tools.",
+  "type": "object",
+  "required": [
+    "version",
+    "designSystem",
+    "mode",
+    "components"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": "ds-sync.contract/1"
+    },
+    "designSystem": {
+      "type": "object",
+      "required": [
+        "name",
+        "package",
+        "figma",
+        "generatedBy"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "figma": {
+          "type": "object",
+          "properties": {
+            "fileKey": {
+              "type": "string"
+            },
+            "fileName": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "generatedBy": {
+          "type": "string"
+        }
+      }
+    },
+    "mode": {
+      "enum": [
+        "generate",
+        "code"
+      ]
+    },
+    "tokens": {
+      "type": "object",
+      "properties": {
+        "css": {
+          "type": "string"
+        },
+        "json": {
+          "type": "string"
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "import",
+          "buildingBlock",
+          "props",
+          "figma",
+          "complete"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Storybook title."
+          },
+          "import": {
+            "type": "string"
+          },
+          "buildingBlock": {
+            "type": "boolean",
+            "description": "A part of other components, not used on its own."
+          },
+          "description": {
+            "type": "string"
+          },
+          "usage": {
+            "type": "object",
+            "required": [
+              "status",
+              "whenToUse",
+              "whenNotToUse"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "proposed",
+                  "accepted"
+                ]
+              },
+              "whenToUse": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "whenNotToUse": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "figma": {
+                  "type": "string",
+                  "description": "The Figma property the prop comes from; absent for props that exist only in code."
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "figma": {
+            "type": "object",
+            "required": [
+              "fileKey",
+              "nodeIds"
+            ],
+            "properties": {
+              "fileKey": {
+                "type": "string"
+              },
+              "nodeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Every Figma property, value and designed variant is in Storybook."
+          },
+          "knownIssues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

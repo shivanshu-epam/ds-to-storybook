@@ -5,6 +5,22 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { DropdownTrigger, type DropdownTriggerProps } from './DropdownTrigger';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use DropdownTrigger as the field of a dropdown, the select control that opens a menu of options.
+ * - The trigger shows the selected option, or placeholder text when nothing is selected.
+ * - Pair it with DropdownMenu for the option list, or use Dropdown, which combines the trigger and the menu.
+ * - Use a dropdown when people choose one option from a list that is too long to show all at once.
+ *
+ * When not to use:
+ * - Do not use a dropdown for two to five options that fit on screen: use radio buttons.
+ * - Do not use a dropdown to start actions: use a menu.
+ * - When you need the field and its open option list together, use Dropdown instead of placing DropdownTrigger on its own.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: 'Components/Dropdown/DropdownTrigger',
   component: DropdownTrigger,
@@ -36,7 +52,7 @@ export const SizeAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<DropdownTriggerProps>> = { 'Small': { size: 'small' }, 'Medium': { size: 'medium' }, 'Large': { size: 'large' } };
-    const columns: Record<string, Partial<DropdownTriggerProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Error': { state: 'error' }, 'Read-only': { state: 'read-only' } };
+    const columns: Record<string, Partial<DropdownTriggerProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Error': { state: 'error' }, 'Read-only': { state: 'read-only' } };
     return (
       <Matrix
         label="Size by State"
@@ -97,26 +113,26 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
         { id: '396:1778', name: 'Size=Small, State=Default, Expanded=false', width: 320, props: { size: 'small', state: 'default', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1779', name: 'Size=Small, State=Hover, Expanded=false', width: 320, props: { size: 'small', expanded: false, 'data-force-state': 'hover' } as Partial<DropdownTriggerProps> },
-        { id: '396:1780', name: 'Size=Small, State=Focused, Expanded=false', width: 320, props: { size: 'small', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
+        { id: '396:1780', name: 'Size=Small, State=Focus, Expanded=false', width: 320, props: { size: 'small', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
         { id: '396:1781', name: 'Size=Small, State=Disabled, Expanded=false', width: 320, props: { size: 'small', disabled: true, expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1782', name: 'Size=Small, State=Error, Expanded=false', width: 320, props: { size: 'small', state: 'error', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1783', name: 'Size=Small, State=Read-only, Expanded=false', width: 320, props: { size: 'small', state: 'read-only', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1784', name: 'Size=Medium, State=Default, Expanded=false', width: 320, props: { size: 'medium', state: 'default', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1785', name: 'Size=Medium, State=Hover, Expanded=false', width: 320, props: { size: 'medium', expanded: false, 'data-force-state': 'hover' } as Partial<DropdownTriggerProps> },
-        { id: '396:1786', name: 'Size=Medium, State=Focused, Expanded=false', width: 320, props: { size: 'medium', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
+        { id: '396:1786', name: 'Size=Medium, State=Focus, Expanded=false', width: 320, props: { size: 'medium', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
         { id: '396:1787', name: 'Size=Medium, State=Disabled, Expanded=false', width: 320, props: { size: 'medium', disabled: true, expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1788', name: 'Size=Medium, State=Error, Expanded=false', width: 320, props: { size: 'medium', state: 'error', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1789', name: 'Size=Medium, State=Read-only, Expanded=false', width: 320, props: { size: 'medium', state: 'read-only', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1790', name: 'Size=Large, State=Default, Expanded=false', width: 320, props: { size: 'large', state: 'default', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1791', name: 'Size=Large, State=Hover, Expanded=false', width: 320, props: { size: 'large', expanded: false, 'data-force-state': 'hover' } as Partial<DropdownTriggerProps> },
-        { id: '396:1792', name: 'Size=Large, State=Focused, Expanded=false', width: 320, props: { size: 'large', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
+        { id: '396:1792', name: 'Size=Large, State=Focus, Expanded=false', width: 320, props: { size: 'large', expanded: false, 'data-force-state': 'focus' } as Partial<DropdownTriggerProps> },
         { id: '396:1793', name: 'Size=Large, State=Disabled, Expanded=false', width: 320, props: { size: 'large', disabled: true, expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1794', name: 'Size=Large, State=Error, Expanded=false', width: 320, props: { size: 'large', state: 'error', expanded: false } as Partial<DropdownTriggerProps> },
         { id: '396:1795', name: 'Size=Large, State=Read-only, Expanded=false', width: 320, props: { size: 'large', state: 'read-only', expanded: false } as Partial<DropdownTriggerProps> },

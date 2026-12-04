@@ -90,7 +90,7 @@ export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
         include: ['src', '.storybook', 'vitest.config.ts'],
       }),
     },
-    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\n*.log\n' },
+    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
     {
       path: '.storybook/main.ts',
       content: `import type { StorybookConfig } from '@storybook/web-components-vite';

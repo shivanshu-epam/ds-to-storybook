@@ -12,6 +12,8 @@ export const VERSIONS = {
   '@storybook/addon-docs': '10.6.3',
   '@storybook/addon-a11y': '10.6.3',
   '@storybook/addon-vitest': '10.6.3',
+  // Storybook's MCP server and component manifest, for AI coding agents (http://localhost:6006/mcp).
+  '@storybook/addon-mcp': '10.6.3',
   vite: '8.3.5',
   vitest: '5.0.5',
   '@vitest/browser': '5.0.5',
@@ -92,14 +94,15 @@ export function projectFiles(o: ProjectOptions): GeneratedFile[] {
         include: ['src', '.storybook', 'vitest.config.ts'],
       }),
     },
-    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\n*.log\n' },
+    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
     {
       path: '.storybook/main.ts',
       content: `import type { StorybookConfig } from '@storybook/react-vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
+  // addon-mcp: an MCP server at /mcp and a component manifest, so AI coding agents use the real props (AGENTS.md).
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest', '@storybook/addon-mcp'],
   framework: '@storybook/react-vite',
 };
 
@@ -138,6 +141,8 @@ ${toolbars.map((t) => `    ${camel(t.key)}: {
     controls: { expanded: true },
     // Accessibility violations fail the story tests.
     a11y: { test: 'error' },
+    // The quality report first, then foundations, then components.
+    options: { storySort: { order: ['Introduction', 'Foundations', 'Components', '*'] } },
   },
 };
 

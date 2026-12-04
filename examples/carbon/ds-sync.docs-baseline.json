@@ -1,0 +1,1311 @@
+{
+  "version": 1,
+  "targets": {
+    "storybook": {
+      "AIExplainabilityPopover": [
+        "section:usage"
+      ],
+      "AIExplainabilityPopoverActionsFooter": [
+        "section:usage",
+        "description"
+      ],
+      "AILabel": [
+        "section:usage"
+      ],
+      "AILabelInline": [
+        "section:usage",
+        "description"
+      ],
+      "AILayerBackground": [
+        "section:usage"
+      ],
+      "AILayerBorder": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "AILayerField": [
+        "section:usage"
+      ],
+      "AISlugActionItem": [
+        "section:usage",
+        "description"
+      ],
+      "AccordionContentSkeleton": [
+        "section:usage",
+        "description"
+      ],
+      "AccordionHeaderSkeleton": [
+        "section:usage",
+        "description"
+      ],
+      "AccordionItem": [
+        "section:usage",
+        "description"
+      ],
+      "AccordionSkeletonItem": [
+        "section:usage",
+        "description"
+      ],
+      "AspectRatio": [
+        "section:usage"
+      ],
+      "AspectRatioContentTemplate": [
+        "section:usage",
+        "description"
+      ],
+      "BadgeIndicator": [
+        "section:usage"
+      ],
+      "BranchNodeItem": [
+        "section:usage"
+      ],
+      "Breadcrumb": [
+        "section:usage",
+        "description"
+      ],
+      "BreadcrumbItem": [
+        "section:usage"
+      ],
+      "Button": [
+        "section:usage"
+      ],
+      "Checkbox": [
+        "section:usage"
+      ],
+      "CheckboxGroup": [
+        "section:usage",
+        "description"
+      ],
+      "CodeSnippetGhostButton": [
+        "section:usage",
+        "description"
+      ],
+      "CodeSnippetInline": [
+        "section:usage"
+      ],
+      "CodeSnippetInlineItem": [
+        "section:usage",
+        "description"
+      ],
+      "CodeSnippetMultiLine": [
+        "section:usage"
+      ],
+      "CodeSnippetSingleLine": [
+        "section:usage"
+      ],
+      "CodeSnippetTooltip": [
+        "section:usage",
+        "description"
+      ],
+      "ComboButton": [
+        "section:usage"
+      ],
+      "ContainedList": [
+        "section:usage",
+        "description"
+      ],
+      "ContainedListRowCellItem": [
+        "section:usage",
+        "description"
+      ],
+      "ContainedListRowDivider": [
+        "section:usage",
+        "description"
+      ],
+      "ContainedListRowItem": [
+        "section:usage",
+        "description"
+      ],
+      "ContainedListTitleItemDisclosed": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "ContainedListTitleItemOnPage": [
+        "section:usage",
+        "description"
+      ],
+      "ContentSwitcher": [
+        "section:usage"
+      ],
+      "ContentSwitcherIconItem": [
+        "section:usage",
+        "description"
+      ],
+      "ContentSwitcherTextItem": [
+        "section:usage",
+        "description"
+      ],
+      "Cursor": [
+        "section:usage",
+        "description"
+      ],
+      "CursorBlinkAnimation": [
+        "section:usage",
+        "description"
+      ],
+      "DataTable": [
+        "section:usage"
+      ],
+      "DataTableBatchActionsBarItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableBatchActionsButton": [
+        "section:usage"
+      ],
+      "DataTableBodyRowExpandedContentBase": [
+        "section:usage"
+      ],
+      "DataTableBodyRowItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableExpandCellItem": [
+        "section:usage"
+      ],
+      "DataTableHeaderCellItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableHeaderItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableHeaderRowItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableRowCellItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableSelectCellItem": [
+        "section:usage"
+      ],
+      "DataTableSkeletonBase": [
+        "section:usage"
+      ],
+      "DataTableSkeletonItem": [
+        "section:usage",
+        "description"
+      ],
+      "DataTableToolbarItem": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerCalendar": [
+        "section:variants",
+        "section:usage",
+        "description"
+      ],
+      "DatePickerCalendarDayItem": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerMonthPagination": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerMonthYear": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerRangeCalendarDefault": [
+        "section:usage"
+      ],
+      "DatePickerRangeCalendarFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerSimpleDateDefault": [
+        "section:usage"
+      ],
+      "DatePickerSimpleDateFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DatePickerSingleCalendarDefault": [
+        "section:usage"
+      ],
+      "DatePickerSingleCalendarFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownChevron": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownComboBoxDefault": [
+        "section:usage"
+      ],
+      "DropdownComboBoxFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownDefault": [
+        "section:usage"
+      ],
+      "DropdownFilterableMultiSelectDefault": [
+        "section:usage"
+      ],
+      "DropdownFilterableMultiSelectFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownListItemDefault": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownListItemFluidInput": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownMenuListDefault": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownMenuListFluidInput": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownMultiSelectDefault": [
+        "section:usage"
+      ],
+      "DropdownMultiSelectFluid": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownParentCheckboxDefault": [
+        "section:usage",
+        "description"
+      ],
+      "DropdownParentCheckboxFluid": [
+        "section:usage",
+        "description"
+      ],
+      "FileUploader": [
+        "section:usage"
+      ],
+      "FileUploaderDragAndDropBoxStates": [
+        "section:usage",
+        "description"
+      ],
+      "FileUploaderFileItem": [
+        "section:usage",
+        "description"
+      ],
+      "FileUploaderFileListItem": [
+        "section:variants",
+        "section:usage",
+        "description"
+      ],
+      "FormModalDefault": [
+        "section:usage"
+      ],
+      "FormModalFluid": [
+        "section:variants",
+        "section:usage",
+        "description"
+      ],
+      "FormOnPage": [
+        "section:usage"
+      ],
+      "Gradient": [
+        "section:variants",
+        "section:usage",
+        "section:api"
+      ],
+      "HorizontalTabsItems": [
+        "section:usage",
+        "description"
+      ],
+      "IconShell": [
+        "section:usage",
+        "description"
+      ],
+      "InlineLoading": [
+        "section:usage"
+      ],
+      "KeyboardShortcut": [
+        "section:usage",
+        "description"
+      ],
+      "Link": [
+        "section:usage"
+      ],
+      "List": [
+        "section:usage"
+      ],
+      "ListItem": [
+        "section:usage",
+        "description"
+      ],
+      "ListTitleActionsDisclosed": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "ListTitleActionsOnPage": [
+        "section:usage",
+        "description"
+      ],
+      "Loading": [
+        "section:usage",
+        "description"
+      ],
+      "LoadingAnimation": [
+        "section:usage"
+      ],
+      "LoadingBase": [
+        "section:usage"
+      ],
+      "Menu": [
+        "section:usage"
+      ],
+      "MenuButton": [
+        "section:usage"
+      ],
+      "MenuListItem": [
+        "section:usage",
+        "description"
+      ],
+      "Modal": [
+        "section:usage"
+      ],
+      "ModalFooterItem": [
+        "section:usage",
+        "description"
+      ],
+      "MosaicGrid": [
+        "section:usage"
+      ],
+      "NotificationActionButtonItem": [
+        "section:usage",
+        "description"
+      ],
+      "NotificationCallout": [
+        "section:usage"
+      ],
+      "NotificationInline": [
+        "section:usage"
+      ],
+      "NotificationToast": [
+        "section:usage"
+      ],
+      "NumberInputActionItem": [
+        "section:usage",
+        "description"
+      ],
+      "NumberInputBase": [
+        "section:usage",
+        "description"
+      ],
+      "NumberInputDefault": [
+        "section:usage"
+      ],
+      "NumberInputFluid": [
+        "section:usage",
+        "description"
+      ],
+      "Overflow": [
+        "section:usage"
+      ],
+      "PaginationNav": [
+        "section:usage"
+      ],
+      "PaginationNavPageItem": [
+        "section:usage",
+        "description"
+      ],
+      "PaginationSelectMenuItem": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "PaginationTableBar": [
+        "section:usage"
+      ],
+      "PasswordInputBase": [
+        "section:usage"
+      ],
+      "PasswordInputDefault": [
+        "section:usage"
+      ],
+      "PasswordInputFluid": [
+        "section:usage",
+        "description"
+      ],
+      "PasswordInputPlaceholderBase": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "Popover": [
+        "section:usage",
+        "description"
+      ],
+      "PopoverCaretItem": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "PopoverItem": [
+        "section:usage",
+        "description"
+      ],
+      "PopoverTabTip": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressBar": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressBarAnimationDeterminate": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressBarAnimationIndeterminate": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressIndicator": [
+        "section:usage"
+      ],
+      "ProgressIndicatorItem": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressIndicatorSkeletonItem": [
+        "section:usage",
+        "description"
+      ],
+      "ProgressIndicatorStepLabelBase": [
+        "section:usage",
+        "description"
+      ],
+      "RadioButton": [
+        "section:usage"
+      ],
+      "RadioButtonGroup": [
+        "section:usage"
+      ],
+      "Resizer": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "RevertAIButton": [
+        "section:usage",
+        "description"
+      ],
+      "RevertButtonActionItem": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "Screen": [
+        "section:usage"
+      ],
+      "ScreenGridInfluencers": [
+        "section:usage"
+      ],
+      "SearchDefault": [
+        "section:usage"
+      ],
+      "SearchFluid": [
+        "section:usage",
+        "description"
+      ],
+      "SelectDefault": [
+        "section:usage"
+      ],
+      "SelectFluid": [
+        "section:usage",
+        "description"
+      ],
+      "SelectMenuChromeMenu": [
+        "section:variants",
+        "section:usage"
+      ],
+      "SelectMenuChromeMenuItems": [
+        "section:usage"
+      ],
+      "SelectMenuDefaultBase": [
+        "section:usage"
+      ],
+      "SelectMenuInlineBase": [
+        "section:usage"
+      ],
+      "SkeletonStateAnimation": [
+        "section:usage",
+        "description"
+      ],
+      "Slider": [
+        "section:usage"
+      ],
+      "SliderBase": [
+        "section:variants",
+        "section:usage",
+        "section:api"
+      ],
+      "SliderItem": [
+        "section:usage",
+        "description"
+      ],
+      "SliderLeftRail": [
+        "section:usage",
+        "description"
+      ],
+      "SliderRail": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "SliderRange": [
+        "section:usage"
+      ],
+      "SliderRangeHandle": [
+        "section:usage",
+        "description"
+      ],
+      "SliderRangeSliderTrack": [
+        "section:usage",
+        "description"
+      ],
+      "SliderRightRail": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "SliderSkeletonItem": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "Slot": [
+        "section:usage"
+      ],
+      "SlotGroup10": [
+        "section:usage",
+        "description"
+      ],
+      "SlotGroup2": [
+        "section:usage",
+        "description"
+      ],
+      "SlotGroup4": [
+        "section:usage",
+        "description"
+      ],
+      "SpacingBlock": [
+        "section:usage",
+        "description"
+      ],
+      "StatusIcon": [
+        "section:usage"
+      ],
+      "StatusNotification": [
+        "section:usage",
+        "description"
+      ],
+      "StatusShape": [
+        "section:usage"
+      ],
+      "StructuredList": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListHeaderCellBase": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListHeaderRowItem": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListHeaderRowItem2": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListRowCellBase": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListRowItem": [
+        "section:usage"
+      ],
+      "StructuredListRowItemSelectable": [
+        "section:usage"
+      ],
+      "StructuredListSelectCellBase": [
+        "section:usage",
+        "description"
+      ],
+      "StructuredListSelectable": [
+        "section:usage",
+        "description"
+      ],
+      "SwipeInteraction": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "Tabs": [
+        "section:usage"
+      ],
+      "TabsButtonItem": [
+        "section:usage",
+        "description"
+      ],
+      "TabsSkeletonItem": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "TagCloseButton": [
+        "section:usage"
+      ],
+      "TagOperational": [
+        "section:usage",
+        "description"
+      ],
+      "TagReadOnly": [
+        "section:usage"
+      ],
+      "TagSelectable": [
+        "section:usage"
+      ],
+      "TextAreaDefault": [
+        "section:usage"
+      ],
+      "TextAreaFluid": [
+        "section:usage",
+        "description"
+      ],
+      "TextAreaMinHeight": [
+        "section:variants",
+        "section:usage",
+        "section:api",
+        "description"
+      ],
+      "TextInputDefault": [
+        "section:usage"
+      ],
+      "TextInputFluid": [
+        "section:usage",
+        "description"
+      ],
+      "Tile": [
+        "section:usage"
+      ],
+      "TimePickerDefault": [
+        "section:usage"
+      ],
+      "TimePickerFluid": [
+        "section:usage",
+        "description"
+      ],
+      "TimePickerItemDefault": [
+        "section:usage",
+        "description"
+      ],
+      "TimePickerItemsClockFluid": [
+        "section:usage",
+        "description"
+      ],
+      "TimePickerItemsFluid": [
+        "section:usage",
+        "description"
+      ],
+      "TimePickerItemsTimezoneFluid": [
+        "section:usage",
+        "description"
+      ],
+      "Toggle": [
+        "section:usage"
+      ],
+      "ToggleItem": [
+        "section:usage",
+        "description"
+      ],
+      "ToggleSkeletonItem": [
+        "section:variants",
+        "section:usage",
+        "section:api"
+      ],
+      "ToggleSwitchSmall": [
+        "section:usage"
+      ],
+      "Toggletip": [
+        "section:usage"
+      ],
+      "ToggletipBodyItem": [
+        "section:usage",
+        "description"
+      ],
+      "Tooltip": [
+        "section:usage"
+      ],
+      "TooltipBodyItem": [
+        "section:usage"
+      ],
+      "TooltipCaretItem": [
+        "section:usage"
+      ],
+      "TooltipDefinitionItem": [
+        "section:usage"
+      ],
+      "TreeView": [
+        "section:usage",
+        "description"
+      ],
+      "TreeViewSpacerBranchNode": [
+        "section:usage",
+        "description"
+      ],
+      "TreeViewSpacerLeafNode": [
+        "section:usage",
+        "description"
+      ],
+      "UIShellHeader": [
+        "section:usage",
+        "description"
+      ],
+      "UIShellHeaderActions": [
+        "section:usage"
+      ],
+      "UIShellHeaderMenu": [
+        "section:usage"
+      ],
+      "UIShellHeaderMenuItem": [
+        "section:usage"
+      ],
+      "UIShellHeaderSubMenu": [
+        "section:variants",
+        "section:usage"
+      ],
+      "UIShellHeaderSubMenuItem": [
+        "section:usage"
+      ],
+      "UIShellLeftPanel": [
+        "section:usage"
+      ],
+      "UIShellLeftPanelMenuItem": [
+        "section:usage"
+      ],
+      "UIShellRightPanelItem": [
+        "section:usage"
+      ],
+      "VerticalTabsItems": [
+        "section:usage",
+        "description"
+      ]
+    },
+    "storybook-code": {
+      "AILabel": [
+        "Size",
+        "Size=16px",
+        "Size=20px",
+        "Size=24px",
+        "Size=32px",
+        "Size=40px",
+        "Size=48px",
+        "variants",
+        "section:usage"
+      ],
+      "AccordionItem": [
+        "Swap slot",
+        "Size",
+        "Size=Medium",
+        "Size=Small",
+        "State=Skeleton",
+        "Alignment",
+        "Alignment=Start",
+        "Flush",
+        "Flush=True",
+        "Expanded",
+        "Expanded=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "AspectRatio": [
+        "Show ratio",
+        "Aspect ratio",
+        "Aspect ratio=4:3",
+        "Aspect ratio=3:2",
+        "Aspect ratio=16:9",
+        "Aspect ratio=2:1",
+        "Portrait",
+        "Portrait=True",
+        "Vertical resize",
+        "Vertical resize=True",
+        "variants",
+        "section:usage"
+      ],
+      "Breadcrumb": [
+        "section:usage",
+        "description"
+      ],
+      "BreadcrumbItem": [
+        "Size",
+        "Size=Small",
+        "Type",
+        "Type=Overflow",
+        "State=Skeleton",
+        "State=Current",
+        "State=Open",
+        "Current=True",
+        "Open=True",
+        "variants",
+        "section:usage"
+      ],
+      "Button": [
+        "section:usage"
+      ],
+      "Checkbox": [
+        "Indented",
+        "Value text",
+        "Value",
+        "Show toggletip",
+        "State=Read-only",
+        "Selection",
+        "Selection=Checked",
+        "Selection=Indeterminate",
+        "variants",
+        "section:usage"
+      ],
+      "CheckboxGroup": [
+        "State",
+        "State=Invalid",
+        "State=Warning",
+        "State=Read-only",
+        "Horizontal",
+        "Horizontal=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "ComboButton": [
+        "Open",
+        "Open=True",
+        "variants",
+        "section:usage"
+      ],
+      "ContainedList": [
+        "Search",
+        "section:usage",
+        "description"
+      ],
+      "ContentSwitcher": [
+        "Type",
+        "Type=Icon only",
+        "Disabled",
+        "variants",
+        "section:usage"
+      ],
+      "DataTable": [
+        "Pagination",
+        "Toolbar",
+        "Swap slot",
+        "Body",
+        "Type",
+        "Type=Select checkbox",
+        "Type=Select radio",
+        "Type=Expandable + Selectable",
+        "Type=Batch actions",
+        "Type=Expandable",
+        "Skeleton",
+        "Skeleton=True",
+        "variants",
+        "section:usage"
+      ],
+      "DataTableSkeletonBase": [
+        "Type",
+        "Type=Toolbar",
+        "Type=Header cell",
+        "Type=Cell",
+        "variants",
+        "section:usage"
+      ],
+      "DropdownDefault": [
+        "Prompt text",
+        "Show toggletip",
+        "Open",
+        "Open=True",
+        "Selected=True",
+        "variants",
+        "section:usage"
+      ],
+      "DropdownFluid": [
+        "Open",
+        "Show toggletip",
+        "Selected=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "FileUploader": [
+        "Files",
+        "Type",
+        "Type=Drag and drop",
+        "variants",
+        "section:usage"
+      ],
+      "InlineLoading": [
+        "Size",
+        "variants",
+        "section:usage"
+      ],
+      "Link": [
+        "Inverse",
+        "Inverse=True",
+        "variants",
+        "section:usage"
+      ],
+      "ListItem": [
+        "Letter text",
+        "Number text",
+        "Level",
+        "Level=2",
+        "Type",
+        "Type=Unordered",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "Loading": [
+        "section:usage",
+        "description"
+      ],
+      "Menu": [
+        "Delete",
+        "Function",
+        "Function=Complex",
+        "variants",
+        "section:usage"
+      ],
+      "MenuButton": [
+        "Open",
+        "Open=True",
+        "variants",
+        "section:usage"
+      ],
+      "Modal": [
+        "Actions",
+        "Progress",
+        "Swap slot",
+        "Slot",
+        "Size=Mobile",
+        "variants",
+        "section:usage"
+      ],
+      "NotificationInline": [
+        "Close",
+        "High contrast",
+        "High contrast=False",
+        "Long message",
+        "Long message=True",
+        "Actionable",
+        "Actionable=True",
+        "variants",
+        "section:usage"
+      ],
+      "NotificationToast": [
+        "Time text",
+        "Close",
+        "Time stamp",
+        "High contrast",
+        "High contrast=False",
+        "Actionable",
+        "Actionable=True",
+        "variants",
+        "section:usage"
+      ],
+      "NumberInputDefault": [
+        "Show toggletip",
+        "section:usage"
+      ],
+      "NumberInputFluid": [
+        "Input text",
+        "Show toggletip",
+        "section:usage",
+        "description"
+      ],
+      "PaginationNav": [
+        "Overflow",
+        "section:usage"
+      ],
+      "PasswordInputDefault": [
+        "Show toggletip",
+        "State=Skeleton",
+        "Filled",
+        "Filled=True",
+        "Show text",
+        "Show text=True",
+        "variants",
+        "section:usage"
+      ],
+      "PasswordInputFluid": [
+        "Show toggletip",
+        "State=Skeleton",
+        "Filled",
+        "Filled=True",
+        "Show text",
+        "Show text=False",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "Popover": [
+        "Alignment",
+        "Alignment=Start",
+        "Alignment=End",
+        "Visible",
+        "Visible=False",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "ProgressBar": [
+        "Success text",
+        "Error text",
+        "Status=Success",
+        "Progress",
+        "Progress=25%",
+        "Progress=50%",
+        "Progress=75%",
+        "Progress=Success",
+        "Progress=Indeterminate",
+        "Alignment=Indent",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "ProgressIndicator": [
+        "section:usage"
+      ],
+      "RadioButton": [
+        "Value text",
+        "Value",
+        "Helper message",
+        "Helper text",
+        "Show toggletip",
+        "Selected",
+        "Selected=True",
+        "variants",
+        "section:usage"
+      ],
+      "RadioButtonGroup": [
+        "Label text",
+        "Show toggletip",
+        "State",
+        "State=Invalid",
+        "State=Read-only",
+        "State=Warning",
+        "Horizontal",
+        "Horizontal=True",
+        "variants",
+        "section:usage"
+      ],
+      "SearchDefault": [
+        "Query text",
+        "State=Filled",
+        "Expandable",
+        "variants",
+        "section:usage"
+      ],
+      "SearchFluid": [
+        "Input text",
+        "Cursor",
+        "Text filled",
+        "Text filled=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "SelectDefault": [
+        "Read-only Input text",
+        "Show toggletip",
+        "State=Open",
+        "Open=True",
+        "variants",
+        "section:usage"
+      ],
+      "SelectFluid": [
+        "Show toggletip",
+        "Field text",
+        "Read-only Input text",
+        "State=Open",
+        "Open=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "Slider": [
+        "Show toggletip",
+        "section:usage"
+      ],
+      "Tabs": [
+        "Previous",
+        "Next",
+        "Style",
+        "Style=Contained",
+        "Type",
+        "Type=Icon only",
+        "Alignment",
+        "Alignment=Grid aware",
+        "variants",
+        "section:usage"
+      ],
+      "TagOperational": [
+        "Open popover",
+        "State=Skeleton",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "TagSelectable": [
+        "State=Skeleton",
+        "Selected",
+        "Selected=True",
+        "variants",
+        "section:usage"
+      ],
+      "TextAreaDefault": [
+        "Count text",
+        "Show count",
+        "Body text",
+        "Show toggletip",
+        "Text filled",
+        "Text filled=True",
+        "variants",
+        "section:usage"
+      ],
+      "TextAreaFluid": [
+        "Count text",
+        "Body text",
+        "Show toggletip",
+        "Text filled",
+        "Text filled=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "TextInputDefault": [
+        "Input text",
+        "Show count",
+        "Count text",
+        "Show toggletip",
+        "Text filled",
+        "Text filled=True",
+        "variants",
+        "section:usage"
+      ],
+      "TextInputFluid": [
+        "Show toggletip",
+        "Input text",
+        "Count text",
+        "Show count",
+        "Text filled",
+        "Text filled=True",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "Tile": [
+        "Description text",
+        "Slot",
+        "Description",
+        "Swap slot",
+        "Type",
+        "Type=Clickable",
+        "Type=Single-select",
+        "Type=Multi-select",
+        "Type=Expandable",
+        "Type=Expandable (Interactive)",
+        "State=Disabled",
+        "State=Enabled (expanded)",
+        "State=Hover (expanded)",
+        "State=Focus (expanded)",
+        "v12 feature flags",
+        "v12 feature flags=True",
+        "Selected",
+        "Selected=True",
+        "variants",
+        "section:usage"
+      ],
+      "TimePickerDefault": [
+        "Show toggletip",
+        "State=Skeleton",
+        "variants",
+        "section:usage"
+      ],
+      "TimePickerFluid": [
+        "Inputs",
+        "Inputs=2",
+        "variants",
+        "section:usage",
+        "description"
+      ],
+      "Toggle": [
+        "State text",
+        "Show value",
+        "Show toggletip",
+        "v12 feature flag",
+        "Toggle only",
+        "variants",
+        "section:usage"
+      ],
+      "Toggletip": [
+        "Alignment",
+        "Alignment=Start",
+        "Alignment=End",
+        "Visible",
+        "Visible=False",
+        "variants",
+        "section:usage"
+      ],
+      "Tooltip": [
+        "Trigger",
+        "Type",
+        "Type=Definition",
+        "Type=Icon button",
+        "Alignment",
+        "Alignment=Start",
+        "Alignment=End",
+        "Visible",
+        "Visible=False",
+        "variants",
+        "section:usage"
+      ],
+      "TreeView": [
+        "Icon",
+        "Icon=False",
+        "variants",
+        "section:usage",
+        "description"
+      ]
+    }
+  }
+}

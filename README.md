@@ -4,7 +4,15 @@
 
 - finds every component;
 - generates components (React, or Web Components for any framework), design tokens, stories (with interaction and accessibility tests) and docs pages built from your Figma documentation;
-- tells you what Figma doesn't specify.
+- tells you what Figma doesn't specify;
+- proves the result with four gates on the Storybook's first page:
+  - **complete:** every Figma item is in Storybook;
+  - **works:** the story tests pass, with axe;
+  - **looks right:** every variant matches Figma or has its cause;
+  - **sourced:** descriptions and usage are reviewed;
+- makes the Storybook ready for AI coding agents: Storybook's MCP server, `AGENTS.md` and `contract.json`. Agents then use your real components and props instead of guessing.
+
+**See it end to end:** `scripts/demo.sh` (this repository's design system) or `scripts/demo.sh examples/carbon` (Carbon's real components). Each runs generate, the story tests, Storybook, the visual check and the quality report.
 
 ## Quick start
 

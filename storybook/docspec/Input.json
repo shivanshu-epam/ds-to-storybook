@@ -11,13 +11,13 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "836:4005",
         "name": "Input",
         "page": "↳ Input",
-        "variants": 60
+        "variants": 72
       }
     ],
     "docFrames": [
@@ -236,6 +236,10 @@
         {
           "figma": "Error",
           "coverage": "shown"
+        },
+        {
+          "figma": "Filled",
+          "coverage": "shown"
         }
       ]
     }
@@ -317,6 +321,14 @@
     {
       "export": "ErrorStory",
       "name": "Error",
+      "visibility": "dev",
+      "shows": [
+        "State"
+      ]
+    },
+    {
+      "export": "Filled2",
+      "name": "Filled",
       "visibility": "dev",
       "shows": [
         "State"
@@ -428,14 +440,14 @@
       "covered": 14
     },
     "values": {
-      "total": 12,
-      "shown": 12,
+      "total": 13,
+      "shown": 13,
       "control": 0,
       "missing": 0
     },
     "variants": {
-      "total": 60,
-      "rendered": 60
+      "total": 72,
+      "rendered": 72
     },
     "sections": {
       "required": 7,

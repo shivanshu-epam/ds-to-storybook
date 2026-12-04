@@ -5,7 +5,15 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-switch';
 
+/**
+ * A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ */
 const meta = {
+  tags: ['!dev', '!manifest'],
   title: "Components/Switch/ViewportsSwitch",
   component: 'ds-viewports-switch',
   args: { viewport: "mobile" },

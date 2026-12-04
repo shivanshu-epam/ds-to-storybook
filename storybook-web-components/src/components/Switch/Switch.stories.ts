@@ -6,6 +6,18 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { matrix, row, labelled, shadowOf } from '../../storybook/layout';
 import './ds-switch';
 
+/**
+ * A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ *
+ * When to use:
+ * - Use a switch for a two-state setting whose change applies the instant it is toggled.
+ * - Use the Medium size for general use and the Small size in dense contexts.
+ *
+ * When not to use:
+ * - Do not use a switch for a selection that is confirmed later, such as on form submit: use a checkbox.
+ *
+ * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ */
 const meta = {
   title: "Components/Switch/Switch",
   component: 'ds-switch',
@@ -49,7 +61,7 @@ export const Default: Story = {
 /** Disabled: not focusable and does not toggle. */
 export const DisabledDoesNotToggle: Story = {
   name: "Disabled does not toggle",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('ds-switch')!;
@@ -66,7 +78,7 @@ export const DisabledDoesNotToggle: Story = {
 /** Loading: aria-busy, and clicks do not toggle. */
 export const LoadingDoesNotToggle: Story = {
   name: "Loading does not toggle",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { interaction: 'loading' },
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('ds-switch')!;

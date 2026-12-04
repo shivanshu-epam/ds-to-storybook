@@ -14,7 +14,7 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Default → default, Focused → :focus (CSS), Invalid → state=\"invalid\", Success → state=\"success\", Disabled → disabled, Read-only → state=\"read-only\""
+      "note": "States: Default → default, Focus → :focus (CSS), Invalid → state=\"invalid\", Success → state=\"success\", Disabled → disabled, Read-only → state=\"read-only\""
     },
     {
       "prop": "disabled",

@@ -53,14 +53,14 @@ type El<T, P> = React.DetailedHTMLProps<React.HTMLAttributes<T>, T> & P;
 declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'ds-button': El<DsButton, { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" | "lg"; radius?: "default" | "rounded" | "none"; disabled?: boolean; type?: 'button' | 'submit' | 'reset'; leadingIcon?: string | undefined; trailingIcon?: string | undefined; label?: string | undefined; accessibleExpanded?: string | undefined }>;
+      'ds-button': El<DsButton, { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" | "lg"; disabled?: boolean; type?: 'button' | 'submit' | 'reset'; leadingIcon?: string | undefined; trailingIcon?: string | undefined; label?: string | undefined; accessibleExpanded?: string | undefined }>;
       'ds-viewports-button': El<DsViewportsButton, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-list-item': El<DsListItem, { type?: "default" | "menu" | "file" | "setting"; state?: "default" | "selected" | "activated" | "dragged" | "skeleton"; size?: "sm" | "md" | "lg"; disabled?: boolean; hasLeadingControl?: boolean; hasTrailingControl?: boolean }>;
       'ds-viewports-list-item': El<DsViewportsListItem, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-checkbox': El<DsCheckbox, { size?: "sm" | "md" | "lg"; label?: string; heading?: string; checked?: boolean; indeterminate?: boolean; error?: string; invalid?: boolean; warning?: string; readOnly?: boolean; disabled?: boolean; name?: string; value?: string; accessibleLabel?: string }>;
       'ds-checkbox-group': El<DsCheckboxGroup, { legend?: string; orientation?: string; error?: string; warning?: string; readOnly?: boolean; disabled?: boolean }>;
       'ds-viewports-checkbox': El<DsViewportsCheckbox, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-badge': El<DsBadge, { status?: "success" | "warning" | "error" | "info" | "neutral"; styleVariant?: "filled" | "outlined" | "subtle"; type?: "text" | "numeric" | "dot"; size?: "sm" | "md" | "lg"; hasLeadingIcon?: boolean; isDismissible?: boolean; label?: string }>;
+      'ds-badge': El<DsBadge, { status?: "success" | "warning" | "error" | "info" | "neutral"; styleVariant?: "filled" | "outlined" | "subtle"; type?: "text" | "dot"; size?: "sm" | "md" | "lg"; hasLeadingIcon?: boolean; isDismissible?: boolean; label?: string }>;
       'ds-viewports-badge': El<DsViewportsBadge, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-breadcrumb-item': El<DsBreadcrumbItem, { type?: "link" | "current" | "collapse"; disabled?: boolean; hasIcon?: boolean; label?: string }>;
       'ds-separator': El<DsSeparator, { type?: "slash" | "chevron" }>;
@@ -79,9 +79,9 @@ declare module 'react' {
       'ds-viewports-alert': El<DsViewportsAlert, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-dialog': El<DsDialog, { open?: boolean; modal?: boolean; type?: "confirmation" | "alert" | "form" | "full-screen" | "side-drawer"; size?: "small" | "medium" | "large" | "full"; state?: "open" | "loading" | "error"; hasCloseButton?: boolean; hasSecondaryAction?: boolean; hasSubtitle?: boolean; scrollableContent?: boolean; titleValue?: string; subtitle?: string; bodyContent?: string }>;
       'ds-viewports-dialog': El<DsViewportsDialog, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-radio-control': El<DsRadioControl, { checked?: boolean; name?: string | undefined; value?: string; accessibleLabel?: string | undefined; state?: "enabled" | "skeleton" | "read-only" | "invalid" | "warning"; disabled?: boolean }>;
-      'ds-radio-field': El<DsRadioField, { label?: string | undefined; name?: string | undefined; value?: string; checked?: boolean; state?: "enabled" | "invalid" | "warning" | "read-only" | "skeleton"; position?: "left" | "right"; disabled?: boolean }>;
-      'ds-radio-group': El<DsRadioGroup, { label?: string | undefined; name?: string | undefined; value?: string | undefined; state?: "enabled" | "read-only" | "invalid" | "warning"; horizontal?: boolean; disabled?: boolean }>;
+      'ds-radio-control': El<DsRadioControl, { checked?: boolean; name?: string | undefined; value?: string; accessibleLabel?: string | undefined; state?: "skeleton" | "invalid" | "warning" | "default" | "read-only"; disabled?: boolean }>;
+      'ds-radio-field': El<DsRadioField, { label?: string | undefined; name?: string | undefined; value?: string; checked?: boolean; state?: "invalid" | "warning" | "skeleton" | "default" | "read-only"; position?: "left" | "right"; disabled?: boolean }>;
+      'ds-radio-group': El<DsRadioGroup, { label?: string | undefined; name?: string | undefined; value?: string | undefined; state?: "invalid" | "warning" | "default" | "read-only"; horizontal?: boolean; disabled?: boolean }>;
       'ds-viewports-radio': El<DsViewportsRadio, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-viewports-dropdown': El<DsViewportsDropdown, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-dropdown-trigger': El<DsDropdownTrigger, { size?: "small" | "medium" | "large"; state?: "default" | "error" | "read-only"; expanded?: boolean; disabled?: boolean; clearable?: boolean }>;
@@ -91,13 +91,13 @@ declare module 'react' {
       'ds-input-control': El<DsInputControl, { state?: "default" | "filled" | "read-only" | "error" | "success" | "state9"; disabled?: boolean }>;
       'ds-input-field': El<DsInputField, { state?: "default" | "invalid" | "success" | "read-only"; disabled?: boolean; required?: boolean; helperMessage?: boolean; labelText?: string; valueText?: string; helperText?: string; errorText?: string; successText?: string }>;
       'ds-form': El<DsForm, { state?: "default" | "submitting" | "success" | "error"; disabled?: boolean }>;
-      'ds-divider': El<DsDivider, { orientation?: "horizontal" | "vertical"; styleVariant?: "solid" | "dotted" | "dash"; size?: "sm" | "md"; color?: "light" | "dark" | "subtle" | "transparent" | "danger" | "success" | "neutral" | "warning" | "info"; state?: "default" | "selected"; disabled?: boolean }>;
+      'ds-divider': El<DsDivider, { orientation?: "horizontal" | "vertical"; styleVariant?: "solid" | "dotted" | "dash"; size?: "sm" | "md"; state?: "default" | "selected"; disabled?: boolean }>;
       'ds-viewports-divider': El<DsViewportsDivider, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-date-picker': El<DsDatePicker, { type?: "single" | "range" | "date-time"; state?: "default" | "filled" | "read-only" | "error"; disabled?: boolean; showCalendar?: boolean }>;
       'ds-viewports-date-picker': El<DsViewportsDatePicker, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-switch': El<DsSwitch, { checked?: boolean; accessibleLabel?: string | undefined; name?: string | undefined; value?: string; interaction?: "default" | "loading"; size?: "medium" | "small"; disabled?: boolean; showInnerContent?: boolean }>;
       'ds-viewports-switch': El<DsViewportsSwitch, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-input': El<DsInput, { value?: string; type?: string; name?: string | undefined; maxlength?: number | undefined; autocomplete?: string | undefined; invalid?: boolean; appearance?: "outlined" | "filled" | "borderless" | "inline"; size?: "sm" | "md" | "lg"; state?: "default" | "error"; disabled?: boolean; required?: boolean; showLeadingIcon?: boolean; showTrailingIcon?: boolean; clearable?: boolean; showCharacterCount?: boolean; label?: string; placeholder?: string; helperText?: string; characterCount?: string }>;
+      'ds-input': El<DsInput, { value?: string; type?: string; name?: string | undefined; maxlength?: number | undefined; autocomplete?: string | undefined; invalid?: boolean; appearance?: "outlined" | "filled" | "borderless" | "inline"; size?: "sm" | "md" | "lg"; state?: "default" | "error" | "filled"; disabled?: boolean; required?: boolean; showLeadingIcon?: boolean; showTrailingIcon?: boolean; clearable?: boolean; showCharacterCount?: boolean; label?: string; placeholder?: string; helperText?: string; characterCount?: string }>;
       'ds-viewports-input': El<DsViewportsInput, { viewport?: "mobile" | "tablet" | "desktop" }>;
     }
   }

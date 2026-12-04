@@ -6,6 +6,21 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-input-field';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use InputField when a field needs a label, helper text or a validation message around the bare input.
+ * - Use InputField for the field rows of a form, grouped in multi-column rows such as first and last name or city, state and zip, or full width such as country.
+ * - Use it for short free-form text such as a name or an email address, with a visible label.
+ *
+ * When not to use:
+ * - Do not use InputField when you need only the bare field without a label or message row: use InputControl.
+ * - Do not use InputField for long text: use a text area.
+ * - Do not use InputField when the answer is one of a known set of options: use a select or radio buttons.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: "Components/Form/InputField",
   component: 'ds-input-field',
@@ -24,7 +39,7 @@ const meta = {
   render: (args) => html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
     a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "428:2042" }, generator: 'generic' },
 } satisfies Meta;
@@ -41,7 +56,7 @@ export const State: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => row([
     labelled("Default", html`<ds-input-field state="default" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
-    labelled("Focused", html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText} data-force-state="focus"></ds-input-field>`),
+    labelled("Focus", html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText} data-force-state="focus"></ds-input-field>`),
     labelled("Invalid", html`<ds-input-field state="invalid" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
     labelled("Success", html`<ds-input-field state="success" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
     labelled("Disabled", html`<ds-input-field state=${args.state} ?disabled=${true} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),

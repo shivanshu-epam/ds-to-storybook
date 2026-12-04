@@ -56,11 +56,11 @@
 }
 
 .root:where([data-value="off"]) .track {
-  background: var(--icon-default);
+  background: var(--border-strong);
 }
 
 .root:where([data-value="on"]) .track {
-  background: var(--surface-bg-brand);
+  background: var(--interactive-bg-primary-default);
 }
 
 .root:where([data-size="medium"]) .track {

@@ -11,7 +11,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "178:1224",
@@ -146,22 +146,10 @@
         "disabled"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "text",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Hovered",
-          "coverage": "test"
-        },
-        {
-          "figma": "Focused",
-          "coverage": "test"
-        },
         {
           "figma": "Disabled",
           "coverage": "shown"
@@ -169,6 +157,18 @@
         {
           "figma": "Pressed",
           "coverage": "test"
+        },
+        {
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Hover",
+          "coverage": "test"
+        },
+        {
+          "figma": "Focus",
+          "coverage": "shown"
         }
       ]
     },
@@ -262,14 +262,10 @@
         "disabled"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "text",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
         {
           "figma": "Focus",
           "coverage": "shown"
@@ -283,11 +279,15 @@
           "coverage": "shown"
         },
         {
-          "figma": "Read-Only",
+          "figma": "Disabled",
           "coverage": "shown"
         },
         {
-          "figma": "Disabled",
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Read-only",
           "coverage": "shown"
         }
       ]
@@ -302,14 +302,10 @@
         "disabled"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "text",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
         {
           "figma": "Invalid",
           "coverage": "shown"
@@ -319,7 +315,11 @@
           "coverage": "shown"
         },
         {
-          "figma": "Read-Only",
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Read-only",
           "coverage": "shown"
         }
       ]
@@ -539,8 +539,8 @@
     },
     "values": {
       "total": 29,
-      "shown": 22,
-      "control": 7,
+      "shown": 23,
+      "control": 6,
       "missing": 0
     },
     "variants": {

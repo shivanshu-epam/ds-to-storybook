@@ -84,8 +84,8 @@
 }
 
 .root:where([data-sentiment="neutral"]) .visualContainer {
-  background: var(--surface-bg-neutral);
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  background: var(--surface-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-neutral);
 }
 
 .root:where([data-sentiment="info"]) .visualContainer {
@@ -144,7 +144,7 @@
 }
 
 .root:where([data-sentiment="danger"]) .headline {
-  color: var(--text-danger);
+  color: var(--icon-danger);
 }
 
 .root:where([data-sentiment="neutral"]) .headline {
@@ -164,7 +164,7 @@
 }
 
 .root:where([data-sentiment="danger"]) .supportingText {
-  color: var(--text-danger);
+  color: var(--icon-danger);
 }
 
 .root:where([data-sentiment="neutral"]) .supportingText {

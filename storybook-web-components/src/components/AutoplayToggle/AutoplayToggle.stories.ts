@@ -5,6 +5,21 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-autoplay-toggle';
 
+/**
+ * A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ *
+ * When to use:
+ * - Use AutoplayToggle as the pause and play control in a carousel that advances on a timer.
+ * - Add it whenever a carousel autoplays: always pair autoplay with a visible, reachable pause control.
+ * - It gives users a way to stop autoplay at any time.
+ *
+ * When not to use:
+ * - Do not add AutoplayToggle to a carousel that advances only manually: use NavControl and PaginationDot for advancing.
+ * - Do not use AutoplayToggle as a general on/off setting outside a carousel: use Switch.
+ * - Do not use AutoplayToggle as the only way to move between slides: give users controls, pagination or swipe as well.
+ *
+ * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ */
 const meta = {
   title: "Components/Carousel/AutoplayToggle",
   component: 'ds-autoplay-toggle',
