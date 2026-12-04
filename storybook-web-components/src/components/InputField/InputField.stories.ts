@@ -24,7 +24,7 @@ const meta = {
   render: (args) => html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
     a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "428:2042" }, generator: 'generic' },
 } satisfies Meta;
@@ -41,7 +41,7 @@ export const State: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => row([
     labelled("Default", html`<ds-input-field state="default" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
-    labelled("Focused", html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText} data-force-state="focus"></ds-input-field>`),
+    labelled("Focus", html`<ds-input-field state=${args.state} ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText} data-force-state="focus"></ds-input-field>`),
     labelled("Invalid", html`<ds-input-field state="invalid" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
     labelled("Success", html`<ds-input-field state="success" ?disabled=${args.disabled} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),
     labelled("Disabled", html`<ds-input-field state=${args.state} ?disabled=${true} ?required=${args.required} ?helper-message=${args.helperMessage} label-text=${args.labelText} value-text=${args.valueText} helper-text=${args.helperText} error-text=${args.errorText} success-text=${args.successText}></ds-input-field>`),

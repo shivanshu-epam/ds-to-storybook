@@ -27,7 +27,7 @@ export class DsRadioGroup extends LitElement {
   /** Selected value */
   declare value: string | undefined;
   /** Figma: State */
-  declare state: "enabled" | "read-only" | "invalid" | "warning";
+  declare state: "invalid" | "warning" | "default" | "read-only";
   /** Figma: Horizontal */
   declare horizontal: boolean;
   /** Disables every radio inside */
@@ -44,7 +44,7 @@ export class DsRadioGroup extends LitElement {
     this.label = undefined;
     this.name = undefined;
     this.value = undefined;
-    this.state = "enabled";
+    this.state = "default";
     this.horizontal = false;
     this.disabled = false;
     this.addEventListener('ds-radio-register', (event) => {

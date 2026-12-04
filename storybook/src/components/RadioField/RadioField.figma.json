@@ -24,7 +24,7 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Enabled → default, Focused → :focus (CSS), Invalid → state=\"invalid\", Warning → state=\"warning\", Read-Only → state=\"read-only\", Disabled → disabled, Skeleton → state=\"skeleton\""
+      "note": "States: Invalid → state=\"invalid\", Warning → state=\"warning\", Disabled → disabled, Skeleton → state=\"skeleton\", Default → default, Focus → :focus (CSS), Read-only → state=\"read-only\""
     },
     {
       "prop": "position",

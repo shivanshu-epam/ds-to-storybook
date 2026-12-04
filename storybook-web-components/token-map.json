@@ -1,7 +1,7 @@
 {
   "note": "How each Figma value became CSS. \"bound-by-id\": bound to a variable in Figma and mapped to the token of that same variable (variable ids known: Variables API or the ds-sync plugin export). \"bound\": bound to a variable and matched to a token by value (variable ids not known). \"raw-in-figma\": not bound in Figma, kept as a raw value. \"no-matching-token\": bound in Figma, but no token has that value.",
   "counts": {
-    "bound": 274,
+    "bound": 246,
     "rawInFigma": 10,
     "noMatchingToken": 0
   },
@@ -14,7 +14,6 @@
         "interactive",
         "primary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:11:51",
@@ -28,7 +27,6 @@
         "interactive",
         "primary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": null,
@@ -42,7 +40,6 @@
         "space",
         "primary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:14:5",
@@ -57,7 +54,6 @@
         "space",
         "primary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:14:4",
@@ -72,8 +68,7 @@
         "interactive",
         "primary",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:11:52",
       "token": "--interactive-bg-primary-hover",
@@ -87,8 +82,7 @@
         "interactive",
         "primary",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:11:53",
       "token": "--interactive-bg-primary-pressed",
@@ -102,12 +96,10 @@
         "interactive",
         "primary",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:11:54",
-      "token": "--interactive-bg-primary-default",
+      "token": "--surface-bg-brand",
       "reason": "bound"
     },
     {
@@ -118,9 +110,7 @@
         "interactive",
         "primary",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:11:35",
       "token": "--border-interactive-focus",
@@ -134,8 +124,7 @@
         "interactive",
         "primary",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:11:55",
       "token": "--interactive-bg-primary-disabled",
@@ -149,7 +138,6 @@
         "space",
         "primary",
         "md",
-        "default",
         "default"
       ],
       "variableId": "VariableID:14:6",
@@ -164,7 +152,6 @@
         "space",
         "primary",
         "lg",
-        "default",
         "default"
       ],
       "variableId": "VariableID:14:7",
@@ -179,7 +166,6 @@
         "interactive",
         "secondary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:11:56",
@@ -194,7 +180,6 @@
         "interactive",
         "secondary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:11:33",
@@ -209,8 +194,7 @@
         "interactive",
         "secondary",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:11:57",
       "token": "--interactive-bg-secondary-hover",
@@ -224,8 +208,7 @@
         "interactive",
         "secondary",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:11:34",
       "token": "--border-interactive-hover",
@@ -239,8 +222,7 @@
         "interactive",
         "secondary",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:11:58",
       "token": "--interactive-bg-secondary-pressed",
@@ -254,12 +236,10 @@
         "interactive",
         "secondary",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:11:59",
-      "token": "--interactive-bg-secondary-default",
+      "token": "--surface-bg-subtle",
       "reason": "bound"
     },
     {
@@ -270,11 +250,10 @@
         "interactive",
         "secondary",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:11:60",
-      "token": "--interactive-bg-secondary-default",
+      "token": "--interactive-bg-secondary-disabled",
       "reason": "bound"
     },
     {
@@ -285,8 +264,7 @@
         "interactive",
         "secondary",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:11:37",
       "token": "--border-interactive-disabled",
@@ -300,7 +278,6 @@
         "interactive",
         "ghost",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:101:12",
@@ -315,8 +292,7 @@
         "interactive",
         "ghost",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:101:13",
       "token": "--interactive-bg-ghost-hover",
@@ -330,8 +306,7 @@
         "interactive",
         "ghost",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:101:14",
       "token": "--interactive-bg-ghost-pressed",
@@ -345,9 +320,7 @@
         "interactive",
         "ghost",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:101:15",
       "token": "--interactive-bg-ghost-default",
@@ -361,11 +334,10 @@
         "interactive",
         "ghost",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:101:16",
-      "token": "--interactive-bg-ghost-default",
+      "token": "--interactive-bg-ghost-disabled",
       "reason": "bound"
     },
     {
@@ -376,7 +348,6 @@
         "interactive",
         "danger",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:101:2",
@@ -391,8 +362,7 @@
         "interactive",
         "danger",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:101:3",
       "token": "--interactive-bg-danger-hover",
@@ -406,8 +376,7 @@
         "interactive",
         "danger",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:101:4",
       "token": "--interactive-bg-danger-pressed",
@@ -421,9 +390,7 @@
         "interactive",
         "danger",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:101:5",
       "token": "--interactive-bg-danger-default",
@@ -437,25 +404,11 @@
         "interactive",
         "danger",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:101:6",
       "token": "--interactive-bg-danger-disabled",
       "reason": "bound"
-    },
-    {
-      "value": "9999px",
-      "hint": [
-        "radius",
-        "interactive",
-        "primary",
-        "sm",
-        "default",
-        "rounded"
-      ],
-      "variableId": null,
-      "reason": "raw-in-figma"
     },
     {
       "value": "#ffffff",
@@ -464,7 +417,6 @@
         "text",
         "primary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:11:61",
@@ -478,8 +430,7 @@
         "text",
         "primary",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:11:62",
       "token": "--interactive-fg-primary-hover",
@@ -492,11 +443,10 @@
         "text",
         "primary",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:11:63",
-      "token": "--interactive-fg-primary-default",
+      "token": "--interactive-fg-primary-pressed",
       "reason": "bound"
     },
     {
@@ -506,12 +456,10 @@
         "text",
         "primary",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:11:64",
-      "token": "--interactive-fg-primary-default",
+      "token": "--interactive-fg-primary-hover",
       "reason": "bound"
     },
     {
@@ -521,8 +469,7 @@
         "text",
         "primary",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:11:65",
       "token": "--interactive-fg-primary-disabled",
@@ -535,7 +482,6 @@
         "text",
         "secondary",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:11:66",
@@ -549,8 +495,7 @@
         "text",
         "secondary",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:11:67",
       "token": "--interactive-fg-secondary-hover",
@@ -563,11 +508,10 @@
         "text",
         "secondary",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:11:68",
-      "token": "--interactive-fg-secondary-default",
+      "token": "--interactive-fg-secondary-pressed",
       "reason": "bound"
     },
     {
@@ -577,12 +521,10 @@
         "text",
         "secondary",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:11:69",
-      "token": "--interactive-fg-secondary-default",
+      "token": "--interactive-fg-secondary-hover",
       "reason": "bound"
     },
     {
@@ -592,8 +534,7 @@
         "text",
         "secondary",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:11:70",
       "token": "--interactive-fg-secondary-disabled",
@@ -606,7 +547,6 @@
         "text",
         "ghost",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:101:17",
@@ -620,8 +560,7 @@
         "text",
         "ghost",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:101:18",
       "token": "--interactive-fg-ghost-hover",
@@ -634,8 +573,7 @@
         "text",
         "ghost",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:101:19",
       "token": "--interactive-fg-ghost-pressed",
@@ -648,9 +586,7 @@
         "text",
         "ghost",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:101:20",
       "token": "--interactive-fg-ghost-default",
@@ -663,8 +599,7 @@
         "text",
         "ghost",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:101:21",
       "token": "--interactive-fg-ghost-disabled",
@@ -677,7 +612,6 @@
         "text",
         "danger",
         "sm",
-        "default",
         "default"
       ],
       "variableId": "VariableID:101:7",
@@ -691,8 +625,7 @@
         "text",
         "danger",
         "sm",
-        "hover",
-        "default"
+        "hover"
       ],
       "variableId": "VariableID:101:8",
       "token": "--interactive-fg-danger-hover",
@@ -705,11 +638,10 @@
         "text",
         "danger",
         "sm",
-        "pressed",
-        "default"
+        "pressed"
       ],
       "variableId": "VariableID:101:9",
-      "token": "--interactive-fg-danger-default",
+      "token": "--interactive-fg-danger-pressed",
       "reason": "bound"
     },
     {
@@ -719,12 +651,10 @@
         "text",
         "danger",
         "sm",
-        "focus",
-        "focused",
-        "default"
+        "focus"
       ],
       "variableId": "VariableID:101:10",
-      "token": "--interactive-fg-danger-default",
+      "token": "--interactive-fg-danger-hover",
       "reason": "bound"
     },
     {
@@ -734,8 +664,7 @@
         "text",
         "danger",
         "sm",
-        "disabled",
-        "default"
+        "disabled"
       ],
       "variableId": "VariableID:101:11",
       "token": "--interactive-fg-danger-disabled",
@@ -1082,7 +1011,6 @@
         "surface",
         "default",
         "focus",
-        "focused",
         "sm"
       ],
       "variableId": "VariableID:517:384",
@@ -1096,7 +1024,6 @@
         "focus",
         "default",
         "focus",
-        "focused",
         "sm"
       ],
       "variableId": "VariableID:517:404",
@@ -1240,7 +1167,6 @@
         "text",
         "default",
         "focus",
-        "focused",
         "sm"
       ],
       "variableId": "VariableID:517:385",
@@ -1370,7 +1296,6 @@
         "fg",
         "menu",
         "focus",
-        "focused",
         "sm"
       ],
       "variableId": "VariableID:517:386",
@@ -1476,7 +1401,6 @@
         "text",
         "file",
         "focus",
-        "focused",
         "sm"
       ],
       "variableId": "VariableID:517:387",
@@ -1545,8 +1469,7 @@
         "sm",
         "unchecked",
         "unselected",
-        "default",
-        "enabled"
+        "default"
       ],
       "variableId": null,
       "reason": "raw-in-figma"
@@ -1578,8 +1501,7 @@
         "error",
         "unchecked",
         "unselected",
-        "default",
-        "enabled"
+        "default"
       ],
       "variableId": "VariableID:11:36",
       "token": "--border-interactive-error",
@@ -1593,8 +1515,7 @@
         "sm",
         "checked",
         "selected",
-        "default",
-        "enabled"
+        "default"
       ],
       "variableId": "VariableID:11:19",
       "token": "--icon-on-brand",
@@ -1622,8 +1543,7 @@
         "space",
         "unchecked",
         "unselected",
-        "default",
-        "enabled"
+        "default"
       ],
       "variableId": null,
       "reason": "raw-in-figma"
@@ -1648,8 +1568,7 @@
         "text",
         "unchecked",
         "unselected",
-        "default",
-        "enabled"
+        "default"
       ],
       "variableId": "VariableID:11:15",
       "token": "--interactive-fg-readonly",
@@ -1689,7 +1608,6 @@
         "gap",
         "space",
         "default",
-        "enabled",
         "horizontal"
       ],
       "variableId": null,
@@ -1708,6 +1626,18 @@
       "variableId": "VariableID:210:4",
       "token": "--surface-bg-success-strong",
       "reason": "bound"
+    },
+    {
+      "value": "9999px",
+      "hint": [
+        "radius",
+        "success",
+        "filled",
+        "text",
+        "sm"
+      ],
+      "variableId": null,
+      "reason": "raw-in-figma"
     },
     {
       "value": "4px",
@@ -2231,36 +2161,6 @@
       "reason": "bound"
     },
     {
-      "value": "#fef2f2",
-      "hint": [
-        "bg",
-        "surface",
-        "danger",
-        "md",
-        "with",
-        "action",
-        "close"
-      ],
-      "variableId": "VariableID:514:104",
-      "token": "--surface-bg-danger",
-      "reason": "bound"
-    },
-    {
-      "value": "#c81e1e",
-      "hint": [
-        "border",
-        "focus",
-        "danger",
-        "md",
-        "with",
-        "action",
-        "close"
-      ],
-      "variableId": "VariableID:514:107",
-      "token": "--border-interactive-error",
-      "reason": "bound"
-    },
-    {
       "value": "12px",
       "hint": [
         "block",
@@ -2294,32 +2194,6 @@
       "reason": "bound"
     },
     {
-      "value": "#f3f4f6",
-      "hint": [
-        "bg",
-        "surface",
-        "neutral",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:88",
-      "token": "--surface-bg-neutral",
-      "reason": "bound"
-    },
-    {
-      "value": "#6b7280",
-      "hint": [
-        "border",
-        "focus",
-        "neutral",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:91",
-      "token": "--border-default",
-      "reason": "bound"
-    },
-    {
       "value": "8px",
       "hint": [
         "block",
@@ -2346,84 +2220,6 @@
       ],
       "variableId": "VariableID:514:116",
       "token": "--space-inline-sm",
-      "reason": "bound"
-    },
-    {
-      "value": "#eff6ff",
-      "hint": [
-        "bg",
-        "surface",
-        "info",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:92",
-      "token": "--surface-bg-info",
-      "reason": "bound"
-    },
-    {
-      "value": "#1d4ed8",
-      "hint": [
-        "border",
-        "focus",
-        "info",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:95",
-      "token": "--border-info",
-      "reason": "bound"
-    },
-    {
-      "value": "#f0fdf4",
-      "hint": [
-        "bg",
-        "surface",
-        "success",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:96",
-      "token": "--surface-bg-success",
-      "reason": "bound"
-    },
-    {
-      "value": "#16a34a",
-      "hint": [
-        "border",
-        "focus",
-        "success",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:99",
-      "token": "--border-success",
-      "reason": "bound"
-    },
-    {
-      "value": "#fffbeb",
-      "hint": [
-        "bg",
-        "surface",
-        "warning",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:100",
-      "token": "--surface-bg-warning",
-      "reason": "bound"
-    },
-    {
-      "value": "#d97706",
-      "hint": [
-        "border",
-        "focus",
-        "warning",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:103",
-      "token": "--border-warning",
       "reason": "bound"
     },
     {
@@ -2491,73 +2287,6 @@
       ],
       "variableId": "VariableID:514:102",
       "token": "--icon-warning",
-      "reason": "bound"
-    },
-    {
-      "value": "#c81e1e",
-      "hint": [
-        "fg",
-        "text",
-        "danger",
-        "md",
-        "with",
-        "action",
-        "close"
-      ],
-      "variableId": "VariableID:514:105",
-      "token": "--text-danger",
-      "reason": "bound"
-    },
-    {
-      "value": "#374151",
-      "hint": [
-        "fg",
-        "text",
-        "neutral",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:89",
-      "token": "--text-neutral",
-      "reason": "bound"
-    },
-    {
-      "value": "#1d4ed8",
-      "hint": [
-        "fg",
-        "text",
-        "info",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:93",
-      "token": "--text-info",
-      "reason": "bound"
-    },
-    {
-      "value": "#15803d",
-      "hint": [
-        "fg",
-        "text",
-        "success",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:97",
-      "token": "--text-success",
-      "reason": "bound"
-    },
-    {
-      "value": "#b45309",
-      "hint": [
-        "fg",
-        "text",
-        "warning",
-        "sm",
-        "default"
-      ],
-      "variableId": "VariableID:514:101",
-      "token": "--text-warning",
       "reason": "bound"
     },
     {
@@ -2646,7 +2375,6 @@
         "border",
         "focus",
         "focus",
-        "focused",
         "false"
       ],
       "variableId": "VariableID:370:22",
@@ -2659,7 +2387,6 @@
         "border",
         "focus",
         "default",
-        "enabled",
         "false"
       ],
       "variableId": "VariableID:370:5",
@@ -2672,7 +2399,6 @@
         "border",
         "focus",
         "hover",
-        "hovered",
         "false"
       ],
       "variableId": "VariableID:370:6",
@@ -2685,7 +2411,6 @@
         "border",
         "focus",
         "focus",
-        "focused",
         "false"
       ],
       "variableId": "VariableID:370:8",
@@ -2772,7 +2497,6 @@
         "bg",
         "surface",
         "default",
-        "enabled",
         "true"
       ],
       "variableId": "VariableID:370:14",
@@ -2785,7 +2509,6 @@
         "bg",
         "surface",
         "hover",
-        "hovered",
         "true"
       ],
       "variableId": "VariableID:370:15",
@@ -2798,7 +2521,6 @@
         "bg",
         "surface",
         "focus",
-        "focused",
         "true"
       ],
       "variableId": "VariableID:370:17",
@@ -2874,7 +2596,6 @@
         "gap",
         "space",
         "default",
-        "enabled",
         "left"
       ],
       "variableId": "VariableID:370:34",
@@ -2888,7 +2609,6 @@
         "gap",
         "space",
         "default",
-        "enabled",
         "left"
       ],
       "variableId": "VariableID:370:32",
@@ -2901,7 +2621,6 @@
         "fg",
         "text",
         "default",
-        "enabled",
         "left"
       ],
       "variableId": "VariableID:370:25",
@@ -2990,7 +2709,6 @@
         "fg",
         "text",
         "default",
-        "enabled",
         "false"
       ],
       "variableId": "VariableID:370:23",
@@ -3047,131 +2765,10 @@
         "horizontal",
         "solid",
         "sm",
-        "light",
         "default"
       ],
-      "variableId": "VariableID:696:4",
+      "variableId": "VariableID:2053:14914",
       "token": "--border-subtle",
-      "reason": "bound"
-    },
-    {
-      "value": "#4b5563",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "dark",
-        "default"
-      ],
-      "variableId": "VariableID:696:5",
-      "token": "--border-strong",
-      "reason": "bound"
-    },
-    {
-      "value": "#e5e7eb",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "subtle",
-        "default"
-      ],
-      "variableId": "VariableID:696:6",
-      "token": "--border-interactive-disabled",
-      "reason": "bound"
-    },
-    {
-      "value": "#f3f4f6",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "transparent",
-        "default"
-      ],
-      "variableId": "VariableID:696:7",
-      "token": "--border-subtle",
-      "reason": "bound"
-    },
-    {
-      "value": "#c81e1e",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "danger",
-        "default"
-      ],
-      "variableId": "VariableID:696:8",
-      "token": "--border-interactive-error",
-      "reason": "bound"
-    },
-    {
-      "value": "#16a34a",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "success",
-        "default"
-      ],
-      "variableId": "VariableID:696:9",
-      "token": "--border-success",
-      "reason": "bound"
-    },
-    {
-      "value": "#6b7280",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "neutral",
-        "default"
-      ],
-      "variableId": "VariableID:696:10",
-      "token": "--border-default",
-      "reason": "bound"
-    },
-    {
-      "value": "#d97706",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "warning",
-        "default"
-      ],
-      "variableId": "VariableID:696:11",
-      "token": "--border-warning",
-      "reason": "bound"
-    },
-    {
-      "value": "#1d4ed8",
-      "hint": [
-        "border",
-        "focus",
-        "horizontal",
-        "solid",
-        "sm",
-        "info",
-        "default"
-      ],
-      "variableId": "VariableID:696:12",
-      "token": "--border-info",
       "reason": "bound"
     },
     {
@@ -3243,8 +2840,7 @@
         "border",
         "focus",
         "single",
-        "focus",
-        "focused"
+        "focus"
       ],
       "variableId": "VariableID:620:6",
       "token": "--border-interactive-focus",
@@ -3354,8 +2950,7 @@
         "icon",
         "fg",
         "single",
-        "focus",
-        "focused"
+        "focus"
       ],
       "variableId": "VariableID:620:19",
       "token": "--icon-default",
@@ -3472,71 +3067,6 @@
       ],
       "variableId": null,
       "reason": "raw-in-figma"
-    },
-    {
-      "value": "#4b5563",
-      "hint": [
-        "bg",
-        "surface",
-        "off",
-        "default",
-        "medium"
-      ],
-      "variableId": "VariableID:722:4",
-      "token": "--icon-default",
-      "reason": "bound"
-    },
-    {
-      "value": "#4f46e5",
-      "hint": [
-        "bg",
-        "surface",
-        "on",
-        "default",
-        "medium"
-      ],
-      "variableId": "VariableID:722:5",
-      "token": "--surface-bg-brand",
-      "reason": "bound"
-    },
-    {
-      "value": "#4b5563",
-      "hint": [
-        "bg",
-        "surface",
-        "off",
-        "disabled",
-        "medium"
-      ],
-      "variableId": "VariableID:722:6",
-      "token": "--icon-default",
-      "reason": "bound"
-    },
-    {
-      "value": "#4f46e5",
-      "hint": [
-        "bg",
-        "surface",
-        "on",
-        "disabled",
-        "medium"
-      ],
-      "variableId": "VariableID:722:7",
-      "token": "--surface-bg-brand",
-      "reason": "bound"
-    },
-    {
-      "value": "#f9fafb",
-      "hint": [
-        "bg",
-        "surface",
-        "off",
-        "default",
-        "medium"
-      ],
-      "variableId": "VariableID:722:8",
-      "token": "--surface-bg-default",
-      "reason": "bound"
     },
     {
       "value": "#4b5563",

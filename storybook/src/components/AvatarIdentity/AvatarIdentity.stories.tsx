@@ -20,8 +20,8 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   project=project-b: Brand B: white #f9fafb on orange #e46b00 is 3.13:1
-    //   theme=dark: Dark theme: text #111827 on #6366f1 is 3.97:1
+    //   project=project-b: Brand B: white #f9fafb on orange #e46b00 is 3.13:1; AvatarGlyph: Brand B: white #f9fafb on orange #e46b00 is 3.13:1
+    //   theme=dark: Dark theme: text #111827 on #6366f1 is 3.97:1; AvatarGlyph: Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1
     a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '274:1803' }, generator: 'generic' },
 } satisfies Meta<typeof AvatarIdentity>;
@@ -38,7 +38,7 @@ export const State: Story = {
   name: "State",
   parameters: { controls: { disable: true } },
   render: (args) => {
-    const values: Record<string, Partial<AvatarIdentityProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Active': { 'data-force-state': 'pressed' }, 'Disabled': { disabled: true }, 'Selected': { state: 'selected' } };
+    const values: Record<string, Partial<AvatarIdentityProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Active': { 'data-force-state': 'pressed' }, 'Disabled': { disabled: true }, 'Selected': { state: 'selected' } };
     return (
       <Row>
         {Object.entries(values).map(([label, props]) => (
@@ -85,7 +85,7 @@ export const FigmaVariants: Story = {
       {[
         { id: '274:3', name: 'State=Default', width: 126, props: { state: 'default' } as Partial<AvatarIdentityProps> },
         { id: '274:1613', name: 'State=Hover', width: 126, props: { 'data-force-state': 'hover' } as Partial<AvatarIdentityProps> },
-        { id: '274:1651', name: 'State=Focused', width: 126, props: { 'data-force-state': 'focus' } as Partial<AvatarIdentityProps> },
+        { id: '274:1651', name: 'State=Focus', width: 126, props: { 'data-force-state': 'focus' } as Partial<AvatarIdentityProps> },
         { id: '274:1689', name: 'State=Active', width: 126, props: { 'data-force-state': 'pressed' } as Partial<AvatarIdentityProps> },
         { id: '274:1727', name: 'State=Disabled', width: 126, props: { disabled: true } as Partial<AvatarIdentityProps> },
         { id: '274:1765', name: 'State=Selected', width: 126, props: { state: 'selected' } as Partial<AvatarIdentityProps> },

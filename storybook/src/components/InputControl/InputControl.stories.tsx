@@ -32,7 +32,7 @@ export const State: Story = {
   name: "State",
   parameters: { controls: { disable: true } },
   render: (args) => {
-    const values: Record<string, Partial<InputControlProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Filled': { state: 'filled' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' }, 'Error': { state: 'error' }, 'Success': { state: 'success' }, 'State9': { state: 'state9' } };
+    const values: Record<string, Partial<InputControlProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Filled': { state: 'filled' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' }, 'Error': { state: 'error' }, 'Success': { state: 'success' }, 'State9': { state: 'state9' } };
     return (
       <Row>
         {Object.entries(values).map(([label, props]) => (
@@ -90,7 +90,7 @@ export const FigmaVariants: Story = {
         { id: '427:1993', name: 'State=Default', width: 280, props: { state: 'default' } as Partial<InputControlProps> },
         { id: '880:1557', name: 'State=State9', width: 280, props: { state: 'state9' } as Partial<InputControlProps> },
         { id: '427:1994', name: 'State=Hover', width: 280, props: { 'data-force-state': 'hover' } as Partial<InputControlProps> },
-        { id: '427:1995', name: 'State=Focused', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputControlProps> },
+        { id: '427:1995', name: 'State=Focus', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputControlProps> },
         { id: '427:1996', name: 'State=Filled', width: 280, props: { state: 'filled' } as Partial<InputControlProps> },
         { id: '427:1997', name: 'State=Disabled', width: 280, props: { disabled: true } as Partial<InputControlProps> },
         { id: '427:1998', name: 'State=Read-only', width: 280, props: { state: 'read-only' } as Partial<InputControlProps> },

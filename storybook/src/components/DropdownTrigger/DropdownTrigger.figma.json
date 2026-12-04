@@ -20,7 +20,7 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Default → default, Hover → :hover (CSS), Focused → :focus (CSS), Disabled → disabled, Error → state=\"error\", Read-only → state=\"read-only\""
+      "note": "States: Default → default, Hover → :hover (CSS), Focus → :focus (CSS), Disabled → disabled, Error → state=\"error\", Read-only → state=\"read-only\""
     },
     {
       "prop": "expanded",

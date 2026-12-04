@@ -147,7 +147,7 @@ export const States: Story = {
           <AccordionItem value="s1" title={t(2)} data-force-state="hover">{BODY}</AccordionItem>
         </Accordion>
       </Labelled>
-      <Labelled label='Focused'>
+      <Labelled label='Focus'>
         <Accordion {...args}>
           <AccordionItem value="s2" title={t(3)} data-force-state="focus">{BODY}</AccordionItem>
         </Accordion>
@@ -207,7 +207,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='236:1569' title='Style=Bordered, State=Hover, Size=Medium' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='medium' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='236:1603' title='Style=Bordered, State=Focused, Size=Medium' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='236:1603' title='Style=Bordered, State=Focus, Size=Medium' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='medium' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='236:1637' title='Style=Bordered, State=Expanded, Size=Medium' style={{ display: 'flex', width: 360 }}>
@@ -222,7 +222,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='236:1739' title='Style=Borderless, State=Hover, Size=Medium' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='medium' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='236:1773' title='Style=Borderless, State=Focused, Size=Medium' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='236:1773' title='Style=Borderless, State=Focus, Size=Medium' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='medium' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='236:1807' title='Style=Borderless, State=Expanded, Size=Medium' style={{ display: 'flex', width: 360 }}>
@@ -237,7 +237,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='1835:231' title='Style=Bordered, State=Hover, Size=Small' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='small' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='1835:237' title='Style=Bordered, State=Focused, Size=Small' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='1835:237' title='Style=Bordered, State=Focus, Size=Small' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='small' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='1835:243' title='Style=Bordered, State=Expanded, Size=Small' style={{ display: 'flex', width: 360 }}>
@@ -252,7 +252,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='1835:261' title='Style=Borderless, State=Hover, Size=Small' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='small' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='1835:267' title='Style=Borderless, State=Focused, Size=Small' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='1835:267' title='Style=Borderless, State=Focus, Size=Small' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='small' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='1835:273' title='Style=Borderless, State=Expanded, Size=Small' style={{ display: 'flex', width: 360 }}>
@@ -267,7 +267,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='1835:291' title='Style=Bordered, State=Hover, Size=Large' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='large' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='1835:297' title='Style=Bordered, State=Focused, Size=Large' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='1835:297' title='Style=Bordered, State=Focus, Size=Large' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='bordered' size='large' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='1835:303' title='Style=Bordered, State=Expanded, Size=Large' style={{ display: 'flex', width: 360 }}>
@@ -282,7 +282,7 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='1835:321' title='Style=Borderless, State=Hover, Size=Large' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='large' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="hover">{BODY}</AccordionItem></Accordion>
       </div>
-      <div data-figma-variant='1835:327' title='Style=Borderless, State=Focused, Size=Large' style={{ display: 'flex', width: 360 }}>
+      <div data-figma-variant='1835:327' title='Style=Borderless, State=Focus, Size=Large' style={{ display: 'flex', width: 360 }}>
         <Accordion variant='borderless' size='large' defaultValue={[]}><AccordionItem value="v" title={TITLE} data-force-state="focus">{BODY}</AccordionItem></Accordion>
       </div>
       <div data-figma-variant='1835:333' title='Style=Borderless, State=Expanded, Size=Large' style={{ display: 'flex', width: 360 }}>

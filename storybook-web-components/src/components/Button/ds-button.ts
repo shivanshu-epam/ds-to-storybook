@@ -12,7 +12,6 @@ export class DsButton extends LitElement {
   static override properties = {
     variant: { type: String, reflect: true },
     size: { type: String, reflect: true },
-    radius: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     type: { type: String },
     leadingIcon: { type: String, attribute: "leading-icon" },
@@ -25,7 +24,6 @@ export class DsButton extends LitElement {
 
   declare variant: "primary" | "secondary" | "ghost" | "danger";
   declare size: "sm" | "md" | "lg";
-  declare radius: "default" | "rounded" | "none";
   declare disabled: boolean;
   declare type: 'button' | 'submit' | 'reset';
   declare leadingIcon: string | undefined;
@@ -41,7 +39,6 @@ export class DsButton extends LitElement {
     super();
     this.variant = "primary";
     this.size = "sm";
-    this.radius = "default";
     this.disabled = false;
     this.type = 'button';
     this.leadingIcon = undefined;
@@ -63,7 +60,7 @@ export class DsButton extends LitElement {
   }
 
   override render() {
-    return html`<button class="root" part="button" type="button" data-variant=${this.variant} data-size=${this.size} data-radius=${this.radius} ?disabled=${this.disabled} aria-label=${this.label ?? nothing} aria-expanded=${this.accessibleExpanded ?? nothing} data-force-state=${this.forceState ?? nothing} @click=${this.onClick}>
+    return html`<button class="root" part="button" type="button" data-variant=${this.variant} data-size=${this.size} ?disabled=${this.disabled} aria-label=${this.label ?? nothing} aria-expanded=${this.accessibleExpanded ?? nothing} data-force-state=${this.forceState ?? nothing} @click=${this.onClick}>
       ${this.leadingIcon ? html`<span class="leadingIcon" aria-hidden="true">${icon(this.leadingIcon)}</span>` : nothing}
       <span class="label" ?hidden=${!this.hasLabel}><slot @slotchange=${this.onSlotChange}></slot></span>
       ${this.trailingIcon && !this.leadingIcon ? html`<span class="trailingIcon" aria-hidden="true">${icon(this.trailingIcon)}</span>` : nothing}

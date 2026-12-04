@@ -28,7 +28,7 @@ export class DsRadioField extends LitElement {
   /** Initially selected */
   declare checked: boolean;
   /** Figma: State */
-  declare state: "enabled" | "invalid" | "warning" | "read-only" | "skeleton";
+  declare state: "invalid" | "warning" | "skeleton" | "default" | "read-only";
   /** Figma: Position */
   declare position: "left" | "right";
   /** Figma: State=Disabled */
@@ -42,7 +42,7 @@ export class DsRadioField extends LitElement {
     this.name = undefined;
     this.value = 'on';
     this.checked = false;
-    this.state = "enabled";
+    this.state = "default";
     this.position = "left";
     this.disabled = false;
   }
@@ -59,7 +59,7 @@ export class DsRadioField extends LitElement {
   override render() {
     return html`<div class="root" part="root" data-state=${this.state} data-position=${this.position} ?data-disabled=${this.disabled} data-force-state=${this.forceState ?? nothing}>
         <label class="radioRow" @click=${this.onLabelClick}>
-          <span class="radioControl"><ds-radio-control accessible-label=${typeof this.label === 'string' ? this.label : "Radio label"} name=${this.name ?? nothing} .value=${this.value} ?checked=${this.checked} ?disabled=${this.disabled} state=${(["enabled","skeleton","read-only","invalid","warning"] as string[]).includes(this.state) ? this.state : 'enabled'}></ds-radio-control></span>
+          <span class="radioControl"><ds-radio-control accessible-label=${typeof this.label === 'string' ? this.label : "Radio label"} name=${this.name ?? nothing} .value=${this.value} ?checked=${this.checked} ?disabled=${this.disabled} state=${(["skeleton","invalid","warning","default","read-only"] as string[]).includes(this.state) ? this.state : 'enabled'}></ds-radio-control></span>
           <span class="value">${this.label ?? "Radio label"}</span>
         </label>
         <div class="statusRow">

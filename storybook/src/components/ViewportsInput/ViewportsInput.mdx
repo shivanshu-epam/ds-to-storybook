@@ -4,13 +4,14 @@ import * as Stories from './ViewportsInput.stories';
 import { FigmaDocs } from '../../storybook/FigmaDocs';
 import docs from './ViewportsInput.figma.json';
 
-<Meta of={Stories} />
+<Meta of={Stories} tags={['!dev']} />
 
 <Title>ViewportsInput</Title>
 
 ## Overview
 
 <p>{"A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags)."}</p>
+<p>{"Building block: Figma marks it as internal (its name starts with \"_\" or \".\" or ends with \"Base\"), so it is not listed in the sidebar. Use the parent component unless you are composing your own."}</p>
 
 ## Preview
 
@@ -46,7 +47,7 @@ The default configuration (every property at its Figma default).
 
 ## Accessibility
 
-<ul><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
+<ul><li>{"Known design issue in default (accessibility checks report instead of failing there): Input: Placeholder #6b7280 on Filled background #f3f4f6 is 4.39:1 (needs 4.5:1)"}</li><li>{"Known design issue in project=project-b (accessibility checks report instead of failing there): Input: Placeholder #6b7280 on #f3f4f6 is 4.39:1 (also in the default modes)"}</li><li>{"Known design issue in theme=dark (accessibility checks report instead of failing there): Input: Dark theme: grey #6b7280 text on #111827 / #030712 is 3.66–4.16:1"}</li><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
 
 ## Code
 

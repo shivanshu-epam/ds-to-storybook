@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsCheckbox, type ViewportsCheckboxProps } from './ViewportsCheckbox';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Checkbox/ViewportsCheckbox',
   component: ViewportsCheckbox,
   argTypes: {

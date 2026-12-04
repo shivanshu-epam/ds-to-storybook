@@ -10,15 +10,15 @@ export const RadioControlContext = createContext<{ name?: string; value?: string
 export interface RadioControlProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'children' | 'state' | 'disabled'> {
   /** Selected (native). Figma: Selected=true. Use defaultChecked when uncontrolled. */
   checked?: boolean;
-  /** Figma: State. Default enabled. */
-  state?: 'enabled' | 'skeleton' | 'read-only' | 'invalid' | 'warning';
+  /** Figma: State. Default default. */
+  state?: 'skeleton' | 'invalid' | 'warning' | 'default' | 'read-only';
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
   'data-force-state'?: string;
   /** Figma: State=Disabled. */
   disabled?: boolean;
 }
 
-export function RadioControl({ state = 'enabled', disabled = false, className, style, name, value, checked, onChange, onClick, onKeyDown, 'data-force-state': forceState, ...rest }: RadioControlProps) {
+export function RadioControl({ state = 'default', disabled = false, className, style, name, value, checked, onChange, onClick, onKeyDown, 'data-force-state': forceState, ...rest }: RadioControlProps) {
   const group = useContext(RadioControlContext);
   const isDisabled = disabled || Boolean(group.disabled);
   const readOnly = state === 'read-only' || Boolean(group.readOnly);

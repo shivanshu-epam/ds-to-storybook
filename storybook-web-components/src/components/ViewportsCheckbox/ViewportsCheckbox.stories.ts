@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-checkbox';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Checkbox/ViewportsCheckbox",
   component: 'ds-viewports-checkbox',
   args: { viewport: "mobile" },

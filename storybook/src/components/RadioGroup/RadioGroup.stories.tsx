@@ -9,7 +9,7 @@ const meta = {
   title: 'Components/Radio/RadioGroup',
   component: RadioGroup,
   argTypes: {
-    state: { control: 'inline-radio', options: ['enabled', 'read-only', 'invalid', 'warning'], description: 'Figma: State' },
+    state: { control: 'inline-radio', options: ['invalid', 'warning', 'default', 'read-only'], description: 'Figma: State' },
     horizontal: { control: 'boolean', description: 'Figma: Horizontal' },
     'data-force-state': { table: { disable: true } },
   },
@@ -20,7 +20,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 
-/** Figma default variant: State=Enabled, Horizontal=false. */
+/** Figma default variant: State=Default, Horizontal=false. */
 export const Default: Story = {
   name: "Default",
   play: async ({ canvasElement }) => {
@@ -42,7 +42,7 @@ export const StateAndHorizontal: Story = {
   name: "State and horizontal",
   parameters: { controls: { disable: true } },
   render: (args) => {
-    const rows: Record<string, Partial<RadioGroupProps>> = { 'Enabled': { state: 'enabled' }, 'Read-Only': { state: 'read-only' }, 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' } };
+    const rows: Record<string, Partial<RadioGroupProps>> = { 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' }, 'Default': { state: 'default' }, 'Read-only': { state: 'read-only' } };
     const columns: Record<string, Partial<RadioGroupProps>> = { 'false': { horizontal: false }, 'true': { horizontal: true } };
     return (
       <Matrix
@@ -63,10 +63,10 @@ export const FigmaVariants: Story = {
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
-        { id: '529:489', name: 'State=Enabled, Horizontal=false', width: 280, props: { state: 'enabled', horizontal: false } as Partial<RadioGroupProps> },
-        { id: '529:516', name: 'State=Enabled, Horizontal=true', width: 1000, props: { state: 'enabled', horizontal: true } as Partial<RadioGroupProps> },
-        { id: '529:543', name: 'State=Read-Only, Horizontal=false', width: 280, props: { state: 'read-only', horizontal: false } as Partial<RadioGroupProps> },
-        { id: '529:576', name: 'State=Read-Only, Horizontal=true', width: 1000, props: { state: 'read-only', horizontal: true } as Partial<RadioGroupProps> },
+        { id: '529:489', name: 'State=Default, Horizontal=false', width: 280, props: { state: 'default', horizontal: false } as Partial<RadioGroupProps> },
+        { id: '529:516', name: 'State=Default, Horizontal=true', width: 1000, props: { state: 'default', horizontal: true } as Partial<RadioGroupProps> },
+        { id: '529:543', name: 'State=Read-only, Horizontal=false', width: 280, props: { state: 'read-only', horizontal: false } as Partial<RadioGroupProps> },
+        { id: '529:576', name: 'State=Read-only, Horizontal=true', width: 1000, props: { state: 'read-only', horizontal: true } as Partial<RadioGroupProps> },
         { id: '529:609', name: 'State=Invalid, Horizontal=false', width: 280, props: { state: 'invalid', horizontal: false } as Partial<RadioGroupProps> },
         { id: '529:644', name: 'State=Invalid, Horizontal=true', width: 1181, props: { state: 'invalid', horizontal: true } as Partial<RadioGroupProps> },
         { id: '529:679', name: 'State=Warning, Horizontal=false', width: 280, props: { state: 'warning', horizontal: false } as Partial<RadioGroupProps> },

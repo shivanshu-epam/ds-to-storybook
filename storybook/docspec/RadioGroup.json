@@ -11,7 +11,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2426030304199502103",
+    "version": "2428732843115385083",
     "sets": [
       {
         "id": "529:749",
@@ -43,24 +43,24 @@
         "state"
       ],
       "role": "state",
-      "default": "Enabled",
+      "default": "Default",
       "control": "inline-radio",
       "coverage": "shown",
       "values": [
-        {
-          "figma": "Enabled",
-          "coverage": "shown"
-        },
-        {
-          "figma": "Read-Only",
-          "coverage": "shown"
-        },
         {
           "figma": "Invalid",
           "coverage": "shown"
         },
         {
           "figma": "Warning",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Default",
+          "coverage": "shown"
+        },
+        {
+          "figma": "Read-only",
           "coverage": "shown"
         }
       ]

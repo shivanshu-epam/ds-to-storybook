@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsDivider, type ViewportsDividerProps } from './ViewportsDivider';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Divider/ViewportsDivider',
   component: ViewportsDivider,
   argTypes: {

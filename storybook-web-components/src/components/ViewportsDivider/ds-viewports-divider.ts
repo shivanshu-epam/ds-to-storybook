@@ -26,7 +26,7 @@ export class DsViewportsDivider extends LitElement {
     return html`<div class="root" part="root" data-viewport=${this.viewport} data-force-state=${this.forceState ?? nothing}>
         <span class="dividerMobile" part="dividerMobile">${"Divider / Mobile"}</span>
         <div class="responsiveContent" part="responsiveContent">
-          <span class="liveDivider" part="liveDivider"><ds-divider .color=${"neutral"}></ds-divider></span>
+          <span class="liveDivider" part="liveDivider"><ds-divider></ds-divider></span>
         </div>
         <span class="dividerTablet" part="dividerTablet">${"Divider / Tablet"}</span>
         <span class="dividerDesktop" part="dividerDesktop">${"Divider / Desktop"}</span>

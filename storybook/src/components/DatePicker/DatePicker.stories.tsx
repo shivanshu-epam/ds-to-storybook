@@ -18,7 +18,8 @@ const meta = {
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
     //   theme=dark: Dark theme: grey #6b7280 text on #030712 is 4.16:1
-    a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
+    //   project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+    a11y: { test: inModes({"theme":"dark"}, {"project":"project-b"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '660:4998' }, generator: 'generic' },
 } satisfies Meta<typeof DatePicker>;
 
@@ -35,7 +36,7 @@ export const TypeAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<DatePickerProps>> = { 'Single': { type: 'single' }, 'Range': { type: 'range' }, 'DateTime': { type: 'date-time' } };
-    const columns: Record<string, Partial<DatePickerProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Filled': { state: 'filled' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' }, 'Error': { state: 'error' } };
+    const columns: Record<string, Partial<DatePickerProps>> = { 'Default': { state: 'default' }, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' }, 'Filled': { state: 'filled' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' }, 'Error': { state: 'error' } };
     return (
       <Matrix
         label="Type by State"
@@ -105,21 +106,21 @@ export const FigmaVariants: Story = {
       {[
         { id: '657:55', name: 'Type=Single, State=Default', width: 280, props: { type: 'single', state: 'default' } as Partial<DatePickerProps> },
         { id: '657:167', name: 'Type=Single, State=Hover', width: 280, props: { type: 'single', 'data-force-state': 'hover' } as Partial<DatePickerProps> },
-        { id: '657:279', name: 'Type=Single, State=Focused', width: 280, props: { type: 'single', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
+        { id: '657:279', name: 'Type=Single, State=Focus', width: 280, props: { type: 'single', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
         { id: '657:391', name: 'Type=Single, State=Filled', width: 280, props: { type: 'single', state: 'filled' } as Partial<DatePickerProps> },
         { id: '657:503', name: 'Type=Single, State=Disabled', width: 280, props: { type: 'single', disabled: true } as Partial<DatePickerProps> },
         { id: '657:615', name: 'Type=Single, State=Read-only', width: 280, props: { type: 'single', state: 'read-only' } as Partial<DatePickerProps> },
         { id: '657:727', name: 'Type=Single, State=Error', width: 280, props: { type: 'single', state: 'error' } as Partial<DatePickerProps> },
         { id: '660:83', name: 'Type=Range, State=Default', width: 576, props: { type: 'range', state: 'default' } as Partial<DatePickerProps> },
         { id: '660:328', name: 'Type=Range, State=Hover', width: 576, props: { type: 'range', 'data-force-state': 'hover' } as Partial<DatePickerProps> },
-        { id: '660:573', name: 'Type=Range, State=Focused', width: 576, props: { type: 'range', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
+        { id: '660:573', name: 'Type=Range, State=Focus', width: 576, props: { type: 'range', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
         { id: '660:818', name: 'Type=Range, State=Filled', width: 576, props: { type: 'range', state: 'filled' } as Partial<DatePickerProps> },
         { id: '660:1063', name: 'Type=Range, State=Disabled', width: 576, props: { type: 'range', disabled: true } as Partial<DatePickerProps> },
         { id: '660:1308', name: 'Type=Range, State=Read-only', width: 576, props: { type: 'range', state: 'read-only' } as Partial<DatePickerProps> },
         { id: '660:1553', name: 'Type=Range, State=Error', width: 576, props: { type: 'range', state: 'error' } as Partial<DatePickerProps> },
         { id: '660:4102', name: 'Type=DateTime, State=Default', width: 320, props: { type: 'date-time', state: 'default' } as Partial<DatePickerProps> },
         { id: '660:4230', name: 'Type=DateTime, State=Hover', width: 320, props: { type: 'date-time', 'data-force-state': 'hover' } as Partial<DatePickerProps> },
-        { id: '660:4358', name: 'Type=DateTime, State=Focused', width: 320, props: { type: 'date-time', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
+        { id: '660:4358', name: 'Type=DateTime, State=Focus', width: 320, props: { type: 'date-time', 'data-force-state': 'focus' } as Partial<DatePickerProps> },
         { id: '660:4486', name: 'Type=DateTime, State=Filled', width: 320, props: { type: 'date-time', state: 'filled' } as Partial<DatePickerProps> },
         { id: '660:4614', name: 'Type=DateTime, State=Disabled', width: 320, props: { type: 'date-time', disabled: true } as Partial<DatePickerProps> },
         { id: '660:4742', name: 'Type=DateTime, State=Read-only', width: 320, props: { type: 'date-time', state: 'read-only' } as Partial<DatePickerProps> },

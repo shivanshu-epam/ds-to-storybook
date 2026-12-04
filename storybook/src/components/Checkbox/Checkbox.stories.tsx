@@ -7,8 +7,8 @@ import { Labelled, Matrix, Row, Stack } from '../../storybook/layout';
 import { Checkbox, CheckboxGroup, type CheckboxProps } from './Checkbox';
 
 const TYPE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Unselected': {  }, 'Selected': { defaultChecked: true }, 'Indeterminate': { indeterminate: true }, 'Error-Unselected': { invalid: true }, 'Error-Selected': { defaultChecked: true, invalid: true }, 'Error-Indeterminate': { indeterminate: true, invalid: true } };
-const STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Enabled': {}, 'Hovered': { 'data-force-state': 'hover' }, 'Focused': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true }, 'Pressed': { 'data-force-state': 'pressed' } };
-const FIELD_STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Enabled': {}, 'Focus': { 'data-force-state': 'focus' }, 'Invalid': { error: 'Error message goes here' }, 'Warning': { warning: 'Warning message goes here' }, 'Read-Only': { readOnly: true, defaultChecked: true }, 'Disabled': { disabled: true } };
+const STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Disabled': { disabled: true }, 'Pressed': { 'data-force-state': 'pressed' }, 'Default': {}, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' } };
+const FIELD_STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Focus': { 'data-force-state': 'focus' }, 'Invalid': { error: 'Error message goes here' }, 'Warning': { warning: 'Warning message goes here' }, 'Disabled': { disabled: true }, 'Default': {}, 'Read-only': { readOnly: true, defaultChecked: true } };
 
 const meta = {
   title: "Components/Checkbox/Checkbox",
@@ -34,7 +34,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Figma default: CheckboxField Type=Unselected, State=Enabled. Clicking toggles. */
+/** Figma default: CheckboxField Type=Unselected, State=Default. Clicking toggles. */
 export const Default: Story = {
   name: "Default",
   play: async ({ canvas, args }) => {
@@ -70,7 +70,7 @@ export const ControlTypesAndStates: Story = {
   render: (args) => (
     <Matrix
       label="CheckboxControl Type by State"
-      columns={['Enabled', 'Hovered', 'Focused', 'Disabled', 'Pressed']}
+      columns={['Disabled', 'Pressed', 'Default', 'Hover', 'Focus']}
       rows={['Unselected', 'Selected', 'Indeterminate', 'Error-Unselected', 'Error-Selected', 'Error-Indeterminate']}
       cell={(row, column) => (
         <Checkbox size={args.size} aria-label={`${row} ${column}`} {...TYPE_ARGS[row]} {...STATE_ARGS[column]} />
@@ -98,12 +98,12 @@ export const FieldStates: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => (
     <Stack>
-      <Labelled label='Enabled'><Checkbox {...args} {...FIELD_STATE_ARGS['Enabled']} /></Labelled>
       <Labelled label='Focus'><Checkbox {...args} {...FIELD_STATE_ARGS['Focus']} /></Labelled>
       <Labelled label='Invalid'><Checkbox {...args} {...FIELD_STATE_ARGS['Invalid']} /></Labelled>
       <Labelled label='Warning'><Checkbox {...args} {...FIELD_STATE_ARGS['Warning']} /></Labelled>
-      <Labelled label='Read-Only'><Checkbox {...args} {...FIELD_STATE_ARGS['Read-Only']} /></Labelled>
       <Labelled label='Disabled'><Checkbox {...args} {...FIELD_STATE_ARGS['Disabled']} /></Labelled>
+      <Labelled label='Default'><Checkbox {...args} {...FIELD_STATE_ARGS['Default']} /></Labelled>
+      <Labelled label='Read-only'><Checkbox {...args} {...FIELD_STATE_ARGS['Read-only']} /></Labelled>
     </Stack>
   ),
 };
@@ -185,218 +185,218 @@ export const FigmaVariants: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
-      <div data-figma-variant='178:4' title='Size=Sm, Type=Unselected, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:4' title='Size=Sm, Type=Unselected, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:7' title='Size=Sm, Type=Unselected, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:7' title='Size=Sm, Type=Unselected, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:10' title='Size=Sm, Type=Unselected, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:10' title='Size=Sm, Type=Unselected, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:13' title='Size=Sm, Type=Unselected, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:16' title='Size=Sm, Type=Selected, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:16' title='Size=Sm, Type=Selected, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:929' title='Size=Sm, Type=Selected, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:929' title='Size=Sm, Type=Selected, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:934' title='Size=Sm, Type=Selected, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:934' title='Size=Sm, Type=Selected, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:939' title='Size=Sm, Type=Selected, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:944' title='Size=Sm, Type=Indeterminate, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:944' title='Size=Sm, Type=Indeterminate, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:949' title='Size=Sm, Type=Indeterminate, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:949' title='Size=Sm, Type=Indeterminate, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:954' title='Size=Sm, Type=Indeterminate, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:954' title='Size=Sm, Type=Indeterminate, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:959' title='Size=Sm, Type=Indeterminate, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:964' title='Size=Sm, Type=Error-Unselected, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:964' title='Size=Sm, Type=Error-Unselected, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:967' title='Size=Sm, Type=Error-Unselected, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:967' title='Size=Sm, Type=Error-Unselected, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:970' title='Size=Sm, Type=Error-Unselected, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:970' title='Size=Sm, Type=Error-Unselected, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:973' title='Size=Sm, Type=Error-Unselected, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:976' title='Size=Sm, Type=Error-Selected, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:976' title='Size=Sm, Type=Error-Selected, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:981' title='Size=Sm, Type=Error-Selected, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:981' title='Size=Sm, Type=Error-Selected, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:986' title='Size=Sm, Type=Error-Selected, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:986' title='Size=Sm, Type=Error-Selected, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:991' title='Size=Sm, Type=Error-Selected, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:996' title='Size=Sm, Type=Error-Indeterminate, State=Enabled' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:996' title='Size=Sm, Type=Error-Indeterminate, State=Default' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1001' title='Size=Sm, Type=Error-Indeterminate, State=Hovered' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1001' title='Size=Sm, Type=Error-Indeterminate, State=Hover' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1006' title='Size=Sm, Type=Error-Indeterminate, State=Focused' style={{ display: 'flex', width: 16 }}>
-        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1006' title='Size=Sm, Type=Error-Indeterminate, State=Focus' style={{ display: 'flex', width: 16 }}>
+        <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1011' title='Size=Sm, Type=Error-Indeterminate, State=Disabled' style={{ display: 'flex', width: 16 }}>
         <Checkbox size='sm' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1016' title='Size=Md, Type=Unselected, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1016' title='Size=Md, Type=Unselected, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1019' title='Size=Md, Type=Unselected, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1019' title='Size=Md, Type=Unselected, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1022' title='Size=Md, Type=Unselected, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1022' title='Size=Md, Type=Unselected, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1025' title='Size=Md, Type=Unselected, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1028' title='Size=Md, Type=Selected, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1028' title='Size=Md, Type=Selected, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1033' title='Size=Md, Type=Selected, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1033' title='Size=Md, Type=Selected, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1038' title='Size=Md, Type=Selected, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1038' title='Size=Md, Type=Selected, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1043' title='Size=Md, Type=Selected, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1048' title='Size=Md, Type=Indeterminate, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1048' title='Size=Md, Type=Indeterminate, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1053' title='Size=Md, Type=Indeterminate, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1053' title='Size=Md, Type=Indeterminate, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1058' title='Size=Md, Type=Indeterminate, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1058' title='Size=Md, Type=Indeterminate, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1063' title='Size=Md, Type=Indeterminate, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1068' title='Size=Md, Type=Error-Unselected, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1068' title='Size=Md, Type=Error-Unselected, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1071' title='Size=Md, Type=Error-Unselected, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1071' title='Size=Md, Type=Error-Unselected, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1074' title='Size=Md, Type=Error-Unselected, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1074' title='Size=Md, Type=Error-Unselected, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1077' title='Size=Md, Type=Error-Unselected, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1080' title='Size=Md, Type=Error-Selected, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1080' title='Size=Md, Type=Error-Selected, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1085' title='Size=Md, Type=Error-Selected, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1085' title='Size=Md, Type=Error-Selected, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1090' title='Size=Md, Type=Error-Selected, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1090' title='Size=Md, Type=Error-Selected, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1095' title='Size=Md, Type=Error-Selected, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1100' title='Size=Md, Type=Error-Indeterminate, State=Enabled' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1100' title='Size=Md, Type=Error-Indeterminate, State=Default' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1105' title='Size=Md, Type=Error-Indeterminate, State=Hovered' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1105' title='Size=Md, Type=Error-Indeterminate, State=Hover' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1110' title='Size=Md, Type=Error-Indeterminate, State=Focused' style={{ display: 'flex', width: 20 }}>
-        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1110' title='Size=Md, Type=Error-Indeterminate, State=Focus' style={{ display: 'flex', width: 20 }}>
+        <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1115' title='Size=Md, Type=Error-Indeterminate, State=Disabled' style={{ display: 'flex', width: 20 }}>
         <Checkbox size='md' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1120' title='Size=Lg, Type=Unselected, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1120' title='Size=Lg, Type=Unselected, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1123' title='Size=Lg, Type=Unselected, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1123' title='Size=Lg, Type=Unselected, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1126' title='Size=Lg, Type=Unselected, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1126' title='Size=Lg, Type=Unselected, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1129' title='Size=Lg, Type=Unselected, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1132' title='Size=Lg, Type=Selected, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1132' title='Size=Lg, Type=Selected, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1137' title='Size=Lg, Type=Selected, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1137' title='Size=Lg, Type=Selected, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1142' title='Size=Lg, Type=Selected, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1142' title='Size=Lg, Type=Selected, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1147' title='Size=Lg, Type=Selected, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1152' title='Size=Lg, Type=Indeterminate, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1152' title='Size=Lg, Type=Indeterminate, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1157' title='Size=Lg, Type=Indeterminate, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1157' title='Size=Lg, Type=Indeterminate, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1162' title='Size=Lg, Type=Indeterminate, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1162' title='Size=Lg, Type=Indeterminate, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1167' title='Size=Lg, Type=Indeterminate, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Indeterminate']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1172' title='Size=Lg, Type=Error-Unselected, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1172' title='Size=Lg, Type=Error-Unselected, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1175' title='Size=Lg, Type=Error-Unselected, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1175' title='Size=Lg, Type=Error-Unselected, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1178' title='Size=Lg, Type=Error-Unselected, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1178' title='Size=Lg, Type=Error-Unselected, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1181' title='Size=Lg, Type=Error-Unselected, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Unselected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1184' title='Size=Lg, Type=Error-Selected, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1184' title='Size=Lg, Type=Error-Selected, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1189' title='Size=Lg, Type=Error-Selected, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1189' title='Size=Lg, Type=Error-Selected, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1194' title='Size=Lg, Type=Error-Selected, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1194' title='Size=Lg, Type=Error-Selected, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1199' title='Size=Lg, Type=Error-Selected, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Selected']} {...STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='178:1204' title='Size=Lg, Type=Error-Indeterminate, State=Enabled' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Enabled']} />
+      <div data-figma-variant='178:1204' title='Size=Lg, Type=Error-Indeterminate, State=Default' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Default']} />
       </div>
-      <div data-figma-variant='178:1209' title='Size=Lg, Type=Error-Indeterminate, State=Hovered' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hovered']} />
+      <div data-figma-variant='178:1209' title='Size=Lg, Type=Error-Indeterminate, State=Hover' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Hover']} />
       </div>
-      <div data-figma-variant='178:1214' title='Size=Lg, Type=Error-Indeterminate, State=Focused' style={{ display: 'flex', width: 24 }}>
-        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focused']} />
+      <div data-figma-variant='178:1214' title='Size=Lg, Type=Error-Indeterminate, State=Focus' style={{ display: 'flex', width: 24 }}>
+        <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Focus']} />
       </div>
       <div data-figma-variant='178:1219' title='Size=Lg, Type=Error-Indeterminate, State=Disabled' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Disabled']} />
@@ -455,8 +455,8 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='185:76' title='Size=Lg, Type=Error-Indeterminate, State=Pressed' style={{ display: 'flex', width: 24 }}>
         <Checkbox size='lg' aria-label="Checkbox" {...TYPE_ARGS['Error-Indeterminate']} {...STATE_ARGS['Pressed']} />
       </div>
-      <div data-figma-variant='190:3' title='Type=Unselected, State=Enabled' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Enabled']} />
+      <div data-figma-variant='190:3' title='Type=Unselected, State=Default' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Default']} />
       </div>
       <div data-figma-variant='190:12' title='Type=Unselected, State=Focus' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Focus']} />
@@ -467,14 +467,14 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='190:1004' title='Type=Unselected, State=Warning' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Warning']} />
       </div>
-      <div data-figma-variant='190:1019' title='Type=Unselected, State=Read-Only' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Read-Only']} />
+      <div data-figma-variant='190:1019' title='Type=Unselected, State=Read-only' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Read-only']} />
       </div>
       <div data-figma-variant='190:1028' title='Type=Unselected, State=Disabled' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Unselected']} {...FIELD_STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='190:1041' title='Type=Selected, State=Enabled' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Enabled']} />
+      <div data-figma-variant='190:1041' title='Type=Selected, State=Default' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Default']} />
       </div>
       <div data-figma-variant='190:1052' title='Type=Selected, State=Focus' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Focus']} />
@@ -485,14 +485,14 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='190:1080' title='Type=Selected, State=Warning' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Warning']} />
       </div>
-      <div data-figma-variant='190:1097' title='Type=Selected, State=Read-Only' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Read-Only']} />
+      <div data-figma-variant='190:1097' title='Type=Selected, State=Read-only' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Read-only']} />
       </div>
       <div data-figma-variant='190:1108' title='Type=Selected, State=Disabled' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Selected']} {...FIELD_STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='190:1123' title='Type=Indeterminate, State=Enabled' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Enabled']} />
+      <div data-figma-variant='190:1123' title='Type=Indeterminate, State=Default' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Default']} />
       </div>
       <div data-figma-variant='190:1134' title='Type=Indeterminate, State=Focus' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Focus']} />
@@ -503,16 +503,16 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='190:1162' title='Type=Indeterminate, State=Warning' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Warning']} />
       </div>
-      <div data-figma-variant='190:1179' title='Type=Indeterminate, State=Read-Only' style={{ display: 'flex', width: 320 }}>
-        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Read-Only']} />
+      <div data-figma-variant='190:1179' title='Type=Indeterminate, State=Read-only' style={{ display: 'flex', width: 320 }}>
+        <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Read-only']} />
       </div>
       <div data-figma-variant='190:1190' title='Type=Indeterminate, State=Disabled' style={{ display: 'flex', width: 320 }}>
         <Checkbox size='md' label='Checkbox label' heading='Label' {...TYPE_ARGS['Indeterminate']} {...FIELD_STATE_ARGS['Disabled']} />
       </div>
-      <div data-figma-variant='192:3' title='State=Enabled, Orientation=Vertical' style={{ display: 'flex', width: 320 }}>
+      <div data-figma-variant='192:3' title='State=Default, Orientation=Vertical' style={{ display: 'flex', width: 320 }}>
         <CheckboxGroup legend='Group label' orientation='vertical'><Checkbox size='md' label='Option 1' defaultChecked /><Checkbox size='md' label='Option 2' /><Checkbox size='md' label='Option 3' indeterminate /></CheckboxGroup>
       </div>
-      <div data-figma-variant='192:49' title='State=Enabled, Orientation=Horizontal' style={{ display: 'flex', width: 560 }}>
+      <div data-figma-variant='192:49' title='State=Default, Orientation=Horizontal' style={{ display: 'flex', width: 560 }}>
         <CheckboxGroup legend='Group label' orientation='horizontal'><Checkbox size='md' label='Option 1' defaultChecked /><Checkbox size='md' label='Option 2' /><Checkbox size='md' label='Option 3' indeterminate /></CheckboxGroup>
       </div>
       <div data-figma-variant='192:83' title='State=Invalid, Orientation=Vertical' style={{ display: 'flex', width: 320 }}>
@@ -527,10 +527,10 @@ export const FigmaVariants: Story = {
       <div data-figma-variant='192:1312' title='State=Warning, Orientation=Horizontal' style={{ display: 'flex', width: 560 }}>
         <CheckboxGroup legend='Group label' orientation='horizontal' warning='Some options may not apply'><Checkbox size='md' label='Option 1' defaultChecked /><Checkbox size='md' label='Option 2' /><Checkbox size='md' label='Option 3' indeterminate /></CheckboxGroup>
       </div>
-      <div data-figma-variant='192:1352' title='State=Read-Only, Orientation=Vertical' style={{ display: 'flex', width: 320 }}>
+      <div data-figma-variant='192:1352' title='State=Read-only, Orientation=Vertical' style={{ display: 'flex', width: 320 }}>
         <CheckboxGroup legend='Group label' orientation='vertical' readOnly><Checkbox size='md' label='Option 1' defaultChecked /><Checkbox size='md' label='Option 2' /><Checkbox size='md' label='Option 3' indeterminate /></CheckboxGroup>
       </div>
-      <div data-figma-variant='192:1386' title='State=Read-Only, Orientation=Horizontal' style={{ display: 'flex', width: 560 }}>
+      <div data-figma-variant='192:1386' title='State=Read-only, Orientation=Horizontal' style={{ display: 'flex', width: 560 }}>
         <CheckboxGroup legend='Group label' orientation='horizontal' readOnly><Checkbox size='md' label='Option 1' defaultChecked /><Checkbox size='md' label='Option 2' /><Checkbox size='md' label='Option 3' indeterminate /></CheckboxGroup>
       </div>
     </div>

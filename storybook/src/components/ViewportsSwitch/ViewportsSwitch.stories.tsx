@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsSwitch, type ViewportsSwitchProps } from './ViewportsSwitch';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Switch/ViewportsSwitch',
   component: ViewportsSwitch,
   argTypes: {

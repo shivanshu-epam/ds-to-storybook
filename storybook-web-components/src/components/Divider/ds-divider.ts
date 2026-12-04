@@ -10,7 +10,6 @@ export class DsDivider extends LitElement {
     orientation: { type: String, reflect: true, attribute: "orientation" },
     styleVariant: { type: String, reflect: true, attribute: "style-variant" },
     size: { type: String, reflect: true, attribute: "size" },
-    color: { type: String, reflect: true, attribute: "color" },
     state: { type: String, reflect: true, attribute: "state" },
     disabled: { type: Boolean, reflect: true },
     forceState: { type: String, attribute: 'data-force-state' },
@@ -22,8 +21,6 @@ export class DsDivider extends LitElement {
   declare styleVariant: "solid" | "dotted" | "dash";
   /** Figma: Size */
   declare size: "sm" | "md";
-  /** Figma: Color */
-  declare color: "light" | "dark" | "subtle" | "transparent" | "danger" | "success" | "neutral" | "warning" | "info";
   /** Figma: State */
   declare state: "default" | "selected";
   /** Figma: State=Disabled */
@@ -36,13 +33,12 @@ export class DsDivider extends LitElement {
     this.orientation = "horizontal";
     this.styleVariant = "solid";
     this.size = "sm";
-    this.color = "light";
     this.state = "default";
     this.disabled = false;
   }
 
   override render() {
-    return html`<div class="root" part="root" data-orientation=${this.orientation} data-style=${this.styleVariant} data-size=${this.size} data-color=${this.color} data-state=${this.state} ?data-disabled=${this.disabled} aria-disabled=${this.disabled ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
+    return html`<div class="root" part="root" data-orientation=${this.orientation} data-style=${this.styleVariant} data-size=${this.size} data-state=${this.state} ?data-disabled=${this.disabled} aria-disabled=${this.disabled ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
         <div class="line" part="line"></div>
       </div>`;
   }

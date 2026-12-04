@@ -63,37 +63,37 @@ export const ControlTypesAndStates: Story = {
   name: "Control types and states",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("CheckboxControl Type by State", ["Unselected","Selected","Indeterminate","Error-Unselected","Error-Selected","Error-Indeterminate"], ["Enabled","Hovered","Focused","Disabled","Pressed"], (r, col) => {
-      if (r === "Unselected" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Enabled" ></ds-checkbox>`;
-      if (r === "Unselected" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Hovered" data-force-state="hover"></ds-checkbox>`;
-      if (r === "Unselected" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Focused" data-force-state="focus"></ds-checkbox>`;
+    matrix("CheckboxControl Type by State", ["Unselected","Selected","Indeterminate","Error-Unselected","Error-Selected","Error-Indeterminate"], ["Disabled","Pressed","Default","Hover","Focus"], (r, col) => {
       if (r === "Unselected" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Disabled" ?disabled=${true}></ds-checkbox>`;
       if (r === "Unselected" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Pressed" data-force-state="pressed"></ds-checkbox>`;
-      if (r === "Selected" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Selected Enabled" ?checked=${true}></ds-checkbox>`;
-      if (r === "Selected" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Selected Hovered" ?checked=${true} data-force-state="hover"></ds-checkbox>`;
-      if (r === "Selected" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Selected Focused" ?checked=${true} data-force-state="focus"></ds-checkbox>`;
+      if (r === "Unselected" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Default" ></ds-checkbox>`;
+      if (r === "Unselected" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Hover" data-force-state="hover"></ds-checkbox>`;
+      if (r === "Unselected" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Unselected Focus" data-force-state="focus"></ds-checkbox>`;
       if (r === "Selected" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Selected Disabled" ?checked=${true} ?disabled=${true}></ds-checkbox>`;
       if (r === "Selected" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Selected Pressed" ?checked=${true} data-force-state="pressed"></ds-checkbox>`;
-      if (r === "Indeterminate" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Enabled" ?indeterminate=${true}></ds-checkbox>`;
-      if (r === "Indeterminate" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Hovered" ?indeterminate=${true} data-force-state="hover"></ds-checkbox>`;
-      if (r === "Indeterminate" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Focused" ?indeterminate=${true} data-force-state="focus"></ds-checkbox>`;
+      if (r === "Selected" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Selected Default" ?checked=${true}></ds-checkbox>`;
+      if (r === "Selected" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Selected Hover" ?checked=${true} data-force-state="hover"></ds-checkbox>`;
+      if (r === "Selected" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Selected Focus" ?checked=${true} data-force-state="focus"></ds-checkbox>`;
       if (r === "Indeterminate" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Disabled" ?indeterminate=${true} ?disabled=${true}></ds-checkbox>`;
       if (r === "Indeterminate" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Pressed" ?indeterminate=${true} data-force-state="pressed"></ds-checkbox>`;
-      if (r === "Error-Unselected" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Enabled" ?invalid=${true}></ds-checkbox>`;
-      if (r === "Error-Unselected" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Hovered" ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
-      if (r === "Error-Unselected" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Focused" ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
+      if (r === "Indeterminate" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Default" ?indeterminate=${true}></ds-checkbox>`;
+      if (r === "Indeterminate" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Hover" ?indeterminate=${true} data-force-state="hover"></ds-checkbox>`;
+      if (r === "Indeterminate" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Indeterminate Focus" ?indeterminate=${true} data-force-state="focus"></ds-checkbox>`;
       if (r === "Error-Unselected" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Disabled" ?invalid=${true} ?disabled=${true}></ds-checkbox>`;
       if (r === "Error-Unselected" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Pressed" ?invalid=${true} data-force-state="pressed"></ds-checkbox>`;
-      if (r === "Error-Selected" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Enabled" ?checked=${true} ?invalid=${true}></ds-checkbox>`;
-      if (r === "Error-Selected" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Hovered" ?checked=${true} ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
-      if (r === "Error-Selected" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Focused" ?checked=${true} ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
+      if (r === "Error-Unselected" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Default" ?invalid=${true}></ds-checkbox>`;
+      if (r === "Error-Unselected" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Hover" ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
+      if (r === "Error-Unselected" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Error-Unselected Focus" ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
       if (r === "Error-Selected" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Disabled" ?checked=${true} ?invalid=${true} ?disabled=${true}></ds-checkbox>`;
       if (r === "Error-Selected" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Pressed" ?checked=${true} ?invalid=${true} data-force-state="pressed"></ds-checkbox>`;
-      if (r === "Error-Indeterminate" && col === "Enabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Enabled" ?indeterminate=${true} ?invalid=${true}></ds-checkbox>`;
-      if (r === "Error-Indeterminate" && col === "Hovered") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Hovered" ?indeterminate=${true} ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
-      if (r === "Error-Indeterminate" && col === "Focused") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Focused" ?indeterminate=${true} ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
+      if (r === "Error-Selected" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Default" ?checked=${true} ?invalid=${true}></ds-checkbox>`;
+      if (r === "Error-Selected" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Hover" ?checked=${true} ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
+      if (r === "Error-Selected" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Error-Selected Focus" ?checked=${true} ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
       if (r === "Error-Indeterminate" && col === "Disabled") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Disabled" ?indeterminate=${true} ?invalid=${true} ?disabled=${true}></ds-checkbox>`;
       if (r === "Error-Indeterminate" && col === "Pressed") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Pressed" ?indeterminate=${true} ?invalid=${true} data-force-state="pressed"></ds-checkbox>`;
+      if (r === "Error-Indeterminate" && col === "Default") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Default" ?indeterminate=${true} ?invalid=${true}></ds-checkbox>`;
+      if (r === "Error-Indeterminate" && col === "Hover") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Hover" ?indeterminate=${true} ?invalid=${true} data-force-state="hover"></ds-checkbox>`;
+      if (r === "Error-Indeterminate" && col === "Focus") return html`<ds-checkbox size=${args.size} accessible-label="Error-Indeterminate Focus" ?indeterminate=${true} ?invalid=${true} data-force-state="focus"></ds-checkbox>`;
       return html``;
     }),
 };
@@ -114,12 +114,12 @@ export const FieldStates: Story = {
   name: "Field states",
   parameters: { controls: { disable: true } },
   render: (args) => stack([
-    labelled("Enabled", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} @change=${args.onChange}></ds-checkbox>`),
     labelled("Focus", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} data-force-state="focus" @change=${args.onChange}></ds-checkbox>`),
     labelled("Invalid", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} error="Error message goes here" @change=${args.onChange}></ds-checkbox>`),
     labelled("Warning", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} warning="Warning message goes here" @change=${args.onChange}></ds-checkbox>`),
-    labelled("Read-Only", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} ?readonly=${true} ?checked=${true} @change=${args.onChange}></ds-checkbox>`),
     labelled("Disabled", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} ?disabled=${true} @change=${args.onChange}></ds-checkbox>`),
+    labelled("Default", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} @change=${args.onChange}></ds-checkbox>`),
+    labelled("Read-only", html`<ds-checkbox size=${args.size} label=${args.label} heading=${args.heading ?? ''} ?readonly=${true} ?checked=${true} @change=${args.onChange}></ds-checkbox>`),
   ]),
 };
 

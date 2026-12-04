@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-carousel';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Carousel/ViewportsCarousel",
   component: 'ds-viewports-carousel',
   args: { viewport: "mobile" },

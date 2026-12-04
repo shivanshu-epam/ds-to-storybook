@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-switch';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Switch/ViewportsSwitch",
   component: 'ds-viewports-switch',
   args: { viewport: "mobile" },

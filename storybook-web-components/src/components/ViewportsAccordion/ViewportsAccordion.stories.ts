@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-accordion';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Accordion/ViewportsAccordion",
   component: 'ds-viewports-accordion',
   args: { viewport: "mobile" },

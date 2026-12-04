@@ -23,7 +23,7 @@ export class DsBadge extends LitElement {
   /** Figma: Style */
   declare styleVariant: "filled" | "outlined" | "subtle";
   /** Figma: Type */
-  declare type: "text" | "numeric" | "dot";
+  declare type: "text" | "dot";
   /** Figma: Size */
   declare size: "sm" | "md" | "lg";
   /** Figma: Has leading icon */

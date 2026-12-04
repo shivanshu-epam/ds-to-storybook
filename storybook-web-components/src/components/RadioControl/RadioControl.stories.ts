@@ -9,9 +9,9 @@ import './ds-radio-control';
 const meta = {
   title: "Components/Radio/RadioControl",
   component: 'ds-radio-control',
-  args: { checked: false, accessibleLabel: "Radio", state: "enabled", disabled: false },
+  args: { checked: false, accessibleLabel: "Radio", state: "default", disabled: false },
   argTypes: {
-    state: { control: 'inline-radio', options: ["enabled", "skeleton", "read-only", "invalid", "warning"], description: "Figma: State" },
+    state: { control: 'inline-radio', options: ["skeleton", "invalid", "warning", "default", "read-only"], description: "Figma: State" },
   },
   render: (args) => html`<ds-radio-control ?checked=${args.checked} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled}></ds-radio-control>`,
   parameters: { figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "521:2681" }, generator: 'radio' },
@@ -54,25 +54,25 @@ export const SelectedAndState: Story = {
   name: "Selected and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Selected by State", ["false","true"], ["Enabled","Hovered","Focused","Pressed","Disabled","Skeleton","Read-Only","Invalid","Warning"], (r, c) => {
-      if (r === "false" && c === "Enabled") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="enabled" ?disabled=${args.disabled}></ds-radio-control>`;
-      if (r === "false" && c === "Hovered") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="hover"></ds-radio-control>`;
-      if (r === "false" && c === "Focused") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="focus"></ds-radio-control>`;
+    matrix("Selected by State", ["false","true"], ["Pressed","Disabled","Skeleton","Invalid","Warning","Default","Hover","Focus","Read-only"], (r, c) => {
       if (r === "false" && c === "Pressed") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="pressed"></ds-radio-control>`;
       if (r === "false" && c === "Disabled") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${true}></ds-radio-control>`;
       if (r === "false" && c === "Skeleton") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="skeleton" ?disabled=${args.disabled}></ds-radio-control>`;
-      if (r === "false" && c === "Read-Only") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="read-only" ?disabled=${args.disabled}></ds-radio-control>`;
       if (r === "false" && c === "Invalid") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="invalid" ?disabled=${args.disabled}></ds-radio-control>`;
       if (r === "false" && c === "Warning") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="warning" ?disabled=${args.disabled}></ds-radio-control>`;
-      if (r === "true" && c === "Enabled") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="enabled" ?disabled=${args.disabled}></ds-radio-control>`;
-      if (r === "true" && c === "Hovered") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="hover"></ds-radio-control>`;
-      if (r === "true" && c === "Focused") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="focus"></ds-radio-control>`;
+      if (r === "false" && c === "Default") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="default" ?disabled=${args.disabled}></ds-radio-control>`;
+      if (r === "false" && c === "Hover") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="hover"></ds-radio-control>`;
+      if (r === "false" && c === "Focus") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="focus"></ds-radio-control>`;
+      if (r === "false" && c === "Read-only") return html`<ds-radio-control ?checked=${false} accessible-label=${args.accessibleLabel ?? nothing} state="read-only" ?disabled=${args.disabled}></ds-radio-control>`;
       if (r === "true" && c === "Pressed") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="pressed"></ds-radio-control>`;
       if (r === "true" && c === "Disabled") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${true}></ds-radio-control>`;
       if (r === "true" && c === "Skeleton") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="skeleton" ?disabled=${args.disabled}></ds-radio-control>`;
-      if (r === "true" && c === "Read-Only") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="read-only" ?disabled=${args.disabled}></ds-radio-control>`;
       if (r === "true" && c === "Invalid") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="invalid" ?disabled=${args.disabled}></ds-radio-control>`;
       if (r === "true" && c === "Warning") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="warning" ?disabled=${args.disabled}></ds-radio-control>`;
+      if (r === "true" && c === "Default") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="default" ?disabled=${args.disabled}></ds-radio-control>`;
+      if (r === "true" && c === "Hover") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="hover"></ds-radio-control>`;
+      if (r === "true" && c === "Focus") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state=${args.state ?? nothing} ?disabled=${args.disabled} data-force-state="focus"></ds-radio-control>`;
+      if (r === "true" && c === "Read-only") return html`<ds-radio-control ?checked=${true} accessible-label=${args.accessibleLabel ?? nothing} state="read-only" ?disabled=${args.disabled}></ds-radio-control>`;
       return html``;
     }),
 };

@@ -16,8 +16,8 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   project=project-b: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1)
-    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+    //   project=project-b: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); DropdownMenu: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1
+    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); ListItem: Dark theme: #9ca3af on #374151 is 4.05:1
     a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '401:2471' }, generator: 'generic' },
 } satisfies Meta<typeof Dropdown>;

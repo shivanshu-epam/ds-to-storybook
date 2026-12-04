@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-radio';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Radio/ViewportsRadio",
   component: 'ds-viewports-radio',
   args: { viewport: "mobile" },

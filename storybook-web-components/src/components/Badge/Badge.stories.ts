@@ -13,7 +13,7 @@ const meta = {
   argTypes: {
     status: { control: 'inline-radio', options: ["success", "warning", "error", "info", "neutral"], description: "Figma: Status" },
     styleVariant: { control: 'inline-radio', options: ["filled", "outlined", "subtle"], description: "Figma: Style" },
-    type: { control: 'inline-radio', options: ["text", "numeric", "dot"], description: "Figma: Type" },
+    type: { control: 'inline-radio', options: ["text", "dot"], description: "Figma: Type" },
     size: { control: 'inline-radio', options: ["sm", "md", "lg"], description: "Figma: Size" },
     hasLeadingIcon: { control: 'boolean', description: "Figma: Has leading icon" },
     isDismissible: { control: 'boolean', description: "Figma: Is dismissible" },
@@ -64,7 +64,6 @@ export const Type: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => row([
     labelled("Text", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="text" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
-    labelled("Numeric", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="numeric" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
     labelled("Dot", html`<ds-badge status=${args.status} style-variant=${args.styleVariant} type="dot" size=${args.size} ?has-leading-icon=${args.hasLeadingIcon} ?is-dismissible=${args.isDismissible} label=${args.label}></ds-badge>`),
   ]),
 };

@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsRadio, type ViewportsRadioProps } from './ViewportsRadio';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Radio/ViewportsRadio',
   component: ViewportsRadio,
   argTypes: {

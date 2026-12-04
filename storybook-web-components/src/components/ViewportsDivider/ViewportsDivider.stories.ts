@@ -6,6 +6,7 @@ import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-divider';
 
 const meta = {
+  tags: ['!dev'],
   title: "Components/Divider/ViewportsDivider",
   component: 'ds-viewports-divider',
   args: { viewport: "mobile" },

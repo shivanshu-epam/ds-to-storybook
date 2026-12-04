@@ -28,14 +28,14 @@ export const DirectionAndState: Story = {
   name: "Direction and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Direction by State", ["Prev","Next"], ["Default","Hover","Focused","Disabled"], (r, c) => {
+    matrix("Direction by State", ["Prev","Next"], ["Default","Hover","Focus","Disabled"], (r, c) => {
       if (r === "Prev" && c === "Default") return html`<ds-nav-control direction="prev" ?disabled=${args.disabled}></ds-nav-control>`;
       if (r === "Prev" && c === "Hover") return html`<ds-nav-control direction="prev" ?disabled=${args.disabled} data-force-state="hover"></ds-nav-control>`;
-      if (r === "Prev" && c === "Focused") return html`<ds-nav-control direction="prev" ?disabled=${args.disabled} data-force-state="focus"></ds-nav-control>`;
+      if (r === "Prev" && c === "Focus") return html`<ds-nav-control direction="prev" ?disabled=${args.disabled} data-force-state="focus"></ds-nav-control>`;
       if (r === "Prev" && c === "Disabled") return html`<ds-nav-control direction="prev" ?disabled=${true}></ds-nav-control>`;
       if (r === "Next" && c === "Default") return html`<ds-nav-control direction="next" ?disabled=${args.disabled}></ds-nav-control>`;
       if (r === "Next" && c === "Hover") return html`<ds-nav-control direction="next" ?disabled=${args.disabled} data-force-state="hover"></ds-nav-control>`;
-      if (r === "Next" && c === "Focused") return html`<ds-nav-control direction="next" ?disabled=${args.disabled} data-force-state="focus"></ds-nav-control>`;
+      if (r === "Next" && c === "Focus") return html`<ds-nav-control direction="next" ?disabled=${args.disabled} data-force-state="focus"></ds-nav-control>`;
       if (r === "Next" && c === "Disabled") return html`<ds-nav-control direction="next" ?disabled=${true}></ds-nav-control>`;
       return html``;
     }),

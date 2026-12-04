@@ -4,15 +4,13 @@ import type { HTMLAttributes } from 'react';
 
 import styles from './Divider.module.css';
 
-export interface DividerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'orientation' | 'styleVariant' | 'size' | 'color' | 'state' | 'disabled'> {
+export interface DividerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'orientation' | 'styleVariant' | 'size' | 'state' | 'disabled'> {
   /** Figma: Orientation. Default horizontal. */
   orientation?: 'horizontal' | 'vertical';
   /** Figma: Style. Default solid. */
   styleVariant?: 'solid' | 'dotted' | 'dash';
   /** Figma: Size. Default sm. */
   size?: 'sm' | 'md';
-  /** Figma: Color. Default light. */
-  color?: 'light' | 'dark' | 'subtle' | 'transparent' | 'danger' | 'success' | 'neutral' | 'warning' | 'info';
   /** Figma: State. Default default. */
   state?: 'default' | 'selected';
   /** Figma: State=Disabled. */
@@ -21,9 +19,9 @@ export interface DividerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
   'data-force-state'?: string;
 }
 
-export function Divider({ orientation = 'horizontal', styleVariant = 'solid', size = 'sm', color = 'light', state = 'default', disabled = false, className, ...rest }: DividerProps) {
+export function Divider({ orientation = 'horizontal', styleVariant = 'solid', size = 'sm', state = 'default', disabled = false, className, ...rest }: DividerProps) {
   return (
-    <div className={[styles.root, className].filter(Boolean).join(' ')} data-orientation={orientation} data-style={styleVariant} data-size={size} data-color={color} data-state={state} data-disabled={disabled ? '' : undefined} aria-disabled={disabled || undefined} {...rest}>
+    <div className={[styles.root, className].filter(Boolean).join(' ')} data-orientation={orientation} data-style={styleVariant} data-size={size} data-state={state} data-disabled={disabled ? '' : undefined} aria-disabled={disabled || undefined} {...rest}>
       <div className={styles.line} data-layer="line" />
     </div>
   );

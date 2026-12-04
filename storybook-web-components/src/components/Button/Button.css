@@ -18,6 +18,7 @@
 .trailingIcon { display: inline-flex; flex: none; }
 
 .root {
+  border-radius: 6px;
   display: inline-flex;
   flex-direction: row;
   gap: var(--space-inline-sm);
@@ -35,14 +36,6 @@
 
 .root .trailingIcon {
   transform: none;
-}
-
-.root:where([data-radius="default"]) {
-  border-radius: 6px;
-}
-
-.root:where([data-radius="rounded"]) {
-  border-radius: 9999px;
 }
 
 .root:where([data-size="sm"]) {
@@ -182,6 +175,11 @@
   background: var(--interactive-bg-primary-pressed);
 }
 
+.root:where([data-variant="primary"]:is(:focus-visible, [data-force-state~="focus"])) {
+  background: var(--surface-bg-brand);
+  box-shadow: 0 0 0 3px var(--border-interactive-focus);
+}
+
 .root:where([data-variant="primary"]:disabled) {
   background: var(--interactive-bg-primary-disabled);
 }
@@ -196,12 +194,26 @@
   box-shadow: inset 0 0 0 1px var(--border-interactive-hover);
 }
 
+.root:where([data-variant="secondary"]:is(:focus-visible, [data-force-state~="focus"])) {
+  background: var(--surface-bg-subtle);
+  box-shadow: inset 0 0 0 3px var(--border-interactive-focus);
+}
+
+.root:where([data-variant="secondary"]:disabled) {
+  background: var(--interactive-bg-secondary-disabled);
+  box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
+}
+
 .root:where([data-variant="ghost"]:is(:hover:not(:disabled), [data-force-state~="hover"])) {
   background: var(--interactive-bg-ghost-hover);
 }
 
 .root:where([data-variant="ghost"]:is(:active:not(:disabled), [data-force-state~="pressed"])) {
   background: var(--interactive-bg-ghost-pressed);
+}
+
+.root:where([data-variant="ghost"]:disabled) {
+  background: var(--interactive-bg-ghost-disabled);
 }
 
 .root:where([data-variant="danger"]:is(:hover:not(:disabled), [data-force-state~="hover"])) {
@@ -216,18 +228,6 @@
   background: var(--interactive-bg-danger-disabled);
 }
 
-.root:where([data-variant="primary"]:is(:focus-visible, [data-force-state~="focus"])) {
-  box-shadow: 0 0 0 3px var(--border-interactive-focus);
-}
-
-.root:where([data-variant="secondary"]:is(:focus-visible, [data-force-state~="focus"])) {
-  box-shadow: inset 0 0 0 3px var(--border-interactive-focus);
-}
-
-.root:where([data-variant="secondary"]:disabled) {
-  box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
-}
-
 .root:where([data-variant="ghost"]:is(:focus-visible, [data-force-state~="focus"])) {
   box-shadow: 0 0 0 3px var(--border-interactive-focus);
 }
@@ -240,11 +240,27 @@
   color: var(--interactive-fg-primary-hover);
 }
 
+.root:where([data-variant="primary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .label {
+  color: var(--interactive-fg-primary-pressed);
+}
+
+.root:where([data-variant="primary"]:is(:focus-visible, [data-force-state~="focus"])) .label {
+  color: var(--interactive-fg-primary-hover);
+}
+
 .root:where([data-variant="primary"]:disabled) .label {
   color: var(--interactive-fg-primary-disabled);
 }
 
 .root:where([data-variant="secondary"]:is(:hover:not(:disabled), [data-force-state~="hover"])) .label {
+  color: var(--interactive-fg-secondary-hover);
+}
+
+.root:where([data-variant="secondary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .label {
+  color: var(--interactive-fg-secondary-pressed);
+}
+
+.root:where([data-variant="secondary"]:is(:focus-visible, [data-force-state~="focus"])) .label {
   color: var(--interactive-fg-secondary-hover);
 }
 
@@ -268,6 +284,14 @@
   color: var(--interactive-fg-danger-hover);
 }
 
+.root:where([data-variant="danger"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .label {
+  color: var(--interactive-fg-danger-pressed);
+}
+
+.root:where([data-variant="danger"]:is(:focus-visible, [data-force-state~="focus"])) .label {
+  color: var(--interactive-fg-danger-hover);
+}
+
 .root:where([data-variant="danger"]:disabled) .label {
   color: var(--interactive-fg-danger-disabled);
 }
@@ -276,11 +300,27 @@
   color: var(--interactive-fg-primary-hover);
 }
 
+.root:where([data-variant="primary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .leadingIcon {
+  color: var(--interactive-fg-primary-pressed);
+}
+
+.root:where([data-variant="primary"]:is(:focus-visible, [data-force-state~="focus"])) .leadingIcon {
+  color: var(--interactive-fg-primary-hover);
+}
+
 .root:where([data-variant="primary"]:disabled) .leadingIcon {
   color: var(--interactive-fg-primary-disabled);
 }
 
 .root:where([data-variant="secondary"]:is(:hover:not(:disabled), [data-force-state~="hover"])) .leadingIcon {
+  color: var(--interactive-fg-secondary-hover);
+}
+
+.root:where([data-variant="secondary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .leadingIcon {
+  color: var(--interactive-fg-secondary-pressed);
+}
+
+.root:where([data-variant="secondary"]:is(:focus-visible, [data-force-state~="focus"])) .leadingIcon {
   color: var(--interactive-fg-secondary-hover);
 }
 
@@ -304,6 +344,14 @@
   color: var(--interactive-fg-danger-hover);
 }
 
+.root:where([data-variant="danger"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .leadingIcon {
+  color: var(--interactive-fg-danger-pressed);
+}
+
+.root:where([data-variant="danger"]:is(:focus-visible, [data-force-state~="focus"])) .leadingIcon {
+  color: var(--interactive-fg-danger-hover);
+}
+
 .root:where([data-variant="danger"]:disabled) .leadingIcon {
   color: var(--interactive-fg-danger-disabled);
 }
@@ -312,11 +360,27 @@
   color: var(--interactive-fg-primary-hover);
 }
 
+.root:where([data-variant="primary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .trailingIcon {
+  color: var(--interactive-fg-primary-pressed);
+}
+
+.root:where([data-variant="primary"]:is(:focus-visible, [data-force-state~="focus"])) .trailingIcon {
+  color: var(--interactive-fg-primary-hover);
+}
+
 .root:where([data-variant="primary"]:disabled) .trailingIcon {
   color: var(--interactive-fg-primary-disabled);
 }
 
 .root:where([data-variant="secondary"]:is(:hover:not(:disabled), [data-force-state~="hover"])) .trailingIcon {
+  color: var(--interactive-fg-secondary-hover);
+}
+
+.root:where([data-variant="secondary"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .trailingIcon {
+  color: var(--interactive-fg-secondary-pressed);
+}
+
+.root:where([data-variant="secondary"]:is(:focus-visible, [data-force-state~="focus"])) .trailingIcon {
   color: var(--interactive-fg-secondary-hover);
 }
 
@@ -337,6 +401,14 @@
 }
 
 .root:where([data-variant="danger"]:is(:hover:not(:disabled), [data-force-state~="hover"])) .trailingIcon {
+  color: var(--interactive-fg-danger-hover);
+}
+
+.root:where([data-variant="danger"]:is(:active:not(:disabled), [data-force-state~="pressed"])) .trailingIcon {
+  color: var(--interactive-fg-danger-pressed);
+}
+
+.root:where([data-variant="danger"]:is(:focus-visible, [data-force-state~="focus"])) .trailingIcon {
   color: var(--interactive-fg-danger-hover);
 }
 

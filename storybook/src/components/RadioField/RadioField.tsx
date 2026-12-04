@@ -17,8 +17,8 @@ export interface RadioFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   checked?: boolean;
   defaultChecked?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
-  /** Figma: State. Default enabled. */
-  state?: 'enabled' | 'invalid' | 'warning' | 'read-only' | 'skeleton';
+  /** Figma: State. Default default. */
+  state?: 'invalid' | 'warning' | 'skeleton' | 'default' | 'read-only';
   /** Figma: Position. Default left. */
   position?: 'left' | 'right';
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
@@ -27,8 +27,8 @@ export interface RadioFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   disabled?: boolean;
 }
 
-export function RadioField({ state = 'enabled', position = 'left', disabled = false, label, name, value, checked, defaultChecked, onChange, className, ...rest }: RadioFieldProps) {
-  const control = { name, value, checked, defaultChecked, onChange, disabled, state: (["enabled","skeleton","read-only","invalid","warning"] as string[]).includes(state) ? (state as RadioControlProps['state']) : undefined };
+export function RadioField({ state = 'default', position = 'left', disabled = false, label, name, value, checked, defaultChecked, onChange, className, ...rest }: RadioFieldProps) {
+  const control = { name, value, checked, defaultChecked, onChange, disabled, state: (["skeleton","invalid","warning","default","read-only"] as string[]).includes(state) ? (state as RadioControlProps['state']) : undefined };
   return (
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-state={state} data-position={position} data-disabled={disabled ? '' : undefined} {...rest}>
       <label className={styles.radioRow} data-layer="radioRow">

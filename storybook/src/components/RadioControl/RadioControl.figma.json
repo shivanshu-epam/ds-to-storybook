@@ -14,7 +14,7 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Enabled → default, Hovered → :hover (CSS), Focused → :focus (CSS), Pressed → :pressed (CSS), Disabled → disabled, Skeleton → state=\"skeleton\", Read-Only → state=\"read-only\", Invalid → state=\"invalid\", Warning → state=\"warning\""
+      "note": "States: Pressed → :pressed (CSS), Disabled → disabled, Skeleton → state=\"skeleton\", Invalid → state=\"invalid\", Warning → state=\"warning\", Default → default, Hover → :hover (CSS), Focus → :focus (CSS), Read-only → state=\"read-only\""
     },
     {
       "prop": "checked / defaultChecked",

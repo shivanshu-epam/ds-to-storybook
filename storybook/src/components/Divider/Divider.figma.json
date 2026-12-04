@@ -30,15 +30,9 @@
       "default": "'sm'"
     },
     {
-      "prop": "color",
-      "figma": "Color (variant)",
-      "type": "'light' | 'dark' | 'subtle' | 'transparent' | 'danger' | 'success' | 'neutral' | 'warning' | 'info'",
-      "default": "'light'"
-    },
-    {
       "prop": "state",
       "figma": "State (variant)",
-      "note": "States: Default → default, Hover → :hover (CSS), Focused → :focus (CSS), Selected → state=\"selected\", Disabled → disabled"
+      "note": "States: Default → default, Hover → :hover (CSS), Focus → :focus (CSS), Selected → state=\"selected\", Disabled → disabled"
     },
     {
       "prop": "disabled",

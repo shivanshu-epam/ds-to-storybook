@@ -4,13 +4,14 @@ import * as Stories from './ViewportsSwitch.stories';
 import { FigmaDocs } from '../../storybook/FigmaDocs';
 import docs from './ViewportsSwitch.figma.json';
 
-<Meta of={Stories} />
+<Meta of={Stories} tags={['!dev']} />
 
 <Title>ViewportsSwitch</Title>
 
 ## Overview
 
 <p>{"A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later."}</p>
+<p>{"Building block: Figma marks it as internal (its name starts with \"_\" or \".\" or ends with \"Base\"), so it is not listed in the sidebar. Use the parent component unless you are composing your own."}</p>
 
 ## Preview
 

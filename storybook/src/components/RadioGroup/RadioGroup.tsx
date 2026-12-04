@@ -21,15 +21,15 @@ export interface RadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   disabled?: boolean;
   /** The radios. Default: the Figma example items. */
   children?: ReactNode;
-  /** Figma: State. Default enabled. */
-  state?: 'enabled' | 'read-only' | 'invalid' | 'warning';
+  /** Figma: State. Default default. */
+  state?: 'invalid' | 'warning' | 'default' | 'read-only';
   /** Figma: Horizontal. Default false. */
   horizontal?: boolean;
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
   'data-force-state'?: string;
 }
 
-export function RadioGroup({ state = 'enabled', horizontal = false, disabled = false, label, name, value, defaultValue, onValueChange, children, className, ...rest }: RadioGroupProps) {
+export function RadioGroup({ state = 'default', horizontal = false, disabled = false, label, name, value, defaultValue, onValueChange, children, className, ...rest }: RadioGroupProps) {
   const id = useId();
   const labelId = `${id}-label`;
   const [inner, setInner] = useState(defaultValue);

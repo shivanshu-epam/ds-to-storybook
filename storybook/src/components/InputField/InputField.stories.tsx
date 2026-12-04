@@ -22,7 +22,7 @@ const meta = {
   },
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+    //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
     a11y: { test: inModes({"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '428:2042' }, generator: 'generic' },
 } satisfies Meta<typeof InputField>;
@@ -39,7 +39,7 @@ export const State: Story = {
   name: "State",
   parameters: { controls: { disable: true } },
   render: (args) => {
-    const values: Record<string, Partial<InputFieldProps>> = { 'Default': { state: 'default' }, 'Focused': { 'data-force-state': 'focus' }, 'Invalid': { state: 'invalid' }, 'Success': { state: 'success' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' } };
+    const values: Record<string, Partial<InputFieldProps>> = { 'Default': { state: 'default' }, 'Focus': { 'data-force-state': 'focus' }, 'Invalid': { state: 'invalid' }, 'Success': { state: 'success' }, 'Disabled': { disabled: true }, 'Read-only': { state: 'read-only' } };
     return (
       <Row>
         {Object.entries(values).map(([label, props]) => (
@@ -96,7 +96,7 @@ export const FigmaVariants: Story = {
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
         { id: '428:2036', name: 'State=Default', width: 280, props: { state: 'default' } as Partial<InputFieldProps> },
-        { id: '428:2037', name: 'State=Focused', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputFieldProps> },
+        { id: '428:2037', name: 'State=Focus', width: 280, props: { 'data-force-state': 'focus' } as Partial<InputFieldProps> },
         { id: '428:2038', name: 'State=Invalid', width: 280, props: { state: 'invalid' } as Partial<InputFieldProps> },
         { id: '428:2039', name: 'State=Success', width: 280, props: { state: 'success' } as Partial<InputFieldProps> },
         { id: '428:2040', name: 'State=Disabled', width: 280, props: { disabled: true } as Partial<InputFieldProps> },

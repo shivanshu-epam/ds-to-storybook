@@ -29,8 +29,8 @@
     {
       "prop": "state",
       "figma": "State (variant)",
-      "type": "'enabled' | 'read-only' | 'invalid' | 'warning'",
-      "default": "'enabled'"
+      "type": "'invalid' | 'warning' | 'default' | 'read-only'",
+      "default": "'default'"
     },
     {
       "prop": "horizontal",

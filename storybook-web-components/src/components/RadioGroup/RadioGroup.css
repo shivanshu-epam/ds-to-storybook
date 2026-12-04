@@ -86,7 +86,7 @@
   overflow: hidden;
 }
 
-.root:where([data-state="enabled"]) .groupStatus {
+.root:where([data-state="default"]) .groupStatus {
   display: none;
 }
 
@@ -106,7 +106,7 @@
   white-space: nowrap;
 }
 
-.root:where([data-state="enabled"]) .pleaseSelectADeliveryOption {
+.root:where([data-state="default"]) .pleaseSelectADeliveryOption {
   display: none;
 }
 
@@ -130,7 +130,7 @@
   white-space: nowrap;
 }
 
-.root:where([data-state="enabled"]) .deliveryEstimateMayVaryByRegion {
+.root:where([data-state="default"]) .deliveryEstimateMayVaryByRegion {
   display: none;
 }
 

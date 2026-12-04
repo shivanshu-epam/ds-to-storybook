@@ -10,7 +10,7 @@ const meta = {
   component: RadioField,
   args: { onChange: fn() },
   argTypes: {
-    state: { control: 'inline-radio', options: ['enabled', 'invalid', 'warning', 'read-only', 'skeleton'], description: 'Figma: State' },
+    state: { control: 'inline-radio', options: ['invalid', 'warning', 'skeleton', 'default', 'read-only'], description: 'Figma: State' },
     position: { control: 'inline-radio', options: ['left', 'right'], description: 'Figma: Position' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
     'data-force-state': { table: { disable: true } },
@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 
-/** Figma default variant: State=Enabled, Position=Left. */
+/** Figma default variant: State=Default, Position=Left. */
 export const Default: Story = {
   name: "Default",
   play: async ({ canvasElement, args }) => {
@@ -40,7 +40,7 @@ export const PositionAndState: Story = {
   parameters: { controls: { disable: true } },
   render: (args) => {
     const rows: Record<string, Partial<RadioFieldProps>> = { 'Left': { position: 'left' }, 'Right': { position: 'right' } };
-    const columns: Record<string, Partial<RadioFieldProps>> = { 'Enabled': { state: 'enabled' }, 'Focused': { 'data-force-state': 'focus' }, 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' }, 'Read-Only': { state: 'read-only' }, 'Disabled': { disabled: true }, 'Skeleton': { state: 'skeleton' } };
+    const columns: Record<string, Partial<RadioFieldProps>> = { 'Invalid': { state: 'invalid' }, 'Warning': { state: 'warning' }, 'Disabled': { disabled: true }, 'Skeleton': { state: 'skeleton' }, 'Default': { state: 'default' }, 'Focus': { 'data-force-state': 'focus' }, 'Read-only': { state: 'read-only' } };
     return (
       <Matrix
         label="Position by State"
@@ -70,16 +70,16 @@ export const Warning: Story = {
   args: { state: 'warning' },
 };
 
-/** Figma State=Read-Only. */
-export const ReadOnly: Story = {
-  name: 'Read-Only',
-  args: { state: 'read-only' },
-};
-
 /** Figma State=Skeleton. */
 export const Skeleton: Story = {
   name: 'Skeleton',
   args: { state: 'skeleton' },
+};
+
+/** Figma State=Read-only. */
+export const ReadOnly: Story = {
+  name: 'Read-only',
+  args: { state: 'read-only' },
 };
 
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
@@ -90,16 +90,16 @@ export const FigmaVariants: Story = {
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       {[
-        { id: '522:3', name: 'State=Enabled, Position=Left', width: 280, props: { state: 'enabled', position: 'left' } as Partial<RadioFieldProps> },
-        { id: '522:10', name: 'State=Enabled, Position=Right', width: 280, props: { state: 'enabled', position: 'right' } as Partial<RadioFieldProps> },
-        { id: '522:17', name: 'State=Focused, Position=Left', width: 280, props: { position: 'left', 'data-force-state': 'focus' } as Partial<RadioFieldProps> },
-        { id: '522:24', name: 'State=Focused, Position=Right', width: 280, props: { position: 'right', 'data-force-state': 'focus' } as Partial<RadioFieldProps> },
+        { id: '522:3', name: 'State=Default, Position=Left', width: 280, props: { state: 'default', position: 'left' } as Partial<RadioFieldProps> },
+        { id: '522:10', name: 'State=Default, Position=Right', width: 280, props: { state: 'default', position: 'right' } as Partial<RadioFieldProps> },
+        { id: '522:17', name: 'State=Focus, Position=Left', width: 280, props: { position: 'left', 'data-force-state': 'focus' } as Partial<RadioFieldProps> },
+        { id: '522:24', name: 'State=Focus, Position=Right', width: 280, props: { position: 'right', 'data-force-state': 'focus' } as Partial<RadioFieldProps> },
         { id: '522:31', name: 'State=Invalid, Position=Left', width: 280, props: { state: 'invalid', position: 'left' } as Partial<RadioFieldProps> },
         { id: '522:44', name: 'State=Invalid, Position=Right', width: 280, props: { state: 'invalid', position: 'right' } as Partial<RadioFieldProps> },
         { id: '522:57', name: 'State=Warning, Position=Left', width: 280, props: { state: 'warning', position: 'left' } as Partial<RadioFieldProps> },
         { id: '522:70', name: 'State=Warning, Position=Right', width: 280, props: { state: 'warning', position: 'right' } as Partial<RadioFieldProps> },
-        { id: '522:83', name: 'State=Read-Only, Position=Left', width: 280, props: { state: 'read-only', position: 'left' } as Partial<RadioFieldProps> },
-        { id: '522:90', name: 'State=Read-Only, Position=Right', width: 280, props: { state: 'read-only', position: 'right' } as Partial<RadioFieldProps> },
+        { id: '522:83', name: 'State=Read-only, Position=Left', width: 280, props: { state: 'read-only', position: 'left' } as Partial<RadioFieldProps> },
+        { id: '522:90', name: 'State=Read-only, Position=Right', width: 280, props: { state: 'read-only', position: 'right' } as Partial<RadioFieldProps> },
         { id: '522:97', name: 'State=Disabled, Position=Left', width: 280, props: { disabled: true, position: 'left' } as Partial<RadioFieldProps> },
         { id: '522:104', name: 'State=Disabled, Position=Right', width: 280, props: { disabled: true, position: 'right' } as Partial<RadioFieldProps> },
         { id: '522:111', name: 'State=Skeleton, Position=Left', width: 280, props: { state: 'skeleton', position: 'left' } as Partial<RadioFieldProps> },

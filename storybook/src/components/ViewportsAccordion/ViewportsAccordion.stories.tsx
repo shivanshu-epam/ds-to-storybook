@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsAccordion, type ViewportsAccordionProps } from './ViewportsAccordion';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Accordion/ViewportsAccordion',
   component: ViewportsAccordion,
   argTypes: {

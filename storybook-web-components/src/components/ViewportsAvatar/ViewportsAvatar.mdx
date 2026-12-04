@@ -2,13 +2,14 @@
 import { Meta, Title, Canvas, Controls, Source } from '@storybook/addon-docs/blocks';
 import * as Stories from './ViewportsAvatar.stories';
 
-<Meta of={Stories} />
+<Meta of={Stories} tags={['!dev']} />
 
 <Title>ViewportsAvatar</Title>
 
 ## Overview
 
 <p>{"An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email."}</p>
+<p>{"Building block: Figma marks it as internal (its name starts with \"_\" or \".\" or ends with \"Base\"), so it is not listed in the sidebar. Use the parent component unless you are composing your own."}</p>
 
 ## Preview
 
@@ -44,7 +45,7 @@ The default configuration (every property at its Figma default).
 
 ## Accessibility
 
-<ul><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
+<ul><li>{"Known design issue in project=project-b (accessibility checks report instead of failing there): AvatarGlyph: Brand B: white #f9fafb on orange #e46b00 is 3.13:1; AvatarIdentity: Brand B: white #f9fafb on orange #e46b00 is 3.13:1"}</li><li>{"Known design issue in theme=dark (accessibility checks report instead of failing there): AvatarGlyph: Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1; AvatarIdentity: Dark theme: text #111827 on #6366f1 is 3.97:1"}</li><li>{"Every story is checked with axe in each Figma mode (project-a, project-b, light, dark)."}</li></ul>
 
 ## Code
 

@@ -22,8 +22,8 @@ const meta = {
   render: (args) => html`<ds-avatar-identity state=${args.state} ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email}></ds-avatar-identity>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   project=project-b: Brand B: white #f9fafb on orange #e46b00 is 3.13:1
-    //   theme=dark: Dark theme: text #111827 on #6366f1 is 3.97:1
+    //   project=project-b: Brand B: white #f9fafb on orange #e46b00 is 3.13:1; AvatarGlyph: Brand B: white #f9fafb on orange #e46b00 is 3.13:1
+    //   theme=dark: Dark theme: text #111827 on #6366f1 is 3.97:1; AvatarGlyph: Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1
     a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "274:1803" }, generator: 'generic' },
 } satisfies Meta;
@@ -41,7 +41,7 @@ export const State: Story = {
   render: (args) => row([
     labelled("Default", html`<ds-avatar-identity state="default" ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email}></ds-avatar-identity>`),
     labelled("Hover", html`<ds-avatar-identity state=${args.state} ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email} data-force-state="hover"></ds-avatar-identity>`),
-    labelled("Focused", html`<ds-avatar-identity state=${args.state} ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email} data-force-state="focus"></ds-avatar-identity>`),
+    labelled("Focus", html`<ds-avatar-identity state=${args.state} ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email} data-force-state="focus"></ds-avatar-identity>`),
     labelled("Active", html`<ds-avatar-identity state=${args.state} ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email} data-force-state="pressed"></ds-avatar-identity>`),
     labelled("Disabled", html`<ds-avatar-identity state=${args.state} ?disabled=${true} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email}></ds-avatar-identity>`),
     labelled("Selected", html`<ds-avatar-identity state="selected" ?disabled=${args.disabled} ?has-name=${args.hasName} ?has-email=${args.hasEmail} ?has-trailing-icon=${args.hasTrailingIcon} name=${args.name} email=${args.email}></ds-avatar-identity>`),

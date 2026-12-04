@@ -35,7 +35,7 @@ export const State: Story = {
   render: (args) => row([
     labelled("Default", html`<ds-input-control state="default" ?disabled=${args.disabled}></ds-input-control>`),
     labelled("Hover", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-input-control>`),
-    labelled("Focused", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-input-control>`),
+    labelled("Focus", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-input-control>`),
     labelled("Filled", html`<ds-input-control state="filled" ?disabled=${args.disabled}></ds-input-control>`),
     labelled("Disabled", html`<ds-input-control state=${args.state} ?disabled=${true}></ds-input-control>`),
     labelled("Read-only", html`<ds-input-control state="read-only" ?disabled=${args.disabled}></ds-input-control>`),

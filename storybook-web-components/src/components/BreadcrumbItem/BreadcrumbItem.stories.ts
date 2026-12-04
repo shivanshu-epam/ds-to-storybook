@@ -35,18 +35,18 @@ export const TypeAndState: Story = {
   name: "Type and state",
   parameters: { controls: { disable: true } },
   render: (args) =>
-    matrix("Type by State", ["Link","Current","Collapse"], ["Default","Hover","Focused","Disabled"], (r, c) => {
+    matrix("Type by State", ["Link","Current","Collapse"], ["Default","Hover","Focus","Disabled"], (r, c) => {
       if (r === "Link" && c === "Default") return html`<ds-breadcrumb-item type="link" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       if (r === "Link" && c === "Hover") return html`<ds-breadcrumb-item type="link" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="hover"></ds-breadcrumb-item>`;
-      if (r === "Link" && c === "Focused") return html`<ds-breadcrumb-item type="link" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
+      if (r === "Link" && c === "Focus") return html`<ds-breadcrumb-item type="link" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
       if (r === "Link" && c === "Disabled") return html`<ds-breadcrumb-item type="link" ?disabled=${true} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       if (r === "Current" && c === "Default") return html`<ds-breadcrumb-item type="current" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       if (r === "Current" && c === "Hover") return html`<ds-breadcrumb-item type="current" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="hover"></ds-breadcrumb-item>`;
-      if (r === "Current" && c === "Focused") return html`<ds-breadcrumb-item type="current" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
+      if (r === "Current" && c === "Focus") return html`<ds-breadcrumb-item type="current" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
       if (r === "Current" && c === "Disabled") return html`<ds-breadcrumb-item type="current" ?disabled=${true} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       if (r === "Collapse" && c === "Default") return html`<ds-breadcrumb-item type="collapse" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       if (r === "Collapse" && c === "Hover") return html`<ds-breadcrumb-item type="collapse" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="hover"></ds-breadcrumb-item>`;
-      if (r === "Collapse" && c === "Focused") return html`<ds-breadcrumb-item type="collapse" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
+      if (r === "Collapse" && c === "Focus") return html`<ds-breadcrumb-item type="collapse" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
       if (r === "Collapse" && c === "Disabled") return html`<ds-breadcrumb-item type="collapse" ?disabled=${true} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       return html``;
     }),

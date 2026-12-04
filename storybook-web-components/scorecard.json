@@ -1,6 +1,6 @@
 {
   "fileKey": "I983NcgqSiY14YkpJbwjG8",
-  "version": "2426030304199502103",
+  "version": "2428732843115385083",
   "components": [
     {
       "component": "Button",
@@ -23,12 +23,12 @@
         {
           "name": "Variants",
           "status": "pass",
-          "value": "180 designed variants shown"
+          "value": "60 designed variants shown"
         },
         {
           "name": "Properties",
           "status": "warn",
-          "value": "10/11 Figma properties mapped; not exposed: State=Default"
+          "value": "9/10 Figma properties mapped; not exposed: State=Default"
         },
         {
           "name": "Nested consistency",
@@ -53,7 +53,7 @@
         {
           "name": "Documentation",
           "status": "warn",
-          "value": "description; 0/10 props described"
+          "value": "description; 0/9 props described"
         },
         {
           "name": "Open decisions",
@@ -73,7 +73,7 @@
           "1895:160"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -107,8 +107,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 1 accepted known issue"
         },
         {
           "name": "Documentation",
@@ -118,7 +118,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 1 generator note"
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -193,7 +193,7 @@
           "1895:5566"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -227,8 +227,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -237,8 +237,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -317,7 +317,7 @@
           "1895:4368"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -341,8 +341,8 @@
         },
         {
           "name": "Interaction",
-          "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "status": "n/a",
+          "value": "visuals only (display component)"
         },
         {
           "name": "Tokens",
@@ -387,7 +387,7 @@
         {
           "name": "Variants",
           "status": "pass",
-          "value": "135 designed variants shown"
+          "value": "90 designed variants shown"
         },
         {
           "name": "Properties",
@@ -437,7 +437,7 @@
           "1896:484"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -471,8 +471,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 1 accepted known issue"
         },
         {
           "name": "Documentation",
@@ -481,8 +481,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 1 generator note"
         }
       ]
     },
@@ -617,7 +617,7 @@
           "1896:827"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -651,8 +651,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 1 accepted known issue"
         },
         {
           "name": "Documentation",
@@ -661,8 +661,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 1 generator note"
         }
       ]
     },
@@ -737,7 +737,7 @@
           "1896:1280"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -761,8 +761,8 @@
         },
         {
           "name": "Interaction",
-          "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "status": "n/a",
+          "value": "visuals only (display component)"
         },
         {
           "name": "Tokens",
@@ -977,7 +977,7 @@
           "1896:82"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1157,7 +1157,7 @@
           "1897:122"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1191,8 +1191,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1201,8 +1201,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -1277,7 +1277,7 @@
           "1897:928"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1311,8 +1311,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 1 accepted known issue"
         },
         {
           "name": "Documentation",
@@ -1321,8 +1321,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 1 generator note"
         }
       ]
     },
@@ -1397,7 +1397,7 @@
           "1897:1797"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1431,8 +1431,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1441,8 +1441,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -1637,7 +1637,7 @@
           "1897:2646"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1681,8 +1681,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 1 generator note"
         }
       ]
     },
@@ -1697,7 +1697,7 @@
           "1897:3885"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1731,8 +1731,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1741,8 +1741,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -1852,7 +1852,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1862,7 +1862,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 1 generator note"
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -1937,7 +1937,7 @@
           "1898:622"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -1971,8 +1971,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1981,8 +1981,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -2187,12 +2187,12 @@
         {
           "name": "Variants",
           "status": "pass",
-          "value": "540 designed variants shown"
+          "value": "60 designed variants shown"
         },
         {
           "name": "Properties",
           "status": "pass",
-          "value": "6/6 Figma properties mapped"
+          "value": "5/5 Figma properties mapped"
         },
         {
           "name": "Nested consistency",
@@ -2217,7 +2217,7 @@
         {
           "name": "Documentation",
           "status": "warn",
-          "value": "description; 0/6 props described"
+          "value": "description; 0/5 props described"
         },
         {
           "name": "Open decisions",
@@ -2237,7 +2237,7 @@
           "1896:183"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -2257,7 +2257,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "12/12 nested values match Figma (1 nested layers)"
+          "value": "9/9 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2332,7 +2332,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -2342,7 +2342,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 1 generator note"
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -2357,7 +2357,7 @@
           "1898:2113"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -2391,8 +2391,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -2401,8 +2401,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -2477,7 +2477,7 @@
           "1896:279"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -2547,7 +2547,7 @@
         {
           "name": "Variants",
           "status": "pass",
-          "value": "60 designed variants shown"
+          "value": "72 designed variants shown"
         },
         {
           "name": "Properties",
@@ -2597,7 +2597,7 @@
           "1898:3295"
         ]
       },
-      "buildingBlock": false,
+      "buildingBlock": true,
       "measures": [
         {
           "name": "Visual fidelity",
@@ -2631,8 +2631,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 3 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -2641,8 +2641,8 @@
         },
         {
           "name": "Open decisions",
-          "status": "pass",
-          "value": "0 open questions; 0 generator notes"
+          "status": "warn",
+          "value": "0 open questions; 3 generator notes"
         }
       ]
     }

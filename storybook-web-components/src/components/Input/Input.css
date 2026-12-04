@@ -413,6 +413,10 @@
   color: var(--interactive-fg-secondary-hover);
 }
 
+.root:where([data-state="filled"]) .value {
+  color: var(--interactive-fg-secondary-hover);
+}
+
 .root:where([data-state="error"]) .statusIcon {
   color: var(--icon-default);
   display: inline-flex;

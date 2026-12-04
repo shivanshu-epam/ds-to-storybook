@@ -5,6 +5,7 @@ import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsCarousel, type ViewportsCarouselProps } from './ViewportsCarousel';
 
 const meta = {
+  tags: ['!dev'],
   title: 'Components/Carousel/ViewportsCarousel',
   component: ViewportsCarousel,
   argTypes: {
