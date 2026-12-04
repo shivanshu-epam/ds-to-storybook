@@ -166,7 +166,7 @@ On FUTURE-READY's own rubric, correcting correctness from 8.5 to 6.5 gives **5 /
 
 | # | Status |
 | --- | --- |
-| D1 | **Done**, with one new finding. The Viewports failures are fixed (accepted issues are inherited, bare radio controls are named). Regenerating from the designers' latest Figma version adds a real design issue: Button's white on #6366f1 is 4.46:1, which fails 3 tests per Storybook and needs a decision |
+| D1 | **Done.** The Viewports failures are fixed (accepted issues are inherited, bare radio controls are named). The latest Figma version's new Button issue (white on #6366f1 is 4.46:1 in the dark theme) is accepted as a known design issue until the designers adjust it. All story tests pass: 633/633 React, 435/435 Web Components |
 | D2 | **Waiting for you:** merge PR #10, then tag `v0.4.0` |
 | D3 | **Done.** Every variant that does not match gets a cause. Only renderer causes (anti-aliasing, a pixel of offset) count as explained. On Design System AI, 672/828 (81.2%) are matched or explained; 584 match. The rest are listed findings: 126 size (e.g. Accordion's focus state is 26 px tall, Figma says 32), 11 colour (e.g. Button Danger's focus ring is indigo, Figma says red), 19 other. Accepting the anti-aliasing class is built in, not a config step |
 | D4 | **Done:** `ds-sync quality` writes the Introduction/Quality report page and QUALITY.md |

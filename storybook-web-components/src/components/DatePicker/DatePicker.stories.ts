@@ -33,7 +33,7 @@ const meta = {
   render: (args) => html`<ds-date-picker type=${args.type} state=${args.state} ?disabled=${args.disabled} ?show-calendar=${args.showCalendar}></ds-date-picker>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
-    //   theme=dark: Dark theme: grey #6b7280 text on #030712 is 4.16:1
+    //   theme=dark: Dark theme: grey #6b7280 text on #030712 is 4.16:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
     //   project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
     a11y: { test: inModes({"theme":"dark"}, {"project":"project-b"}) ? 'todo' : 'error' },
     figma: { fileKey: "I983NcgqSiY14YkpJbwjG8", nodeId: "660:4998" }, generator: 'generic' },

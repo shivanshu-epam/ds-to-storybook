@@ -174,6 +174,7 @@ Figma: Button (102:122)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -219,6 +220,7 @@ Figma: Viewports / button (1895:160)
 
 - ViewportsButton contains other controls (Button), so it is not itself a button: a control inside a control is not accessible. It is a plain container; its controls work on their own.
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -1684,6 +1686,7 @@ Figma: Alert (516:2837)
 
 - Icon-only Button "_interaction-wrapper/_visual-container/close-button" is named "Close" from its Figma layer name; confirm the wording.
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -1773,6 +1776,7 @@ Figma: Viewports / alert (1897:928)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Alert: Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -1871,7 +1875,7 @@ Figma: Dialog (348:627)
 - Layer "_divider-top" is a line shape; approximated with its fill and size (no vector path).
 - Layer "_divider-bottom" is a line shape; approximated with its fill and size (no vector path).
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -2124,7 +2128,7 @@ Figma: Viewports / dialog (1897:1797)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Dialog: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dialog: Dark theme: grey #6b7280 text on #111827 is 3.66:1
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Dialog: Dark theme: grey #6b7280 text on #111827 is 3.66:1
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -2822,7 +2826,7 @@ Figma: Viewports / Form (1898:622)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Form: Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -3095,7 +3099,7 @@ Figma: Form (435:8)
 - Layer "_fields/_field-terms" is an instance of "Type=Unselected, State=Default", which is not generated here; rendered as an empty box.
 - Layer "_status-banner" is an instance of "Sentiment=Success, Size=Sm, Density=Compact", which is not generated here; rendered as an empty box.
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -3333,7 +3337,7 @@ Figma: Date Picker (660:4998)
 
 **Gaps:**
 
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
 
 <details><summary>Which Figma axes each style depends on</summary>
@@ -4040,7 +4044,7 @@ Figma: Viewports / Date Picker (1898:2113)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): DatePicker: Dark theme: grey #6b7280 text on #030712 is 4.16:1
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DatePicker: Dark theme: grey #6b7280 text on #030712 is 4.16:1
 
 <details><summary>Which Figma axes each style depends on</summary>
 

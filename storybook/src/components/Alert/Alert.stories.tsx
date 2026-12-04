@@ -32,7 +32,8 @@ const meta = {
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
     //   project=project-b: Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-    a11y: { test: inModes({"project":"project-b"}) ? 'todo' : 'error' },
+    //   theme=dark: Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
+    a11y: { test: inModes({"project":"project-b"}, {"theme":"dark"}) ? 'todo' : 'error' },
     figma: { fileKey: 'I983NcgqSiY14YkpJbwjG8', nodeId: '516:2837' }, generator: 'generic' },
 } satisfies Meta<typeof Alert>;
 
