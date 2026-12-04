@@ -48,7 +48,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -58,7 +58,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 1 generator note"
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
@@ -108,7 +108,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -118,7 +118,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 2 generator notes"
+          "value": "0 open questions; 3 generator notes"
         }
       ]
     },
@@ -1252,7 +1252,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1262,7 +1262,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 2 generator notes"
+          "value": "0 open questions; 3 generator notes"
         }
       ]
     },
@@ -1312,7 +1312,7 @@
         {
           "name": "Accessibility",
           "status": "warn",
-          "value": "axe in every Figma mode; 1 accepted known issue"
+          "value": "axe in every Figma mode; 2 accepted known issues"
         },
         {
           "name": "Documentation",
@@ -1322,7 +1322,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 1 generator note"
+          "value": "0 open questions; 2 generator notes"
         }
       ]
     },
