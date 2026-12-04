@@ -162,6 +162,20 @@ On FUTURE-READY's own rubric, correcting correctness from 8.5 to 6.5 gives **5 /
 
 ### 7.2 Tasks
 
+**Status, 4 Dec 2026** (branch `demo-readiness`):
+
+| # | Status |
+| --- | --- |
+| D1 | **Done**, with one new finding. The Viewports failures are fixed (accepted issues are inherited, bare radio controls are named). Regenerating from the designers' latest Figma version adds a real design issue: Button's white on #6366f1 is 4.46:1, which fails 3 tests per Storybook and needs a decision |
+| D2 | **Waiting for you:** merge PR #10, then tag `v0.4.0` |
+| D3 | **Done.** Every variant that does not match gets a cause. Only renderer causes (anti-aliasing, a pixel of offset) count as explained. On Design System AI, 672/828 (81.2%) are matched or explained; 584 match. The rest are listed findings: 126 size (e.g. Accordion's focus state is 26 px tall, Figma says 32), 11 colour (e.g. Button Danger's focus ring is indigo, Figma says red), 19 other. Accepting the anti-aliasing class is built in, not a config step |
+| D4 | **Done:** `ds-sync quality` writes the Introduction/Quality report page and QUALITY.md |
+| D5 | **Done:** Storybook MCP addon, meta JSDoc, AGENTS.md and contract.json, in generate and code mode. Checked: `docs-show` returns Button's accepted usage guidance |
+| D6 | **Partly done.** `examples/carbon/` holds the reviewable inputs (the Figma export stays local). Carbon's 46 code-map proposals still need your review |
+| D7 | **Done:** `scripts/demo.sh [folder]`, run end to end on Design System AI (generate mode) and Carbon (code mode, 209/209 tests) |
+| D8 | To do: rehearse and record |
+
+
 | # | Task | Size | Owner |
 | --- | --- | --- | --- |
 | D1 | Fix the 26 failing Viewports story tests on `main` (from PR #7), so every system is green | 0.5–1 day | ds-sync |
