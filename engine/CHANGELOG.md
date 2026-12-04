@@ -2,7 +2,9 @@
 
 All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
-## Unreleased
+## 0.4.0
+
+Code mode for a whole library, and Storybooks ready for AI coding agents with their accuracy shown on a quality report. A Storybook of the team's real components shows everything Figma designs, and what name matching cannot settle is decided once and reviewed. Every generated Storybook has Storybook's MCP server, `AGENTS.md` and `contract.json`; the visual check gives each difference a cause; `ds-sync quality` shows the four accuracy gates; `scripts/demo.sh` runs it all. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.
 
 ### Agent-ready Storybooks
 
@@ -38,10 +40,7 @@ Every generated React Storybook, generated components or the team's own, is read
 - A component inherits the accepted design issues (`overrides.knownIssues`) of every component it renders, per mode, each reason naming its source.
 - A bare radio control placed outside a radio field or group gets an accessible name from its Figma layer, in React and Web Components.
 - A building block is not asked for usage guidance or a description of its own.
-
-## 0.4.0
-
-Code mode for a whole library: a Storybook of the team's real components that shows everything Figma designs, with what name matching cannot settle decided once and reviewed. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.
+- The Claude Code plugin's decisions hook finds ds-sync next to it, built or from source in a checkout, before trying a copy installed in the project. Tests no longer need a build first.
 
 ### Code mode matches what a person would
 

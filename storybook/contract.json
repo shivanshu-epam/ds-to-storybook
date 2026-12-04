@@ -71,7 +71,8 @@
       },
       "complete": true,
       "knownIssues": [
-        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
       ]
     },
     {
@@ -96,7 +97,8 @@
       },
       "complete": true,
       "knownIssues": [
-        "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
       ]
     },
     {
@@ -923,7 +925,8 @@
       },
       "complete": true,
       "knownIssues": [
-        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
       ]
     },
     {
@@ -948,7 +951,8 @@
       },
       "complete": true,
       "knownIssues": [
-        "Known design issue in project=project-b (accessibility checks report instead of failing there): Alert: Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Alert: Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
       ]
     },
     {
@@ -1066,7 +1070,7 @@
       "complete": true,
       "knownIssues": [
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1"
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
       ]
     },
     {
@@ -1092,7 +1096,7 @@
       "complete": true,
       "knownIssues": [
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Dialog: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1)",
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dialog: Dark theme: grey #6b7280 text on #111827 is 3.66:1"
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Dialog: Dark theme: grey #6b7280 text on #111827 is 3.66:1"
       ]
     },
     {
@@ -1510,7 +1514,7 @@
       "complete": true,
       "knownIssues": [
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Form: Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1)",
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
       ]
     },
     {
@@ -1679,7 +1683,7 @@
       "complete": true,
       "knownIssues": [
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
       ]
     },
     {
@@ -1809,7 +1813,7 @@
       },
       "complete": true,
       "knownIssues": [
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour",
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
       ]
     },
@@ -1836,7 +1840,7 @@
       "complete": true,
       "knownIssues": [
         "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
-        "Known design issue in theme=dark (accessibility checks report instead of failing there): DatePicker: Dark theme: grey #6b7280 text on #030712 is 4.16:1"
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DatePicker: Dark theme: grey #6b7280 text on #030712 is 4.16:1"
       ]
     },
     {

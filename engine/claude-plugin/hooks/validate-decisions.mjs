@@ -14,8 +14,15 @@ if (basename(file) !== 'ds-sync.decisions.json') process.exit(0);
 
 const dir = dirname(file);
 const root = process.env.CLAUDE_PLUGIN_ROOT ?? dirname(dirname(fileURLToPath(import.meta.url)));
-const bundled = join(root, '..', 'dist', 'cli.js');
-const [cmd, args] = existsSync(bundled) ? [process.execPath, [bundled]] : ['npx', ['--no-install', 'ds-sync']];
+// ds-sync next to the plugin: built (the npm package, or a checkout after "npm run build"), or its source in a
+// checkout with its dependencies (tests and CI run before the build). Otherwise the copy installed in the project.
+const engine = join(root, '..');
+const bundled = join(engine, 'dist', 'cli.js');
+const tsx = join(engine, 'node_modules', '.bin', process.platform === 'win32' ? 'tsx.cmd' : 'tsx');
+const source = join(engine, 'src', 'cli.ts');
+const [cmd, args] = existsSync(bundled) ? [process.execPath, [bundled]]
+  : existsSync(source) && existsSync(tsx) ? [tsx, [source]]
+  : ['npx', ['--no-install', 'ds-sync']];
 const config = join(dir, 'ds-sync.config.json');
 const r = spawnSync(cmd, [...args, 'decisions', 'validate', ...(existsSync(config) ? ['--config', config] : [])], { cwd: dir, encoding: 'utf8' });
 if (r.status === 0) process.exit(0);
