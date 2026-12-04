@@ -14,7 +14,7 @@ import './ds-viewports-breadcrumb';
  * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: "Components/Breadcrumb/ViewportsBreadcrumb",
   component: 'ds-viewports-breadcrumb',
   args: { viewport: "mobile" },

@@ -13,7 +13,7 @@ import { ViewportsDatePicker, type ViewportsDatePickerProps } from './ViewportsD
  * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: 'Components/Date Picker/ViewportsDatePicker',
   component: ViewportsDatePicker,
   argTypes: {

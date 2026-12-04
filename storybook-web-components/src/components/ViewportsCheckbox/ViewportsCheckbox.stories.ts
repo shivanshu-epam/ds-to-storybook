@@ -13,7 +13,7 @@ import './ds-viewports-checkbox';
  * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: "Components/Checkbox/ViewportsCheckbox",
   component: 'ds-viewports-checkbox',
   args: { viewport: "mobile" },

@@ -13,7 +13,7 @@ import { ViewportsButton, type ViewportsButtonProps } from './ViewportsButton';
  * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: 'Components/Button/ViewportsButton',
   component: ViewportsButton,
   argTypes: {

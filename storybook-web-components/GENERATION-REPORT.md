@@ -63,37 +63,37 @@ Details are in `token-map.json`.
 
 ## Scorecards
 
-One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 107 ✓, 75 ⚠, 0 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
+One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 119 ✓, 82 ⚠, 8 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
 
 | Component | Visual fidelity | Variants | Properties | Nested consistency | Interaction | Tokens | Accessibility | Documentation | Open decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Button | – | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
-| ListItem | – | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
-| Checkbox | – | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
-| Badge | – | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
-| BreadcrumbItem | – | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
-| Separator | – | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| Accordion | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
-| NavControl | – | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| PaginationDot | – | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ✓ | ✓ |
-| AutoplayToggle | – | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ⚠ | ✓ |
-| AvatarIdentity | – | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
-| AvatarGlyph | – | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
-| Alert | – | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
-| Dialog | – | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
-| RadioControl | – | ✓ | ✓ | – | ✓ | ⚠ | ✓ | ⚠ | ✓ |
-| RadioField | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
-| RadioGroup | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
-| DropdownTrigger | – | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
-| DropdownMenu | – | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
-| Dropdown | – | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
-| InputControl | – | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
-| InputField | – | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
-| Form | – | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
-| Divider | – | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| DatePicker | – | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
-| Switch | – | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
-| Input | – | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| Button | ⚠ | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| ListItem | ✓ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
+| Checkbox | ⚠ | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| Badge | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
+| BreadcrumbItem | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
+| Separator | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
+| Accordion | ✗ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| NavControl | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
+| PaginationDot | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ✓ | ✓ |
+| AutoplayToggle | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ⚠ | ✓ |
+| AvatarIdentity | ✓ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
+| AvatarGlyph | ✓ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
+| Alert | ✗ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
+| Dialog | ✗ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
+| RadioControl | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ✓ | ⚠ | ✓ |
+| RadioField | ⚠ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| RadioGroup | ✗ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| DropdownTrigger | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
+| DropdownMenu | ✗ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
+| Dropdown | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| InputControl | ⚠ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
+| InputField | ✗ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
+| Form | ✗ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
+| Divider | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
+| DatePicker | ✗ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
+| Switch | ✓ | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| Input | ✓ | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 
 ## Decisions
 

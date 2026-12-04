@@ -12,7 +12,7 @@ import { ViewportsAccordion, type ViewportsAccordionProps } from './ViewportsAcc
  * @summary An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: 'Components/Accordion/ViewportsAccordion',
   component: ViewportsAccordion,
   argTypes: {

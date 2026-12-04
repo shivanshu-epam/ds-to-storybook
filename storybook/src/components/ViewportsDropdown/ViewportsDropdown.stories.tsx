@@ -13,7 +13,7 @@ import { ViewportsDropdown, type ViewportsDropdownProps } from './ViewportsDropd
  * @summary A dropdown is a select control: a trigger field that opens a menu of options.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: 'Components/Dropdown/ViewportsDropdown',
   component: ViewportsDropdown,
   argTypes: {

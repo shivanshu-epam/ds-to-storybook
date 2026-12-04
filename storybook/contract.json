@@ -1,5 +1,5 @@
 {
-  "$schema": "https://github.com/shivanshu-epam/ds-to-storybook/blob/main/engine/schemas/contract.schema.json",
+  "$schema": "https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json",
   "version": "ds-sync.contract/1",
   "mode": "generate",
   "designSystem": {

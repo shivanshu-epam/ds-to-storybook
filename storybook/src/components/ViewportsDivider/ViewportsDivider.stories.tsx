@@ -12,7 +12,7 @@ import { ViewportsDivider, type ViewportsDividerProps } from './ViewportsDivider
  * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: 'Components/Divider/ViewportsDivider',
   component: ViewportsDivider,
   argTypes: {

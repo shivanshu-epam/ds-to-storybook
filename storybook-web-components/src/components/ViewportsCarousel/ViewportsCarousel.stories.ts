@@ -13,7 +13,7 @@ import './ds-viewports-carousel';
  * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
  */
 const meta = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   title: "Components/Carousel/ViewportsCarousel",
   component: 'ds-viewports-carousel',
   args: { viewport: "mobile" },
