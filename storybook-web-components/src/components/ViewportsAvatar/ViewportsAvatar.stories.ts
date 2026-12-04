@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-avatar';
 
+/**
+ * An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Avatar/ViewportsAvatar",

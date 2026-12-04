@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-input';
 
+/**
+ * A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Input/ViewportsInput",

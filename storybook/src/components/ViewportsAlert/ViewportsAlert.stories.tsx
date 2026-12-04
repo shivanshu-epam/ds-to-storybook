@@ -5,6 +5,13 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsAlert, type ViewportsAlertProps } from './ViewportsAlert';
 
+/**
+ * An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ */
 const meta = {
   tags: ['!dev'],
   title: 'Components/Alert/ViewportsAlert',
@@ -46,7 +53,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

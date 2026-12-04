@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-dropdown';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Dropdown/ViewportsDropdown",

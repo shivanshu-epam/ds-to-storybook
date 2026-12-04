@@ -5,6 +5,22 @@ import { html } from 'lit';
 import { matrix } from '../../storybook/layout';
 import './ds-nav-control';
 
+/**
+ * A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ *
+ * When to use:
+ * - Use NavControl as the Prev and Next buttons of a carousel, which you assemble from NavControl, PaginationDot and AutoplayToggle around your own viewport and slides.
+ * - Use a carousel when items exceed the available space and only a subset should be visible at once.
+ * - Each NavControl advances by one slide, or by one page when several slides are in view, and the pagination updates with the slide.
+ * - In a finite carousel, show the edge control as Disabled at the first and last slide.
+ *
+ * When not to use:
+ * - Do not use a carousel, and so its NavControls, for content users need to compare side by side or read in full.
+ * - Do not hide the navigation controls unless people have another way to advance, such as pagination or swipe.
+ * - Do not nest a horizontal carousel, with its own NavControls, inside another on the same axis.
+ *
+ * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ */
 const meta = {
   title: "Components/Carousel/NavControl",
   component: 'ds-nav-control',

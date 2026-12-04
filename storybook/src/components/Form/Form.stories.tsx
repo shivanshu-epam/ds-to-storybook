@@ -5,6 +5,21 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { Form, type FormProps } from './Form';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use Form as the page-level wrapper that composes several InputField rows under a heading, with Cancel and Submit actions.
+ * - Give each group of fields a section heading that labels the group, such as "Shipping address".
+ * - Arrange related fields in multi-column rows (first and last name; city, state and zip), and give a field like country the full width.
+ * - End the form with its actions: a secondary Button and a primary Button.
+ *
+ * When not to use:
+ * - Do not use Form for a single labelled field: use InputField, which adds a label, helper text and a validation message row to the field.
+ * - Do not use Form when you only need the bare field: use InputControl.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: 'Components/Form/Form',
   component: Form,
@@ -71,7 +86,7 @@ export const ErrorStory: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

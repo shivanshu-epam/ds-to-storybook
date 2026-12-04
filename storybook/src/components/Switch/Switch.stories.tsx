@@ -5,6 +5,18 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { Switch, type SwitchProps } from './Switch';
 
+/**
+ * A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ *
+ * When to use:
+ * - Use a switch for a two-state setting whose change applies the instant it is toggled.
+ * - Use the Medium size for general use and the Small size in dense contexts.
+ *
+ * When not to use:
+ * - Do not use a switch for a selection that is confirmed later, such as on form submit: use a checkbox.
+ *
+ * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
+ */
 const meta = {
   title: 'Components/Switch/Switch',
   component: Switch,
@@ -45,7 +57,7 @@ export const Default: Story = {
 /** Disabled: not focusable and does not toggle. */
 export const DisabledDoesNotToggle: Story = {
   name: "Disabled does not toggle",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvasElement, args }) => {
     const control = within(canvasElement).getByRole('switch', { name: 'Switch' });
@@ -59,7 +71,7 @@ export const DisabledDoesNotToggle: Story = {
 /** Loading: aria-busy, and clicks do not toggle. */
 export const LoadingDoesNotToggle: Story = {
   name: "Loading does not toggle",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { interaction: 'loading' },
   play: async ({ canvasElement, args }) => {
     const control = within(canvasElement).getByRole('switch', { name: 'Switch' });
@@ -125,7 +137,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

@@ -4,6 +4,22 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Matrix } from '../../storybook/layout';
 import { NavControl, type NavControlProps } from './NavControl';
 
+/**
+ * A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ *
+ * When to use:
+ * - Use NavControl as the Prev and Next buttons of a carousel, which you assemble from NavControl, PaginationDot and AutoplayToggle around your own viewport and slides.
+ * - Use a carousel when items exceed the available space and only a subset should be visible at once.
+ * - Each NavControl advances by one slide, or by one page when several slides are in view, and the pagination updates with the slide.
+ * - In a finite carousel, show the edge control as Disabled at the first and last slide.
+ *
+ * When not to use:
+ * - Do not use a carousel, and so its NavControls, for content users need to compare side by side or read in full.
+ * - Do not hide the navigation controls unless people have another way to advance, such as pagination or swipe.
+ * - Do not nest a horizontal carousel, with its own NavControls, inside another on the same axis.
+ *
+ * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
+ */
 const meta = {
   title: 'Components/Carousel/NavControl',
   component: NavControl,
@@ -49,7 +65,7 @@ export const Disabled: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

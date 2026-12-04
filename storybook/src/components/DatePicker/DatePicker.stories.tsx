@@ -5,6 +5,20 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { DatePicker, type DatePickerProps } from './DatePicker';
 
+/**
+ * A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ *
+ * When to use:
+ * - Use a date picker to choose a single date, a date range, or a date with a time, from one component.
+ * - Use the presets side list when people often pick common periods such as Today, Yesterday, Last 7 or 30 days, or This or Last month.
+ * - Use it when a selection should take effect only after people confirm it, since the footer's Clear, Cancel and Apply actions keep a stray click from committing a half-made range.
+ *
+ * When not to use:
+ * - Do not use a date picker to choose one option from a list of values that are not dates: use DropdownTrigger.
+ * - Do not use a date picker to start actions: use a menu.
+ *
+ * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ */
 const meta = {
   title: 'Components/Date Picker/DatePicker',
   component: DatePicker,
@@ -99,7 +113,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

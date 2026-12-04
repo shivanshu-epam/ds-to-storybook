@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-alert';
 
+/**
+ * An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Alert/ViewportsAlert",

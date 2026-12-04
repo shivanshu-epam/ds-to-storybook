@@ -5,6 +5,13 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-divider';
 
+/**
+ * A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Divider/ViewportsDivider",

@@ -10,6 +10,22 @@ const TYPE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Unselected': {  }, 
 const STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Disabled': { disabled: true }, 'Pressed': { 'data-force-state': 'pressed' }, 'Default': {}, 'Hover': { 'data-force-state': 'hover' }, 'Focus': { 'data-force-state': 'focus' } };
 const FIELD_STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Focus': { 'data-force-state': 'focus' }, 'Invalid': { error: 'Error message goes here' }, 'Warning': { warning: 'Warning message goes here' }, 'Disabled': { disabled: true }, 'Default': {}, 'Read-only': { readOnly: true, defaultChecked: true } };
 
+/**
+ * A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ *
+ * When to use:
+ * - Use a checkbox for a square control that people select or clear, on its own, as a labeled field, or as a titled group of fields.
+ * - Use it to turn one option on or off, or to let people choose any number of options from a list.
+ * - Pick the layer you need: CheckboxControl for the bare box, CheckboxField for the control with its label and messages, or CheckboxGroup for a titled group of fields.
+ * - Use CheckboxControl as the leading or trailing control of a list item in multi-select lists.
+ *
+ * When not to use:
+ * - Do not use a checkbox when people may choose only one of several options: use radio buttons.
+ * - Do not use a checkbox for a setting that applies at once: use a switch.
+ * - Do not place CheckboxControl alone where the option needs a visible label: use CheckboxField, which adds the label and value text.
+ *
+ * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ */
 const meta = {
   title: "Components/Checkbox/Checkbox",
   component: Checkbox,
@@ -111,7 +127,7 @@ export const FieldStates: Story = {
 /** Read-only checkboxes keep their value. */
 export const ReadOnly: Story = {
   name: "Read only",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { readOnly: true, defaultChecked: true },
   play: async ({ canvas }) => {
     const box = canvas.getByRole('checkbox');
@@ -123,7 +139,7 @@ export const ReadOnly: Story = {
 /** WAI-ARIA checkbox pattern: Tab focuses, Space toggles. */
 export const Keyboard: Story = {
   name: "Keyboard",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   play: async ({ canvas }) => {
     const box = canvas.getByRole('checkbox');
     await userEvent.tab();
@@ -181,7 +197,7 @@ export const GroupStates: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

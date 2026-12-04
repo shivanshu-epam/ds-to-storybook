@@ -6,6 +6,21 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-alert';
 
+/**
+ * An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ *
+ * When to use:
+ * - Use an alert to show a short, sentiment-coded message inline on the page.
+ * - Use an alert to give feedback inline, for example the result of an action or a change in status.
+ * - Add an action when the person can respond to the message, and a close button when they can dismiss it.
+ *
+ * When not to use:
+ * - Do not use an alert for an urgent message that must interrupt the page: use a Dialog, because alerts stay inline.
+ * - Do not use an alert for information that belongs in the page content, and do not show several alerts for one event.
+ * - Do not put a large primary button in an alert: use a Ghost, Sm Button for the action.
+ *
+ * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
+ */
 const meta = {
   title: "Components/Alert/Alert",
   component: 'ds-alert',

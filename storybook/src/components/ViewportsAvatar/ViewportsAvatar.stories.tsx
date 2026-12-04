@@ -5,6 +5,13 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsAvatar, type ViewportsAvatarProps } from './ViewportsAvatar';
 
+/**
+ * An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ */
 const meta = {
   tags: ['!dev'],
   title: 'Components/Avatar/ViewportsAvatar',
@@ -47,7 +54,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

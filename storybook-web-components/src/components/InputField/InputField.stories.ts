@@ -6,6 +6,21 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-input-field';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use InputField when a field needs a label, helper text or a validation message around the bare input.
+ * - Use InputField for the field rows of a form, grouped in multi-column rows such as first and last name or city, state and zip, or full width such as country.
+ * - Use it for short free-form text such as a name or an email address, with a visible label.
+ *
+ * When not to use:
+ * - Do not use InputField when you need only the bare field without a label or message row: use InputControl.
+ * - Do not use InputField for long text: use a text area.
+ * - Do not use InputField when the answer is one of a known set of options: use a select or radio buttons.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: "Components/Form/InputField",
   component: 'ds-input-field',

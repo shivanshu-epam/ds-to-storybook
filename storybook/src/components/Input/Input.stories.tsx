@@ -6,6 +6,21 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { Input, type InputProps } from './Input';
 
+/**
+ * A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ *
+ * When to use:
+ * - Use an input for typed content in a single-line or multi-line field.
+ * - Use it for short free-form text such as a name or a search term.
+ * - Always pair the field with a persistent label, and mark it with the required indicator when the field is required.
+ * - Add helper text below the field when people need supporting information or a validation message.
+ *
+ * When not to use:
+ * - Do not use an input when the answer is one of a known set of options: use a select or radio buttons.
+ * - Do not use a single-line input for long text: use a multi-line field or a text area.
+ *
+ * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
+ */
 const meta = {
   title: 'Components/Input/Input',
   component: Input,
@@ -55,7 +70,7 @@ export const Default: Story = {
 /** Figma State=Error: the input is marked invalid. */
 export const Invalid: Story = {
   name: "Invalid",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { state: 'error' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
@@ -65,7 +80,7 @@ export const Invalid: Story = {
 /** The clear button empties the input and keeps focus in it. */
 export const Clear: Story = {
   name: "Clear",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { clearable: true, defaultValue: 'Hello' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -164,7 +179,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

@@ -5,6 +5,13 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-checkbox';
 
+/**
+ * A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Checkbox/ViewportsCheckbox",

@@ -8,6 +8,8 @@ import type { ComponentApi } from '../code/api.ts';
 import type { UsageDecision } from '../decisions/decisions.ts';
 import { codeStories, type KnownIssue } from './code/stories.ts';
 import { codeMapEvidence } from '../ai/codemap.ts';
+import { VERSION } from '../version.ts';
+import { agentsGuide, contractJson, CONTRACT_VERSION, metaDoc, usageOf, type Contract, type ContractComponent } from './agents.ts';
 import { usageEvidence } from '../ai/usage.ts';
 import { enhance } from '../enhance/enhance.ts';
 import { findStoryFiles, readStoriesFile } from '../enhance/existing.ts';
@@ -450,6 +452,18 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       writeText(join(usageDir, `${c.name}.json`), JSON.stringify(ev, null, 2) + '\n');
     }
   }
+  // What a component is for: Figma's description, a decided one, or the lead sentence of its documentation frames;
+  // and its usage guidance with its review status (agent-ready output: stories' meta, AGENTS.md, contract.json).
+  const aboutOf = (sets: IRComponentSet[]) => {
+    const dd = decisionDocs(sets);
+    const description = sets.map((s) => s.description).find((x) => x?.trim()) ?? dd.decidedDescription ?? leadSentence(sets.flatMap((s) => s.docFrames));
+    const usage = usageOf(dd.usage);
+    return { ...(description ? { description } : {}), ...(usage ? { usage } : {}), descriptions: dd.descriptions ?? {} };
+  };
+  const agentFiles = (contract: Contract): GeneratedFile[] => [
+    { path: 'AGENTS.md', content: agentsGuide(contract) },
+    { path: 'contract.json', content: contractJson(contract) },
+  ];
   const applyDocs = (list: GeneratedFile[], framework: 'react' | 'wc', packageName: string): GeneratedFile[] => {
     const reviews: GeneratedFile[] = [];
     for (const { c, ctx, result } of results) {
@@ -460,7 +474,8 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const title = titleOf(c);
       const sections = page ? templateSections(page.content) : [];
       if (stories) {
-        stories.content = polishStories(stories.content.replace(`title: 'Components/${c.name}',`, `title: ${JSON.stringify(title)},`), { name: c.name, documented: new Set(sections.map((x) => x.story)), buildingBlock: block });
+        const about = aboutOf(Object.values(ctx.sets));
+        stories.content = polishStories(stories.content.replace(`title: 'Components/${c.name}',`, `title: ${JSON.stringify(title)},`), { name: c.name, documented: new Set(sections.map((x) => x.story)), buildingBlock: block, metaDoc: metaDoc({ ...about, buildingBlock: block }) });
       }
       if (!page) continue;
       const core = result.core as GenericCore | undefined;
@@ -555,7 +570,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const iconModule = gen.code.icons;
       const iconComponents = iconModule ? { from: iconModule, names: new Set(moduleExports({ from: iconModule, root: resolve(config.baseDir, gen.code.root ?? '.') })) } : undefined;
       const refs = loadReferences();
-      const specs = [];
+      const specs: ReturnType<typeof buildDocSpec>[] = [];
       for (const k of Object.keys(gen.code.knownIssues ?? {})) if (!codeComponents.some((x) => x.c.name === k)) log(`react-code: code.knownIssues names "${k}", which is not a component with a code counterpart`);
       for (const { c, sets, entry, api } of codeComponents) {
         const parent = gen.code.parents?.[c.name] ?? (/Item$/.test(api.export) && codeExports.includes(api.export.replace(/Item$/, '')) ? api.export.replace(/Item$/, '') : undefined);
@@ -582,6 +597,22 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       outFiles.push(
         ...specs.map((x) => ({ path: `docspec/${x.component}.json`, content: JSON.stringify(x, null, 2) + '\n' })),
         { path: 'DOCS-COVERAGE.md', content: coverageReport(specs) },
+        ...agentFiles({
+          $schema: 'https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json', version: CONTRACT_VERSION, mode: 'code',
+          designSystem: { name: ir.fileName, package: from, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, generatedBy: `ds-sync ${VERSION}` },
+          components: codeComponents.map(({ c, sets, entry, api }, i): ContractComponent => {
+            const about = aboutOf(sets);
+            const figmaOf = new Map(entry.mappings.filter((m) => m.code && m.on !== 'parent').map((m) => [m.code!, m.figma]));
+            const typeText = (t: (typeof api.props)[number]['type']) => (t.kind === 'enum' ? t.options.map((o) => `'${o}'`).join(' | ') : t.kind === 'other' ? t.text : t.kind === 'node' ? 'ReactNode' : t.kind);
+            return {
+              name: api.export, title: titleOf(c), import: `import { ${api.export} } from '${from}';`, buildingBlock: false,
+              ...(about.description ? { description: about.description } : {}), ...(about.usage ? { usage: about.usage } : {}),
+              props: api.props.filter((p) => !/^on[A-Z]/.test(p.name) || !p.optional).map((p) => ({ name: p.name, type: typeText(p.type), required: !p.optional, ...(figmaOf.get(p.name) ? { figma: figmaOf.get(p.name)! } : {}), ...(p.description ? { description: p.description.replace(/\s+/g, ' ').slice(0, 300) } : {}) })),
+              figma: { fileKey: ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
+              ...(gen.code!.knownIssues?.[c.name]?.length ? { knownIssues: gen.code!.knownIssues[c.name]!.map((k) => `${k.story ?? 'every story'}: ${k.rules.join(', ')}: ${k.reason}`) } : {}),
+            };
+          }),
+        }),
         { path: 'README.md', content: `# ${packageName}\n\nStorybook of the \`${from}\`${codeVersion ? ` ${codeVersion}` : ''} components that the Figma file "${ir.fileName}" designs, generated by ds-sync in code mode. Each story renders the real component; Figma decides what is shown (every property, value and designed variant), and the code decides how it is set (CODE-MAP.md).\n\n${codeComponents.length} of ${plan.length} Figma components are in ${from}; the others are listed in CODE-MAP.md.\n` },
       );
       log(`react-code: ${codeComponents.length} components render ${from}; docs coverage ${specs.filter((x) => x.coverage.complete).length}/${specs.length}`);
@@ -601,6 +632,25 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         });
       });
       outFiles.push(...specs.map((s) => ({ path: `docspec/${s.component}.json`, content: JSON.stringify(s, null, 2) + '\n' })), { path: 'DOCS-COVERAGE.md', content: coverageReport(specs) });
+      const contract: Contract = {
+        $schema: 'https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json', version: CONTRACT_VERSION, mode: 'generate',
+        designSystem: { name: ir.fileName, package: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, generatedBy: `ds-sync ${VERSION}` },
+        tokens: { css: `${packageName}/tokens.css`, json: `${packageName}/tokens.json` },
+        components: results.map(({ c, ctx, result }, i): ContractComponent => {
+          const sets = Object.values(ctx.sets);
+          const about = aboutOf(sets);
+          const issue = issueOf(c.name, sets);
+          return {
+            name: c.name, title: titleOf(c), import: `import { ${c.name} } from '${packageName}';`, buildingBlock: blockOf(c),
+            ...(about.description ? { description: about.description } : {}), ...(about.usage ? { usage: about.usage } : {}),
+            // The docs table's rows, as props: "checked / defaultChecked" is two props; CSS states and "—" rows are not props.
+            props: [...new Map(result.report.props.flatMap((p) => p.prop.split(/\s*\/\s*/).filter((n) => /^[A-Za-z][\w-]*$/.test(n)).map((n) => [n, { name: n, ...(p.type && !p.prop.includes('/') ? { type: p.type } : {}), ...(p.default && !p.prop.includes('/') ? { default: p.default } : {}), figma: p.figma, ...(about.descriptions[n] ? { description: about.descriptions[n] } : {}) }] as const))).values()],
+            figma: { fileKey: ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
+            ...(issue ? { knownIssues: knownIssueNotes(issue) } : {}),
+          };
+        }),
+      };
+      outFiles.push(...agentFiles(contract));
       const done = specs.filter((s) => s.coverage.complete).length;
       log(`Docs coverage: ${done}/${specs.length} components have every Figma item in Storybook (DOCS-COVERAGE.md)`);
       outFiles.push(

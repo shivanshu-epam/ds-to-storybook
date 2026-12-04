@@ -5,6 +5,13 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-accordion';
 
+/**
+ * An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Accordion/ViewportsAccordion",

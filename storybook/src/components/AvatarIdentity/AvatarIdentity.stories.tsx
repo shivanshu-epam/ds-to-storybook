@@ -5,6 +5,22 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { AvatarIdentity, type AvatarIdentityProps } from './AvatarIdentity';
 
+/**
+ * An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ *
+ * When to use:
+ * - Use AvatarIdentity to identify someone next to their name and email.
+ * - It pairs an AvatarGlyph with a name, an optional email and an optional trailing icon, such as a chevron for a menu.
+ * - Use it for people and for entities that aren't people, such as system or bot accounts.
+ * - Use its interactive states when the avatar opens a profile card or menu.
+ *
+ * When not to use:
+ * - When you only need the avatar (image, icon or initials) with no name, use AvatarGlyph instead.
+ * - Don't use an avatar as the only way to identify a person: show their name too, which is what AvatarIdentity is for.
+ * - When the avatar is purely decorative and opens nothing, don't make it look clickable: a decorative avatar has no hover styling.
+ *
+ * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
+ */
 const meta = {
   title: 'Components/Avatar/AvatarIdentity',
   component: AvatarIdentity,
@@ -78,7 +94,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

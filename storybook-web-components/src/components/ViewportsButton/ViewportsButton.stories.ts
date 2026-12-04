@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-button';
 
+/**
+ * A button triggers an immediate action, such as submit, confirm, open or delete.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Button/ViewportsButton",

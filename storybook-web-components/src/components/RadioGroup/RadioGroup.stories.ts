@@ -6,6 +6,22 @@ import { expect, userEvent, within } from 'storybook/test';
 import { matrix, shadowOf } from '../../storybook/layout';
 import './ds-radio-group';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a RadioGroup when users must pick exactly one option from a set, shown as a titled group.
+ * - A RadioGroup puts a group label above its RadioFields, so selecting one option clears the others in the group.
+ * - Use it for a small set of options that are all visible at once.
+ * - Use the Read-Only state to show a choice that was already made; it always has one option selected.
+ *
+ * When not to use:
+ * - Do not use a RadioGroup when users can choose more than one option: use a Checkbox.
+ * - Do not use a RadioGroup for a long list of options: use a select.
+ * - For a single labeled option, use RadioField, or RadioControl for the circle alone; for single-select lists, use a list item with a RadioControl.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: "Components/Radio/RadioGroup",
   component: 'ds-radio-group',

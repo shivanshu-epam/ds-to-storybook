@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-list-item';
 
+/**
+ * A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/List-item/ViewportsListItem",

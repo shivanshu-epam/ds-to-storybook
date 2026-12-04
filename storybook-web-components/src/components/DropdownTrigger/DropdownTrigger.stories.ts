@@ -6,6 +6,22 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-dropdown-trigger';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use DropdownTrigger as the field of a dropdown, the select control that opens a menu of options.
+ * - The trigger shows the selected option, or placeholder text when nothing is selected.
+ * - Pair it with DropdownMenu for the option list, or use Dropdown, which combines the trigger and the menu.
+ * - Use a dropdown when people choose one option from a list that is too long to show all at once.
+ *
+ * When not to use:
+ * - Do not use a dropdown for two to five options that fit on screen: use radio buttons.
+ * - Do not use a dropdown to start actions: use a menu.
+ * - When you need the field and its open option list together, use Dropdown instead of placing DropdownTrigger on its own.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: "Components/Dropdown/DropdownTrigger",
   component: 'ds-dropdown-trigger',

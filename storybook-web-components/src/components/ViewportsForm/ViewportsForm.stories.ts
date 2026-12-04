@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-form';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Form/ViewportsForm",

@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-breadcrumb';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Breadcrumb/ViewportsBreadcrumb",

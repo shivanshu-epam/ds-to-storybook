@@ -7,6 +7,20 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { matrix, shadowOf } from '../../storybook/layout';
 import './ds-dropdown';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use a dropdown as a select control: a trigger field that opens a menu of options to choose from.
+ * - Use it when there is not room to show all the options at once.
+ * - When the list needs it, compose the trigger and menu with group labels, a search row at the top of the menu, or a clear icon in the trigger.
+ *
+ * When not to use:
+ * - Do not use Dropdown when you need only the option list without a trigger field: use DropdownMenu.
+ * - Do not use Dropdown to offer a list of actions: it is a select control for choosing an option.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: "Components/Dropdown/Dropdown",
   component: 'ds-dropdown',
@@ -48,7 +62,7 @@ export const SizeAndState: Story = {
 
 /** WAI-ARIA combobox (select-only): opens with a click, Enter, Space or ArrowDown; Escape closes (test only). */
 export const OpensAndCloses: Story = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   name: 'Opens and closes',
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('ds-dropdown')!;

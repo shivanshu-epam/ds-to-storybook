@@ -5,6 +5,13 @@ import { html } from 'lit';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-radio';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Radio/ViewportsRadio",

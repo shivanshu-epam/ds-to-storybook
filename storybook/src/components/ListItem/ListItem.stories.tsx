@@ -5,6 +5,21 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { ListItem, type ListItemProps } from './ListItem';
 
+/**
+ * A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ *
+ * When to use:
+ * - Use a list item for one row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ * - Stack list items in a List container to show a vertical set of related items.
+ * - Choose the type that matches what the row represents, because each type has a fixed set of content.
+ * - To let people pick items, add a Checkbox as a leading or trailing control for multi-select lists, or a Radio for single-select lists.
+ *
+ * When not to use:
+ * - Do not use a list for data people compare across attributes: use a table.
+ * - Do not put a leading control and a leading icon in the same row: use one or the other.
+ *
+ * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
+ */
 const meta = {
   title: 'Components/List-item/ListItem',
   component: ListItem,
@@ -117,7 +132,7 @@ export const Skeleton: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

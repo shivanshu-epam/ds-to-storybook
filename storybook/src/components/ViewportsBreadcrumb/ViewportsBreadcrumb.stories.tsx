@@ -5,6 +5,13 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsBreadcrumb, type ViewportsBreadcrumbProps } from './ViewportsBreadcrumb';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   tags: ['!dev'],
   title: 'Components/Breadcrumb/ViewportsBreadcrumb',
@@ -46,7 +53,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

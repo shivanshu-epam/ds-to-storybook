@@ -6,6 +6,20 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Labelled, Row } from '../../storybook/layout';
 import { DropdownMenu, type DropdownMenuProps } from './DropdownMenu';
 
+/**
+ * A dropdown is a select control: a trigger field that opens a menu of options.
+ *
+ * When to use:
+ * - Use DropdownMenu as the option list of a dropdown, which is a select control: a trigger field that opens a menu of options.
+ * - Use it with DropdownTrigger, or use Dropdown, which puts the trigger and the menu together and shows them collapsed or expanded.
+ * - Turn on Show Search to add a search row at the top of the menu.
+ * - Turn on Grouped to show options under a group label.
+ *
+ * When not to use:
+ * - If you need the whole select control, use Dropdown instead of DropdownMenu by itself.
+ *
+ * @summary A dropdown is a select control: a trigger field that opens a menu of options.
+ */
 const meta = {
   title: 'Components/Dropdown/DropdownMenu',
   component: DropdownMenu,
@@ -61,7 +75,7 @@ export const Options: Story = {
 };
 
 export const MovesFocus: Story = {
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   name: 'Moves between items',
   play: async ({ canvasElement }) => {
     const menu = within(canvasElement).getByRole('menu');
@@ -78,7 +92,7 @@ export const MovesFocus: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

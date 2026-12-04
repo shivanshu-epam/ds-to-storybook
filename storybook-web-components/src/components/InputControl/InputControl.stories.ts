@@ -6,6 +6,21 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-input-control';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use InputControl as the bare field, without a label, helper or validation message row.
+ * - Use it for short free-form text such as a name or a search term.
+ * - Use InputControl as the building block inside InputField, which adds the label, helper and validation message.
+ *
+ * When not to use:
+ * - Do not place a bare InputControl in a form where the field needs a visible label, helper or validation message: use InputField.
+ * - Do not use InputControl for long text: use a text area.
+ * - Do not use InputControl when the answer is one of a known set of options: use a select or radio buttons.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: "Components/Form/InputControl",
   component: 'ds-input-control',

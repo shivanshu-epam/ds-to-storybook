@@ -4,6 +4,19 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { Divider, type DividerProps } from './Divider';
 
+/**
+ * A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ *
+ * When to use:
+ * - Use a divider to draw a rule line that separates groups of content.
+ * - Inside a List Item or Tabs, you can use a divider with State=Selected or Focused to draw a heavier, tinted line next to the active row or tab.
+ *
+ * When not to use:
+ * - Do not use a divider where spacing alone already separates the content.
+ * - Do not use a divider as something people click or interact with: its State is a visual signal that you set, not a response to the user.
+ *
+ * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ */
 const meta = {
   title: 'Components/Divider/Divider',
   component: Divider,
@@ -102,7 +115,7 @@ export const Selected: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

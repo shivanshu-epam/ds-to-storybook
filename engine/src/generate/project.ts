@@ -12,6 +12,8 @@ export const VERSIONS = {
   '@storybook/addon-docs': '10.6.3',
   '@storybook/addon-a11y': '10.6.3',
   '@storybook/addon-vitest': '10.6.3',
+  // Storybook's MCP server and component manifest, for AI coding agents (http://localhost:6006/mcp).
+  '@storybook/addon-mcp': '10.6.3',
   vite: '8.3.5',
   vitest: '5.0.5',
   '@vitest/browser': '5.0.5',
@@ -99,7 +101,8 @@ export function projectFiles(o: ProjectOptions): GeneratedFile[] {
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
+  // addon-mcp: an MCP server at /mcp and a component manifest, so AI coding agents use the real props (AGENTS.md).
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest', '@storybook/addon-mcp'],
   framework: '@storybook/react-vite',
 };
 

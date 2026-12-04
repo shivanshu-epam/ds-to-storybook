@@ -6,6 +6,20 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-breadcrumb-item';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * When to use:
+ * - Use a breadcrumb to show where the current page sits in a content hierarchy.
+ * - Use it to give one-click navigation back to each parent level.
+ * - Treat breadcrumbs as secondary navigation that sits alongside your main navigation.
+ *
+ * When not to use:
+ * - Do not use a breadcrumb as the primary navigation of the app.
+ * - Do not use breadcrumb items to start actions: use a button.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   title: "Components/Breadcrumb/BreadcrumbItem",
   component: 'ds-breadcrumb-item',

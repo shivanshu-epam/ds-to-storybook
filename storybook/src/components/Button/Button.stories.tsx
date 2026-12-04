@@ -10,6 +10,22 @@ import { Button, type ButtonProps } from './Button';
 const ROW_VALUES: Record<string, ButtonProps['variant']> = { 'Primary': 'primary', 'Secondary': 'secondary', 'Ghost': 'ghost', 'Danger': 'danger' };
 const STATE_ARGS: Record<string, Partial<ButtonProps>> = { 'Default': {}, 'Hover': { 'data-force-state': 'hover' }, 'Pressed': { 'data-force-state': 'pressed' }, 'Focus': { 'data-force-state': 'focus' }, 'Disabled': { disabled: true } };
 
+/**
+ * A button triggers an immediate action, such as submit, confirm, open or delete.
+ *
+ * When to use:
+ * - Use a button to trigger an immediate action in the current context, such as submitting a form, confirming a choice, opening something or deleting an item.
+ * - Use the button's emphasis levels to keep the most important action on a screen the easiest one to find.
+ * - Use one primary action in a context and pair it with lower-emphasis actions.
+ * - Keep every button in a group the same size.
+ *
+ * When not to use:
+ * - Do not use a button when activating it takes the user to another page or location: use a text link instead.
+ * - Do not place two primary buttons in the same context, because they read as equally important.
+ * - Do not use a button only to show or hide content inline: use a disclosure or accordion.
+ *
+ * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
+ */
 const meta = {
   title: "Components/Button/Button",
   component: Button,
@@ -83,7 +99,7 @@ export const WithIcons: Story = {
 /** State=Disabled: clicks are ignored. */
 export const Disabled: Story = {
   name: "Disabled",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvas, args }) => {
     const button = canvas.getByRole('button');
@@ -96,7 +112,7 @@ export const Disabled: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
@@ -287,7 +303,7 @@ export const FigmaVariants: Story = {
 /** WAI-ARIA button pattern: Tab focuses; Enter and Space activate. */
 export const Keyboard: Story = {
   name: "Keyboard",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   play: async ({ canvas, args }) => {
     const button = canvas.getByRole('button');
     await userEvent.tab();

@@ -5,6 +5,13 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { ViewportsBadge, type ViewportsBadgeProps } from './ViewportsBadge';
 
+/**
+ * A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ */
 const meta = {
   tags: ['!dev'],
   title: 'Components/Badge/ViewportsBadge',
@@ -46,7 +53,7 @@ export const Viewport: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

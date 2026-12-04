@@ -5,6 +5,20 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Matrix, Row } from '../../storybook/layout';
 import { BreadcrumbItem, type BreadcrumbItemProps } from './BreadcrumbItem';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * When to use:
+ * - Use a breadcrumb to show where the current page sits in a content hierarchy.
+ * - Use it to give one-click navigation back to each parent level.
+ * - Treat breadcrumbs as secondary navigation that sits alongside your main navigation.
+ *
+ * When not to use:
+ * - Do not use a breadcrumb as the primary navigation of the app.
+ * - Do not use breadcrumb items to start actions: use a button.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   title: 'Components/Breadcrumb/BreadcrumbItem',
   component: BreadcrumbItem,
@@ -80,7 +94,7 @@ export const Options: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

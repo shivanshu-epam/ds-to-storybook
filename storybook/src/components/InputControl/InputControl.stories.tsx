@@ -5,6 +5,21 @@ import { inModes } from '../../storybook/modes';
 import { Labelled, Row } from '../../storybook/layout';
 import { InputControl, type InputControlProps } from './InputControl';
 
+/**
+ * This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ *
+ * When to use:
+ * - Use InputControl as the bare field, without a label, helper or validation message row.
+ * - Use it for short free-form text such as a name or a search term.
+ * - Use InputControl as the building block inside InputField, which adds the label, helper and validation message.
+ *
+ * When not to use:
+ * - Do not place a bare InputControl in a form where the field needs a visible label, helper or validation message: use InputField.
+ * - Do not use InputControl for long text: use a text area.
+ * - Do not use InputControl when the answer is one of a known set of options: use a select or radio buttons.
+ *
+ * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
+ */
 const meta = {
   title: 'Components/Form/InputControl',
   component: InputControl,
@@ -82,7 +97,7 @@ export const State9: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

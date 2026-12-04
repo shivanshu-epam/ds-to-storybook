@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-badge';
 
+/**
+ * A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Badge/ViewportsBadge",

@@ -8,6 +8,22 @@ import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-dialog';
 import type { DsDialog } from './ds-dialog';
 
+/**
+ * A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ *
+ * When to use:
+ * - Use a dialog to focus the user on exactly one task or decision; it blocks the page until that is resolved.
+ * - Use it to get an immediate response the user needs to continue something they just started.
+ * - Use it to notify the user of urgent information tied to their current work.
+ * - Use it to confirm a decision, especially a destructive or irreversible one.
+ *
+ * When not to use:
+ * - Do not use a dialog for information that isn't urgent: use an inline Alert instead.
+ * - Do not use a dialog for tasks users repeat often, or when even the largest size isn't enough room: let them complete it on the page, or use a full page.
+ * - Do not open a dialog from inside another dialog.
+ *
+ * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ */
 const meta = {
   title: "Components/Dialog/Dialog",
   component: 'ds-dialog',
@@ -55,7 +71,7 @@ export const Default: Story = {
 /** The close button closes it. */
 export const CloseButton: Story = {
   name: "Close button",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   render: (args) => html`<ds-dialog open modal="false" type=${args.type} size=${args.size} state=${args.state} ?has-close-button=${args.hasCloseButton} ?has-secondary-action=${args.hasSecondaryAction} ?has-subtitle=${args.hasSubtitle} ?scrollable-content=${args.scrollableContent} title-value=${args.titleValue} subtitle=${args.subtitle} body-content=${args.bodyContent}></ds-dialog>`,
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('ds-dialog')!;
@@ -68,7 +84,7 @@ export const CloseButton: Story = {
 /** Figma Type=Alert is an alertdialog. */
 export const AlertRole: Story = {
   name: "Alert role",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { type: 'alert' },
   render: (args) => html`<ds-dialog open modal="false" type=${args.type} size=${args.size} state=${args.state} ?has-close-button=${args.hasCloseButton} ?has-secondary-action=${args.hasSecondaryAction} ?has-subtitle=${args.hasSubtitle} ?scrollable-content=${args.scrollableContent} title-value=${args.titleValue} subtitle=${args.subtitle} body-content=${args.bodyContent}></ds-dialog>`,
   play: async ({ canvasElement }) => {

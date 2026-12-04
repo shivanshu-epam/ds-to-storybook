@@ -6,6 +6,22 @@ import { inModes } from '../../storybook/modes';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-badge';
 
+/**
+ * A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ *
+ * When to use:
+ * - Use a badge to show a status, a count, a label or a notification on another element.
+ * - Use Status to show an item's state: success, warning, error, info or neutral.
+ * - Use a Numeric badge to show a count, such as unread notifications, and a Dot badge to show that something needs attention without a count.
+ * - Use a Text badge to tag an item with a short label, and make it dismissible when users should be able to remove it.
+ *
+ * When not to use:
+ * - Don't use a badge as a primary action, a button or a main navigation target: use a Button.
+ * - Don't use a badge for anything longer than a short label, a single count or one icon: no paragraphs, multiple icons or nested badges.
+ * - Don't reuse a status color for an unrelated meaning.
+ *
+ * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
+ */
 const meta = {
   title: "Components/Badge/Badge",
   component: 'ds-badge',

@@ -5,6 +5,21 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Matrix } from '../../storybook/layout';
 import { RadioControl, type RadioControlProps } from './RadioControl';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a radio button to let users pick exactly one option from a set.
+ * - Use RadioControl, the circle alone with no label, when another component supplies the option's text, such as a list item in a single-select list.
+ * - Keep the options to a small set that users can see all at once.
+ *
+ * When not to use:
+ * - Do not use RadioControl when users may choose more than one option: use Checkbox.
+ * - Do not use RadioControl on its own for a labeled option: use RadioField, which adds the value text and an optional error or warning row, and wrap the fields in a RadioGroup with a group label.
+ * - Do not use radio buttons for a long list of options: use a select.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: 'Components/Radio/RadioControl',
   component: RadioControl,
@@ -36,7 +51,7 @@ export const Default: Story = {
 /** Disabled: cannot be selected. */
 export const DisabledDoesNotSelect: Story = {
   name: "Disabled does not select",
-  tags: ['!dev'],
+  tags: ['!dev', '!manifest'],
   args: { disabled: true },
   play: async ({ canvasElement }) => {
     const radio = within(canvasElement).getByRole('radio', { name: 'Radio' });
@@ -97,7 +112,7 @@ export const ReadOnly: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

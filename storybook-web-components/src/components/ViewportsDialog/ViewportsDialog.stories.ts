@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-dialog';
 
+/**
+ * A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Dialog/ViewportsDialog",

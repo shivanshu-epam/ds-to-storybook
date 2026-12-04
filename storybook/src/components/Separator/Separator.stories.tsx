@@ -4,6 +4,20 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Labelled, Row } from '../../storybook/layout';
 import { Separator, type SeparatorProps } from './Separator';
 
+/**
+ * A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ *
+ * When to use:
+ * - Use Separator between the items of a breadcrumb trail, as a decorative divider between one level and the next.
+ * - Place items and separators on one horizontal line, with equal spacing around each separator.
+ * - Treat the separator as decoration only: it has no states, does nothing when clicked, and keyboard focus skips it.
+ *
+ * When not to use:
+ * - Do not use Separator to separate groups of content outside a breadcrumb: use Divider.
+ * - Do not mix separator types within one trail: pick Slash or Chevron and use it for the whole trail.
+ *
+ * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
+ */
 const meta = {
   title: 'Components/Breadcrumb/Separator',
   component: Separator,
@@ -46,7 +60,7 @@ export const Chevron: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

@@ -5,6 +5,22 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Matrix } from '../../storybook/layout';
 import { RadioField, type RadioFieldProps } from './RadioField';
 
+/**
+ * A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ *
+ * When to use:
+ * - Use a RadioField when users must pick exactly one option from a set, and each option needs its own value text.
+ * - Place RadioFields inside a RadioGroup, because selecting one radio clears the others in its group.
+ * - Use a RadioField when an option needs an error or warning message shown with a status icon, through its Invalid and Warning states.
+ * - Keep the set small enough that every option is visible at once.
+ *
+ * When not to use:
+ * - Do not use a RadioField when users may choose several options: use a Checkbox, the equivalent control for multi-select lists.
+ * - Do not use a RadioField when you need only the circle with no label: use RadioControl.
+ * - Do not use radio buttons for a long list of options: use a select.
+ *
+ * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
+ */
 const meta = {
   title: 'Components/Radio/RadioField',
   component: RadioField,
@@ -85,7 +101,7 @@ export const ReadOnly: Story = {
 /** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   name: "Figma variants",
-  tags: ['!dev', '!test', '!autodocs'],
+  tags: ['!dev', '!manifest', '!test', '!autodocs'],
   parameters: { controls: { disable: true } },
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>

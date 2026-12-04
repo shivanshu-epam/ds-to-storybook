@@ -6,6 +6,13 @@ import { inModes } from '../../storybook/modes';
 import { row, labelled } from '../../storybook/layout';
 import './ds-viewports-date-picker';
 
+/**
+ * A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ *
+ * A building block of other components: use those instead of this one.
+ *
+ * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
+ */
 const meta = {
   tags: ['!dev'],
   title: "Components/Date Picker/ViewportsDatePicker",

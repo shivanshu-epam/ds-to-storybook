@@ -5,6 +5,19 @@ import { html } from 'lit';
 import { matrix, row, labelled } from '../../storybook/layout';
 import './ds-divider';
 
+/**
+ * A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ *
+ * When to use:
+ * - Use a divider to draw a rule line that separates groups of content.
+ * - Inside a List Item or Tabs, you can use a divider with State=Selected or Focused to draw a heavier, tinted line next to the active row or tab.
+ *
+ * When not to use:
+ * - Do not use a divider where spacing alone already separates the content.
+ * - Do not use a divider as something people click or interact with: its State is a visual signal that you set, not a response to the user.
+ *
+ * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
+ */
 const meta = {
   title: "Components/Divider/Divider",
   component: 'ds-divider',
