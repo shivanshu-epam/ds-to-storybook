@@ -1,0 +1,8 @@
+{
+  "name": "carbon-code",
+  "private": true,
+  "dependencies": {
+    "@carbon/react": "^1.121.0",
+    "@types/react": "^19.3.0"
+  }
+}

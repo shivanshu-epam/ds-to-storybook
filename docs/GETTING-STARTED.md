@@ -122,6 +122,15 @@ Storybook opens at <http://localhost:6006> (the Web Components project uses port
 
 ## 6. Check it
 
+**All at once:** from this repository, `scripts/demo.sh <your project folder>` generates, runs the story tests, starts Storybook, runs the visual check and writes the quality report. Each step below can also run on its own.
+
+**The quality report:** `npx @shivanshu.mathur/ds-sync quality` (after the steps below, with the story tests saved by `npx vitest run --reporter=json --outputFile=test-results.json` in the Storybook folder). It writes the four accuracy gates as the Storybook's first page, *Introduction/Quality report*:
+- **Complete:** every Figma item is in Storybook.
+- **Works:** the story tests pass, with axe.
+- **Looks right:** every variant matches Figma or its difference has a known cause.
+- **Sourced:** descriptions and usage guidance are reviewed.
+
+
 **6.1 Story tests** (render, interactions, accessibility, every Figma mode):
 
 ```bash
@@ -194,6 +203,12 @@ Every weekday the workflow asks Figma for the file version (one API call) and st
 Review and merge it like any other pull request. You can also start it by hand: **Actions → ds-sync → Run workflow**.
 
 ## 8. Use the components in an app
+
+**With AI coding agents.** Each generated React Storybook is ready for agents (Claude Code, Cursor, Copilot):
+- **`AGENTS.md`:** the rules and the component index. Copy it, or point to it, from the app's own `AGENTS.md` or `CLAUDE.md`.
+- **`contract.json`:** every component, its import, props and usage guidance.
+- **Storybook's MCP server:** while Storybook runs (`npm run storybook`), at `http://localhost:6006/mcp`. Connect it with `claude mcp add --transport http my-ds-storybook http://localhost:6006/mcp`. The agent then looks up the real props and usage with `docs-list` and `docs-show` instead of guessing, and checks its work with `test-run`.
+
 
 Both outputs are packages whose entry point is TypeScript source (`src/index.ts`), plus `tokens.css` and `tokens.json`. Use them from an app whose bundler compiles TypeScript (Vite, Next.js, Angular CLI, Vue CLI): reference the folder (for example `"my-design-system": "file:../storybook"` in the app's `package.json`, or a workspace in a monorepo), or publish it to your registry as is. ds-sync does not yet produce a precompiled library build.
 

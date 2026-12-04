@@ -49,7 +49,29 @@ export interface VariantResult {
   codeSize: [number, number];
   files?: { figma: string; code: string; diff: string };
   error?: string;
+  /** Why a variant that does not match differs, found from the two renders (see classify). */
+  cause?: Cause;
+  /** Detail for the cause: the size difference, the shift, or the two colours. */
+  detail?: string;
 }
+
+/**
+ * Why two renders differ, from the images alone:
+ * - size: the rendered box is not Figma's size (±1px): a layout or sizing difference.
+ * - anti-aliasing: nearly every differing pixel is on an edge (text, borders): Figma and Chrome rasterise edges and
+ *   glyphs differently. Not a generator bug; accepted once per system.
+ * - offset: moving the render by one or two pixels removes most of the difference: spacing, padding or a text baseline.
+ * - colour: the differences fill flat areas: a fill, a token or a mode differs.
+ * - other: none of these; a person looks at it.
+ */
+export type Cause = 'size' | 'anti-aliasing' | 'offset' | 'colour' | 'other';
+export const CAUSES: Record<Cause, string> = {
+  size: 'The rendered box is not Figma\'s size',
+  'anti-aliasing': 'Differences only on edges and text: Figma and Chrome draw them differently',
+  offset: 'A shift of one or two pixels: spacing, padding or a text baseline',
+  colour: 'A fill or text colour differs',
+  other: 'Not classified: needs a person',
+};
 
 /**
  * Below 2% and the same size (±1px), the renders match (anti-aliasing and font hinting). Up to 10%, or a size
@@ -81,7 +103,7 @@ function onWhite(img: PNG, w: number, h: number, dx = 0, dy = 0): PNG {
 /** Device pixels: a render this thin is a hairline, whose sub-pixel position Figma and Chrome snap differently. */
 const HAIRLINE = 4;
 
-export function compare(figmaPng: Buffer, codePng: Buffer): { diff: number; diffPng: Buffer; figma: PNG; code: PNG } {
+export function compare(figmaPng: Buffer, codePng: Buffer): { diff: number; diffPng: Buffer; figma: PNG; code: PNG; cause: { cause: Cause; detail?: string } } {
   const figma = PNG.sync.read(figmaPng);
   const code = PNG.sync.read(codePng);
   const w = Math.max(figma.width, code.width);
@@ -90,8 +112,62 @@ export function compare(figmaPng: Buffer, codePng: Buffer): { diff: number; diff
   const b = onWhite(code, w, h);
   const out = new PNG({ width: w, height: h });
   const n = pixelmatch(a.data, b.data, out.data, w, h, { threshold: 0.1 });
-  return { diff: Math.round((n / (w * h)) * 10000) / 100, diffPng: PNG.sync.write(out), figma, code };
+  return { diff: Math.round((n / (w * h)) * 10000) / 100, diffPng: PNG.sync.write(out), figma, code, cause: classifyPixels(a, b, out, n) };
 }
+
+const lum = (d: Buffer, i: number) => 0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!;
+const hex = (d: Buffer, i: number) => `#${[d[i]!, d[i + 1]!, d[i + 2]!].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+
+/** Cause from the pixels (the size check comes first, in classify). out: pixelmatch's diff image, red where pixels differ. */
+export function classifyPixels(a: PNG, b: PNG, out: PNG, n: number): { cause: Cause; detail?: string } {
+  if (!n) return { cause: 'other' };
+  const { width: w, height: h } = a;
+  // A pixel is on an edge when a neighbour within 1px differs in brightness by more than a step, in either render.
+  const edge = (img: PNG, x: number, y: number) => {
+    const c = lum(img.data, (y * w + x) * 4);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if ((dx || dy) && nx >= 0 && ny >= 0 && nx < w && ny < h && Math.abs(lum(img.data, (ny * w + nx) * 4) - c) > 40) return true;
+    }
+    return false;
+  };
+  let onEdge = 0;
+  const pairs = new Map<string, number>();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (!(out.data[i] === 255 && out.data[i + 1] === 0 && out.data[i + 2] === 0)) continue;
+    if (edge(a, x, y) || edge(b, x, y)) { onEdge++; continue; }
+    const k = `${hex(a.data, i)} → ${hex(b.data, i)}`;
+    pairs.set(k, (pairs.get(k) ?? 0) + 1);
+  }
+  // First: a shift of one or two device pixels that removes most of the difference (a shifted shape also differs
+  // only along its edges, so this comes before the edge test).
+  let best: { dx: number; dy: number; n: number } | undefined;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] as const) {
+    const moved = new PNG({ width: w, height: h });
+    moved.data.fill(255);
+    PNG.bitblt(b, moved, Math.max(0, -dx), Math.max(0, -dy), w - Math.abs(dx), h - Math.abs(dy), Math.max(0, dx), Math.max(0, dy));
+    const m = pixelmatch(a.data, moved.data, undefined, w, h, { threshold: 0.1 });
+    if (!best || m < best.n) best = { dx, dy, n: m };
+  }
+  if (best && best.n <= n * 0.4) return { cause: 'offset', detail: `${best.dx ? `${best.dx > 0 ? '+' : ''}${best.dx} px across` : `${best.dy > 0 ? '+' : ''}${best.dy} px down`} (device pixels)` };
+  // Not a shift, and on edges only: the two renderers draw text and edges differently.
+  if (onEdge / n >= 0.8) return { cause: 'anti-aliasing', detail: `${Math.round((onEdge / n) * 100)}% of the differing pixels are on edges` };
+  const flat = n - onEdge;
+  const top = [...pairs.entries()].sort((x, y) => y[1] - x[1])[0];
+  if (flat / n >= 0.5 && top && top[1] / flat >= 0.3) return { cause: 'colour', detail: `Figma ${top[0].split(' → ')[0]}, Storybook ${top[0].split(' → ')[1]}` };
+  return { cause: 'other' };
+}
+
+/** The cause of a variant that does not match: its size first, then the pixels. */
+export const classify = (r: VariantResult, pixels?: { cause: Cause; detail?: string }): { cause: Cause; detail?: string } | undefined => {
+  if (r.error || verdict(r) === 'match') return undefined;
+  if (!sizeOk(r)) return { cause: 'size', detail: `Figma ${r.figmaSize.join('×')}, Storybook ${r.codeSize.join('×')}` };
+  return pixels;
+};
+
+/** Matched, or not matching with a known cause (anything but "other" and errors). */
+export const explained = (r: VariantResult) => !r.error && (verdict(r) === 'match' || (r.cause !== undefined && r.cause !== 'other'));
 
 export async function runVisual(source: VisualSource, o: VisualOptions): Promise<{ results: VariantResult[]; report: string }> {
   const scale = o.scale ?? 2;
@@ -189,19 +265,21 @@ export async function runVisual(source: VisualSource, o: VisualOptions): Promise
           writeFileSync(join(dir, `${file}-figma.png`), figmaPng);
           writeFileSync(join(dir, `${file}-code.png`), codePng);
           writeFileSync(join(dir, `${file}-diff.png`), r.diffPng);
-          results.push({
+          const res: VariantResult = {
             ...base,
             diff: r.diff,
             figmaSize: [v.width, v.height],
             codeSize: [Math.round(box.width), Math.round(box.height)],
             files: { figma: `${c.name}/${file}-figma.png`, code: `${c.name}/${file}-code.png`, diff: `${c.name}/${file}-diff.png` },
-          });
+          };
+          const why = classify(res, r.cause);
+          results.push(why ? { ...res, cause: why.cause, ...(why.detail ? { detail: why.detail } : {}) } : res);
         } catch (err) {
           results.push({ ...base, error: err instanceof Error ? err.message : String(err) });
         }
       }
       const mine = results.filter((r) => r.component === c.name);
-      o.log(`${c.name}: ${mine.filter((r) => verdict(r) === 'match').length}/${mine.length} match, worst ${Math.max(...mine.map((r) => r.diff))}%`);
+      o.log(`${c.name}: ${mine.filter((r) => verdict(r) === 'match').length}/${mine.length} match, ${mine.filter(explained).length}/${mine.length} matched or explained, worst ${Math.max(...mine.map((r) => r.diff))}%`);
     }
   } finally {
     await browser.close();
@@ -209,7 +287,7 @@ export async function runVisual(source: VisualSource, o: VisualOptions): Promise
 
   const report = join(o.outDir, 'report.html');
   writeFileSync(report, reportHtml(manifest, results));
-  const fresh = results.map(({ files: _f, ...r }) => ({ ...r, verdict: verdict(r) }));
+  const fresh = results.map(({ files: _f, ...r }) => ({ ...r, verdict: verdict(r), explained: explained(r) }));
   writeFileSync(join(o.outDir, 'summary.json'), JSON.stringify({ fileKey: manifest.fileKey, version: manifest.version, results: mergeSummary(join(o.outDir, 'summary.json'), manifest, fresh, o.only) }, null, 2) + '\n');
   o.log(`Report → ${relative(process.cwd(), report)}`);
   return { results, report };
@@ -220,13 +298,15 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function reportHtml(m: VisualManifest, results: VariantResult[]): string {
   const counts: Record<'match' | 'check' | 'differs' | 'error', number> = { match: 0, check: 0, differs: 0, error: 0 };
   for (const r of results) counts[verdict(r)]++;
+  const byCause = (Object.keys(CAUSES) as Cause[]).map((k) => [k, results.filter((r) => r.cause === k).length] as const).filter(([, n]) => n);
+  const ok = results.filter(explained).length;
   const byComponent = [...new Set(results.map((r) => r.component))].map((name) => {
     const rs = results.filter((r) => r.component === name).sort((a, b) => b.diff - a.diff);
     return { name, rs, worst: rs[0]?.diff ?? 0, matching: rs.filter((r) => verdict(r) === 'match').length };
   }).sort((a, b) => b.worst - a.worst);
   const row = (r: VariantResult) => `<tr class="${verdict(r)}">
   <td><b>${esc(r.name)}</b><br><code>${esc(r.nodeId)}</code></td>
-  <td class="num">${r.error ? '—' : `${r.diff}%`}<br><span class="badge">${verdict(r)}</span></td>
+  <td class="num">${r.error ? '—' : `${r.diff}%`}<br><span class="badge">${verdict(r)}</span>${r.cause ? `<br><span class="cause ${r.cause === 'other' ? 'open' : ''}">${esc(r.cause)}</span>${r.detail ? `<br><small>${esc(r.detail)}</small>` : ''}` : ''}</td>
   <td class="num">Figma ${r.figmaSize.join('×')}<br>Code ${r.codeSize.join('×')}</td>
   ${r.files ? `<td><img src="${r.files.figma}" alt="Figma render"></td><td><img src="${r.files.code}" alt="Storybook render"></td><td><img src="${r.files.diff}" alt="Difference"></td>` : `<td colspan="3">${esc(r.error ?? '')}</td>`}
 </tr>`;
@@ -242,11 +322,12 @@ h1 { margin: 0 0 4px; } p { color: var(--muted); margin: 0 0 16px; }
 details { border-top: 1px solid var(--line); padding: 8px 0; } summary { cursor: pointer; font-weight: 600; }
 .wrap { overflow-x: auto; } table { border-collapse: collapse; margin-top: 8px; } td { border-top: 1px solid var(--line); padding: 8px; vertical-align: top; }
 td img { max-width: 360px; background: #fff; border: 1px solid var(--line); } .num { white-space: nowrap; }
-.badge { font-size: 12px; font-weight: 600; } .match .badge { color: var(--match); } .check .badge { color: var(--check); } .differs .badge, .error .badge { color: var(--differs); }
+.badge { font-size: 12px; font-weight: 600; } .cause { font-size: 12px; } .cause.open { color: var(--differs); font-weight: 600; } .match .badge { color: var(--match); } .check .badge { color: var(--check); } .differs .badge, .error .badge { color: var(--differs); }
 </style></head><body>
 <h1>Visual check: Figma vs Storybook</h1>
 <p>Figma file <code>${esc(m.fileKey)}</code>, version ${esc(m.version)}. Each Figma variant rendered by Figma (left) and by the generated React Storybook (middle), compared pixel by pixel (right: differences in red). <b>match</b> ≤ 2% and the same size (±1px); <b>check</b> ≤ 10% or a size difference only; <b>differs</b> above 10%. Not covered yet: ${m.notCovered.map(esc).join(', ') || 'none'}.</p>
-<div class="summary"><div><b>${results.length}</b> variants</div><div class="match"><b>${counts.match}</b> <span class="badge">match</span></div><div class="check"><b>${counts.check}</b> <span class="badge">check</span></div><div class="differs"><b>${counts.differs + counts.error}</b> <span class="badge">differ</span></div></div>
+<div class="summary"><div><b>${ok}/${results.length}</b> matched or explained (${results.length ? Math.round((ok / results.length) * 1000) / 10 : 0}%)</div><div><b>${results.length}</b> variants</div><div class="match"><b>${counts.match}</b> <span class="badge">match</span></div><div class="check"><b>${counts.check}</b> <span class="badge">check</span></div><div class="differs"><b>${counts.differs + counts.error}</b> <span class="badge">differ</span></div></div>
+${byCause.length ? `<p>Why the others differ: ${byCause.map(([k, n]) => `<b>${n}</b> ${esc(k)} (${esc(CAUSES[k])})`).join('; ')}.</p>` : ''}
 ${byComponent.map((c) => `<details${c.worst > 10 ? ' open' : ''}><summary>${esc(c.name)}: ${c.matching}/${c.rs.length} match, worst ${c.worst}%</summary><div class="wrap"><table>${c.rs.map(row).join('')}</table></div></details>`).join('\n')}
 </body></html>
 `;

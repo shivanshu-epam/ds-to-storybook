@@ -2,6 +2,43 @@
 
 All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
+## Unreleased
+
+### Agent-ready Storybooks
+
+Every generated React Storybook, generated components or the team's own, is ready for AI coding agents, from the same verified data as the stories:
+
+- **Storybook's MCP server** (`@storybook/addon-mcp`, at `/mcp` while Storybook runs). Its `docs-list` and `docs-show` tools give an agent each component's description, when to use it and when not, its props and its story snippets. `test-run` runs the story tests with axe.
+- **JSDoc above each stories file's `meta`:** the description, usage guidance (marked draft until a person accepts it) and a `@summary`, which Storybook's component manifest passes to agents. Test-only stories, building blocks and Design review pages are left out.
+- **`AGENTS.md`:**
+  - rules: use only the real props and values, design tokens, accessible names, and the usage guidance;
+  - how to connect the MCP server;
+  - the component index.
+- **`contract.json`** (`schemas/contract.schema.json`): every component with its import and its props (type, default, the Figma property each comes from), plus its usage guidance and review status, and whether every Figma item is in Storybook.
+
+### Proving accuracy
+
+- **The visual check gives every difference a cause.** Each variant that does not match is classified from the two renders:
+  - **size:** the rendered box differs;
+  - **anti-aliasing:** differences only on edges and text;
+  - **offset:** a one or two pixel shift;
+  - **colour:** a fill differs, named with both colours;
+  - **other:** needs a person.
+
+  The report leads with "matched or explained".
+- **`ds-sync quality`** writes the four accuracy gates as the Storybook's first page (Introduction/Quality report), and as `QUALITY.md` and `quality.json`. It reads the results already on disk: doc specs, story-test results, the visual check and the decisions.
+  - **Complete:** every Figma item is in Storybook.
+  - **Works:** the story tests pass, with axe.
+  - **Looks right:** every variant is matched or explained.
+  - **Sourced:** descriptions and usage are reviewed.
+- **`scripts/demo.sh [folder]`:** generate, story tests, Storybook with MCP, visual check and quality report, in one command.
+
+### Fixes
+
+- A component inherits the accepted design issues (`overrides.knownIssues`) of every component it renders, per mode, each reason naming its source.
+- A bare radio control placed outside a radio field or group gets an accessible name from its Figma layer, in React and Web Components.
+- A building block is not asked for usage guidance or a description of its own.
+
 ## 0.4.0
 
 Code mode for a whole library: a Storybook of the team's real components that shows everything Figma designs, with what name matching cannot settle decided once and reviewed. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.

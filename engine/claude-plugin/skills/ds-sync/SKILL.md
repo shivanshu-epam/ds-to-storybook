@@ -71,7 +71,29 @@ For each failing test, read the error and say which kind it is:
 
 Summarise `GENERATION-REPORT.md`: what came from Figma, what came from archetype defaults, and the gaps. Offer to start Storybook (`npm run storybook`, port 6006).
 
-With the React Storybook running, `ds-sync visual` compares every Figma variant with the code, pixel by pixel, and writes `.ds-sync/visual/report.html`. Report the counts (match, close, differ) and look at the worst variants: a different size or a missing or misplaced layer is a generator issue; small text-edge differences are font rendering.
+With the React Storybook running, `ds-sync visual` compares every Figma variant with the code, pixel by pixel, and writes `.ds-sync/visual/report.html`. Every variant that does not match gets a cause:
+- **size:** the rendered box differs;
+- **anti-aliasing:** differences only on edges and text, from font rendering;
+- **offset:** a 1–2 px shift;
+- **colour:** a fill differs;
+- **other:** needs a person.
+
+Report "matched or explained" and the causes. Look at the "other" and "size" variants first: a different size, or a missing or misplaced layer, is a generator issue.
+
+Then `ds-sync quality` writes the four accuracy gates as the Storybook's first page (Introduction/Quality report), and as `QUALITY.md`:
+- **complete:** every Figma item is in Storybook;
+- **works:** the story tests pass, with axe;
+- **looks right:** every variant is matched or explained;
+- **sourced:** descriptions and usage are reviewed.
+
+It reads the story-test results from `test-results.json` in the Storybook folder: `npx vitest run --reporter=json --outputFile=test-results.json`. `scripts/demo.sh` in the ds-sync repository runs it all in one command.
+
+Each React Storybook is ready for AI coding agents:
+- `AGENTS.md`, with the rules and the component index;
+- `contract.json`;
+- Storybook's MCP server at `http://localhost:6006/mcp` while it runs.
+
+Point the team's app at them (section 8 of docs/GETTING-STARTED.md).
 
 **Scorecards.** Every generated component has one (`scorecard.json`, its docs page, `GENERATION-REPORT.md`). After tests, run `ds-sync audit --tests <vitest json>` and report per measure, never as one number. A ✗ in Interaction or Accessibility is a test failure (use diagnose-fidelity); a ✗ in Documentation usually means no description in Figma (interpret + review-decisions can fill it).
 

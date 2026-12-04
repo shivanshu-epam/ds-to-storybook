@@ -1,0 +1,118 @@
+{
+  "figma": {
+    "fileKey": "82tmLJSf5qshxuZgV9pJv2",
+    "export": "figma-export.zip"
+  },
+  "generate": {
+    "mode": "auto",
+    "outDir": "storybook",
+    "targets": [
+      {
+        "target": "react",
+        "outDir": "storybook",
+        "packageName": "carbon-community-storybook"
+      },
+      {
+        "target": "web-components",
+        "outDir": "storybook-web-components",
+        "packageName": "carbon-community-web-components"
+      },
+      {
+        "target": "react-code",
+        "outDir": "storybook-code",
+        "packageName": "carbon-react-storybook"
+      }
+    ],
+    "tagPrefix": "ds",
+    "overrides": {},
+    "code": {
+      "from": "@carbon/react",
+      "root": "code",
+      "styles": [
+        "@carbon/styles/css/styles.css"
+      ],
+      "icons": "@carbon/icons-react",
+      "examples": {
+        "PaginationNav": {
+          "totalItems": 10
+        },
+        "Slider": {
+          "labelText": "Slider label"
+        },
+        "TextInputDefault": {
+          "maxCount": 100
+        },
+        "TextInputFluid": {
+          "maxCount": 100
+        },
+        "TextAreaDefault": {
+          "maxCount": 100
+        },
+        "TextAreaFluid": {
+          "maxCount": 100
+        }
+      },
+      "parents": {
+        "ListItem": "UnorderedList"
+      },
+      "knownIssues": {
+        "TextInputDefault": [
+          {
+            "story": "State",
+            "rules": [
+              "aria-valid-attr-value"
+            ],
+            "reason": "Carbon points aria-errormessage at the error message, but that element is neither a live region nor referenced by aria-describedby, so axe rejects the value. Carbon markup, not the story."
+          }
+        ],
+        "TextInputFluid": [
+          {
+            "story": "State",
+            "rules": [
+              "aria-valid-attr-value"
+            ],
+            "reason": "Carbon points aria-errormessage at the error message, but that element is neither a live region nor referenced by aria-describedby, so axe rejects the value. Carbon markup, not the story."
+          }
+        ],
+        "PasswordInputDefault": [
+          {
+            "story": "State",
+            "rules": [
+              "aria-valid-attr-value"
+            ],
+            "reason": "Carbon points aria-errormessage at the error message, but that element is neither a live region nor referenced by aria-describedby, so axe rejects the value. Carbon markup, not the story."
+          }
+        ],
+        "PasswordInputFluid": [
+          {
+            "story": "State",
+            "rules": [
+              "aria-valid-attr-value"
+            ],
+            "reason": "Carbon points aria-errormessage at the error message, but that element is neither a live region nor referenced by aria-describedby, so axe rejects the value. Carbon markup, not the story."
+          }
+        ],
+        "CheckboxGroup": [
+          {
+            "story": "State",
+            "rules": [
+              "aria-allowed-attr"
+            ],
+            "reason": "Read-only CheckboxGroup puts aria-readonly on its <fieldset> (role group), which does not support it. Carbon markup."
+          }
+        ],
+        "DataTableSkeletonBase": [
+          {
+            "rules": [
+              "empty-table-header"
+            ],
+            "reason": "DataTableSkeleton without headers renders empty <th> cells, as Figma's skeleton shows no header text. Carbon markup; with headers it is fine."
+          }
+        ]
+      }
+    },
+    "decisions": {
+      "apply": "proposed"
+    }
+  }
+}

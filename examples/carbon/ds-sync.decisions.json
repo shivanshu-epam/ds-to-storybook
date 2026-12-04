@@ -1,0 +1,1879 @@
+{
+  "$schema": "../../engine/schemas/decisions.schema.json",
+  "version": 1,
+  "sets": {
+    "_Breadcrumb item": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "78f5d6408ae8c56944938fe828dd2abf1bbb9dd6934414f4e3d534f1e4fbf9e9",
+        "props": {
+          "Size": {
+            "shape": "enum",
+            "prop": "size",
+            "on": "parent",
+            "values": {
+              "Medium": {
+                "value": "md"
+              },
+              "Small": {
+                "value": "sm"
+              }
+            },
+            "reason": "Size is the parent Breadcrumb's size; BreadcrumbItem has none.",
+            "evidence": [
+              "parent size: 'sm' | 'md'"
+            ]
+          },
+          "Type": {
+            "shape": "state",
+            "values": {
+              "Link": {
+                "value": "base"
+              },
+              "Overflow": null
+            },
+            "reason": "An item is a link by default; the overflow item is an OverflowMenu passed as content, not a prop."
+          },
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Active": {
+                "css": "pressed"
+              },
+              "Skeleton": {
+                "component": "BreadcrumbSkeleton"
+              },
+              "Current": {
+                "prop": "isCurrentPage",
+                "value": true
+              },
+              "Open": {
+                "css": "open"
+              }
+            },
+            "reason": "Current is isCurrentPage; Skeleton is the related BreadcrumbSkeleton; Open is the overflow menu opened by a click."
+          }
+        }
+      }
+    },
+    "_Data table skeleton base": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "45c5a056fe3943fbf7dbcbd3b25ccaecf0a19f23c4551c11510bb4ea08e0a666",
+        "props": {
+          "Type": {
+            "shape": "state",
+            "values": {
+              "Table header": {
+                "value": "base"
+              },
+              "Toolbar": {
+                "prop": "showToolbar",
+                "value": true
+              },
+              "Header cell": null,
+              "Cell": null
+            },
+            "reason": "The whole skeleton table is the component; header cells and cells are its pieces, not variants of it."
+          }
+        }
+      }
+    },
+    "Accordion item": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "c3e37c8013fc70ecbff739e262013cc4a1110447bdb454f54ce16341a0817818",
+        "props": {
+          "Size": {
+            "shape": "enum",
+            "prop": "size",
+            "on": "parent",
+            "values": {
+              "Large": {
+                "value": "lg"
+              },
+              "Medium": {
+                "value": "md"
+              },
+              "Small": {
+                "value": "sm"
+              }
+            },
+            "reason": "Size is set on the parent Accordion (size: 'sm' | 'md' | 'lg'); AccordionItem has no size prop.",
+            "evidence": [
+              "parent size: 'sm' | 'md' | 'lg'"
+            ]
+          },
+          "Alignment": {
+            "shape": "enum",
+            "prop": "align",
+            "on": "parent",
+            "values": {
+              "Start": {
+                "value": "start"
+              },
+              "End": {
+                "value": "end"
+              }
+            },
+            "reason": "The chevron alignment is the parent Accordion's align ('start' | 'end').",
+            "evidence": [
+              "parent align: 'start' | 'end'"
+            ]
+          },
+          "Flush": {
+            "shape": "boolean",
+            "prop": "isFlush",
+            "on": "parent",
+            "reason": "Flush is the parent Accordion's isFlush.",
+            "evidence": [
+              "parent isFlush: boolean"
+            ]
+          },
+          "Swap slot": {
+            "shape": "slot",
+            "prop": "children",
+            "reason": "The panel content is AccordionItem's children.",
+            "evidence": [
+              "inherited: children"
+            ]
+          },
+          "Slot": {
+            "shape": "slot",
+            "prop": "children",
+            "reason": "Shows the panel content: children set.",
+            "evidence": [
+              "inherited: children"
+            ]
+          }
+        }
+      }
+    },
+    "AI label": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.55,
+        "setHash": "c2d023a14ae9ee6fa97e083059a69cdb637aa596f1c640c2a75719ea5a45731f",
+        "props": {
+          "Size": {
+            "shape": "enum",
+            "prop": "size",
+            "values": {
+              "16px": {
+                "value": "mini"
+              },
+              "20px": {
+                "value": "2xs"
+              },
+              "24px": {
+                "value": "xs"
+              },
+              "32px": {
+                "value": "sm"
+              },
+              "40px": {
+                "value": "md"
+              },
+              "48px": {
+                "value": "lg"
+              },
+              "64px": {
+                "value": "xl"
+              }
+            },
+            "reason": "size has seven values as Figma has seven sizes; ordered by name (mini < 2xs < xs < sm < md < lg < xl) they pair with 16 to 64 px.",
+            "evidence": [
+              "size: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'mini' | '2xs'"
+            ]
+          }
+        },
+        "questions": [
+          "Confirm the pixel size of each size value, e.g. mini = 16px."
+        ]
+      }
+    },
+    "Aspect ratio": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "34c353da2de08a5b106c4e44cbf44a0b13a199aeb648803a00d1f6f50c3ab962",
+        "props": {
+          "Aspect ratio": {
+            "shape": "enum",
+            "prop": "ratio",
+            "values": {
+              "1:1": {
+                "value": "1x1"
+              },
+              "4:3": {
+                "value": "4x3"
+              },
+              "3:2": {
+                "value": "3x2"
+              },
+              "16:9": {
+                "value": "16x9"
+              },
+              "2:1": {
+                "value": "2x1"
+              }
+            },
+            "reason": "ratio names the same ratios with x instead of a colon.",
+            "evidence": [
+              "ratio: '1x1' | '4x3' | '3x2' | '16x9' | '2x1' | …"
+            ]
+          },
+          "Show ratio": {
+            "shape": "none",
+            "reason": "A label Figma draws to show the ratio while designing; not part of the component."
+          },
+          "Vertical resize": {
+            "shape": "none",
+            "reason": "A Figma resizing aid; the container's height follows its ratio."
+          }
+        },
+        "questions": [
+          "Portrait flips the ratio (4:3 becomes 3x4): should it be mapped per ratio?"
+        ]
+      }
+    },
+    "Button": {
+      "status": "proposed",
+      "by": "ai:claude (Carbon Button pilot)",
+      "props": {
+        "Resizer": {
+          "role": "internal",
+          "evidence": [
+            "A Figma layout helper layer (Resizer instance) shown by a boolean; @carbon/react Button has no such prop.",
+            "Carbon's live Storybook has no Resizer control."
+          ]
+        },
+        "State": {
+          "components": {
+            "Skeleton": "ButtonSkeleton"
+          },
+          "evidence": [
+            "@carbon/react exports ButtonSkeleton, a separate component (code map: State=Skeleton → <ButtonSkeleton>).",
+            "Carbon's live Storybook shows Skeleton as its own ButtonSkeleton story."
+          ]
+        }
+      },
+      "usage": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.45,
+        "setHash": "6566cd40ee2b871c3655b0203047274522b89ce8800af9239cd5e78d4eb1e03f",
+        "whenToUse": [
+          {
+            "text": "Use a button to start an action on the current page, such as saving, submitting or opening a dialog.",
+            "sources": [
+              "R1"
+            ]
+          },
+          {
+            "text": "Give each area one button in the Primary style for its main action, and use a lower-emphasis style for the other actions.",
+            "sources": [
+              "R2",
+              "P4"
+            ]
+          },
+          {
+            "text": "For an icon-only button, set an icon description: it is what screen readers read as the button's name.",
+            "sources": [
+              "P5",
+              "C9",
+              "R5"
+            ]
+          }
+        ],
+        "whenNotToUse": [
+          {
+            "text": "Do not use a button to go to another page or URL: use a link.",
+            "sources": [
+              "R3"
+            ]
+          },
+          {
+            "text": "Do not use a button only to show or hide content inline: use a disclosure or accordion.",
+            "sources": [
+              "R4"
+            ]
+          }
+        ],
+        "variants": [
+          {
+            "property": "Style",
+            "value": "Primary",
+            "text": "Use for the main action of an area.",
+            "sources": [
+              "P4",
+              "R2"
+            ]
+          },
+          {
+            "property": "Style",
+            "value": "Secondary",
+            "text": "Use, as its name says, for an action that is secondary to the Primary one.",
+            "sources": [
+              "P4",
+              "R2"
+            ]
+          },
+          {
+            "property": "Style",
+            "value": "Danger primary",
+            "text": "Use, as its name says, for an action with a risk; set the danger description, which screen readers read for the danger variants.",
+            "sources": [
+              "P4",
+              "C7"
+            ]
+          }
+        ],
+        "sources": {
+          "C7": {
+            "kind": "code",
+            "text": "@carbon/react Button.dangerDescription (code only): Specify the message read by screen readers for the danger button variants"
+          },
+          "C9": {
+            "kind": "code",
+            "text": "@carbon/react Button.iconDescription (code only): If specifying the `renderIcon` prop, provide a description for that icon that can be read by screen readers"
+          },
+          "P4": {
+            "kind": "figma-property",
+            "text": "Style: Primary, Secondary, Tertiary, Ghost, Danger primary, Danger tertiary, Danger ghost"
+          },
+          "P5": {
+            "kind": "figma-property",
+            "text": "Type: Text + Icon, Icon only"
+          },
+          "R1": {
+            "kind": "reference",
+            "text": "Button guidance: Use a button to start an action on the current page, such as saving, submitting or opening a dialog."
+          },
+          "R2": {
+            "kind": "reference",
+            "text": "Button guidance: Use one primary button per area for the main action; other actions use a lower-emphasis style."
+          },
+          "R3": {
+            "kind": "reference",
+            "text": "Button guidance: Do not use a button to go to another page or URL: use a link."
+          },
+          "R4": {
+            "kind": "reference",
+            "text": "Button guidance: Do not use a button only to show or hide content inline: use a disclosure or accordion."
+          },
+          "R5": {
+            "kind": "reference",
+            "text": "Button accessibility: wai-aria/button; role button. Visible label, or aria-label when icon-only. Enter: activate. Space: activate."
+          }
+        },
+        "questions": [
+          "The Figma file has no usage guidance for Button: when should a team choose Tertiary, Ghost, Danger tertiary or Danger ghost?",
+          "Button accepts href and then renders a link element (code): when is that preferred over the Link component?",
+          "When should the Expressive size be used rather than Large?"
+        ]
+      },
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.9,
+        "setHash": "6566cd40ee2b871c3655b0203047274522b89ce8800af9239cd5e78d4eb1e03f",
+        "props": {
+          "Resizer": {
+            "shape": "none",
+            "reason": "A Figma construction layer for resizing the button; no prop."
+          }
+        }
+      }
+    },
+    "Checkbox": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "b1666bbc52d05b77316fcdf5f6e04b3be1d5955e4bf63e5798b264668cabd50c",
+        "props": {
+          "Value text": {
+            "shape": "text",
+            "prop": "labelText",
+            "reason": "The text beside the box (\"Checkbox label\") is the checkbox's label: labelText.",
+            "evidence": [
+              "labelText «Provide a label to provide a description of the Checkbox input»",
+              "layer Value: \"Checkbox label\""
+            ]
+          },
+          "Value": {
+            "shape": "inverted",
+            "prop": "hideLabel",
+            "reason": "Value shows the label beside the box; hideLabel hides it.",
+            "evidence": [
+              "hideLabel «Specify whether the label should be hidden»"
+            ]
+          },
+          "Label text": {
+            "shape": "none",
+            "reason": "The label above the box is a group label; a single Checkbox has no prop for it (CheckboxGroup's legend holds it)."
+          },
+          "Label": {
+            "shape": "none",
+            "reason": "Shows the group label above, which a single Checkbox does not have."
+          },
+          "Indented": {
+            "shape": "none",
+            "reason": "No prop indents a checkbox."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Contained list": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.6,
+        "setHash": "f2db10242a94b365c7072bb38f559d8f00176c5c5a7ba90221cf2824a9d71289",
+        "props": {
+          "Search": {
+            "shape": "slot",
+            "prop": "action",
+            "reason": "The search field in the list header is an interactive element in the action slot.",
+            "evidence": [
+              "action «A slot for a possible interactive element to render.»"
+            ]
+          }
+        }
+      }
+    },
+    "Content switcher": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "7f84bd9346c562d26490b80e83bf3c71a4feceb3a6e45eeac1847a403ef3b66f",
+        "props": {
+          "Type": {
+            "shape": "none",
+            "reason": "Icon-only switchers are made of icon children (Switch components), not a prop of ContentSwitcher."
+          },
+          "Disabled": {
+            "shape": "none",
+            "reason": "ContentSwitcher has no disabled prop; each Switch child can be disabled."
+          }
+        }
+      }
+    },
+    "Data table": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "a25a7657564b3d40a2e5c6e618f8bcfd2a7150486984e937b39595292f559766",
+        "props": {
+          "Pagination": {
+            "shape": "none",
+            "reason": "Pagination is a separate component placed under the table."
+          },
+          "Toolbar": {
+            "shape": "none",
+            "reason": "The toolbar is TableToolbar, composed in the table's render function."
+          },
+          "Body": {
+            "shape": "none",
+            "reason": "The body comes from rows data; no prop hides it."
+          },
+          "Slot": {
+            "shape": "none",
+            "reason": "Extra content is composed in the render function, not a prop."
+          },
+          "Swap slot": {
+            "shape": "none",
+            "reason": "Extra content is composed in the render function, not a prop."
+          },
+          "Type": {
+            "shape": "none",
+            "reason": "Selection, expansion and batch actions are composed from table parts in the render function (TableSelectRow, TableExpandRow, TableBatchActions)."
+          }
+        }
+      }
+    },
+    "Dropdown - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "ffffa5b5468098b427426ac49a2d6dd951cf532ba6ea2a40aff89f8a49c16dbd",
+        "props": {
+          "Prompt text": {
+            "shape": "text",
+            "prop": "label",
+            "reason": "The text shown in the closed field is label, the textual representation of what the field is for.",
+            "evidence": [
+              "label «Generic `label` that will be used as the textual representation of what this field is for»"
+            ]
+          },
+          "Style": {
+            "shape": "enum",
+            "prop": "type",
+            "values": {
+              "Fixed": {
+                "value": "default"
+              },
+              "Inline": {
+                "value": "inline"
+              }
+            },
+            "reason": "type is default or inline; Fixed is the default.",
+            "evidence": [
+              "type: 'default' | 'inline'"
+            ]
+          },
+          "Selected": {
+            "shape": "none",
+            "reason": "A selected value needs items data (items, initialSelectedItem), which Figma does not have."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        },
+        "questions": [
+          "Add example items in code.examples so Selected can be shown."
+        ]
+      }
+    },
+    "Dropdown - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "2e8e7c1687743703df8b8d19bde5ff8274f91d2bca404a53618fb446de3827a6",
+        "props": {
+          "Open": {
+            "shape": "none",
+            "reason": "The menu opens by interaction; no prop sets it."
+          },
+          "Selected": {
+            "shape": "none",
+            "reason": "A selected value needs items data, which Figma does not have."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "File uploader": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "fa402c214ba952fec723ef70caf9a44cf45b6e68039317be10b1d1e3fbd44fdb",
+        "props": {
+          "Type": {
+            "shape": "state",
+            "values": {
+              "Default": {
+                "value": "base"
+              },
+              "Drag and drop": {
+                "component": "FileUploaderDropContainer"
+              }
+            },
+            "reason": "The drag-and-drop area is the related FileUploaderDropContainer.",
+            "evidence": [
+              "related: FileUploaderDropContainer"
+            ]
+          },
+          "Files": {
+            "shape": "none",
+            "reason": "The file list shows files a person added; no prop lists them."
+          }
+        }
+      }
+    },
+    "Inline loading": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "cc1629c734bbdef2eed76cfb06bfabb632d0af6f2ccb94936b8bdb86bfa0f9ce",
+        "props": {
+          "Size": {
+            "shape": "none",
+            "reason": "Size has one value (Inline): the component's only size, with no prop for it."
+          }
+        }
+      }
+    },
+    "Link": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "413a6a104673768bc3f5e264c5e02dbeb2efd1512fc981743c684e1ff28abb55",
+        "props": {
+          "Inverse": {
+            "shape": "none",
+            "reason": "No prop renders the link for dark backgrounds: inline and visited style other things.",
+            "evidence": [
+              "inline: boolean",
+              "visited: «applies Carbon's visited-link styles»"
+            ]
+          }
+        },
+        "questions": [
+          "Is the inverse link done with a theme (a dark Theme zone) rather than a prop?"
+        ]
+      }
+    },
+    "List item": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.65,
+        "setHash": "950a2ce9cd5d0e4988cdccf8a701952c3fef77499d0bcd60cb5ce9a7503cf3fb",
+        "props": {
+          "Level": {
+            "shape": "state",
+            "on": "parent",
+            "values": {
+              "1": {
+                "value": "base"
+              },
+              "2": {
+                "prop": "nested",
+                "value": true
+              }
+            },
+            "reason": "A second-level item is in a nested list: the parent list's nested prop.",
+            "evidence": [
+              "parent nested: boolean"
+            ]
+          },
+          "Type": {
+            "shape": "none",
+            "reason": "Ordered or unordered is the list component (UnorderedList or OrderedList), not a prop of ListItem."
+          },
+          "Letter text": {
+            "shape": "none",
+            "reason": "The list draws its own markers; no prop sets them."
+          },
+          "Number text": {
+            "shape": "none",
+            "reason": "The list draws its own markers; no prop sets them."
+          }
+        }
+      }
+    },
+    "Menu": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.6,
+        "setHash": "4681ae0eb150fef20c6fc4625041ac4926d93621c0293ce9f50449fc403246c7",
+        "props": {
+          "Delete": {
+            "shape": "none",
+            "reason": "A sample danger item in Figma's menu; items are MenuItem children."
+          },
+          "Function": {
+            "shape": "none",
+            "reason": "No described prop says simple or complex; mode ('full' | 'basic') has no description to confirm it."
+          }
+        },
+        "questions": [
+          "Is Function=Complex the same as mode=\"full\"?"
+        ]
+      }
+    },
+    "Modal": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "3b040a9ad65650a382f52a4f7d58035c4543a4962568517bbc484336693a5af1",
+        "props": {
+          "Actions": {
+            "shape": "inverted",
+            "prop": "passiveModal",
+            "reason": "A modal without action buttons is a passive modal.",
+            "evidence": [
+              "passiveModal «Specify whether the modal should be button-less»"
+            ]
+          },
+          "Progress": {
+            "shape": "none",
+            "reason": "No prop shows a progress indicator in the modal; it would be content."
+          },
+          "Swap slot": {
+            "shape": "slot",
+            "prop": "children",
+            "reason": "The modal's content is its children.",
+            "evidence": [
+              "children «Provide the contents of your Modal»"
+            ]
+          },
+          "Slot": {
+            "shape": "slot",
+            "prop": "children",
+            "reason": "Shows the modal's content: children set.",
+            "evidence": [
+              "children «Provide the contents of your Modal»"
+            ]
+          },
+          "Size": {
+            "shape": "enum",
+            "prop": "size",
+            "values": {
+              "Large": {
+                "value": "lg"
+              },
+              "Medium": {
+                "value": "md"
+              },
+              "Small": {
+                "value": "sm"
+              },
+              "Extra small": {
+                "value": "xs"
+              },
+              "Mobile": null
+            },
+            "reason": "size is xs to lg; Mobile is the layout on a small screen, from the viewport, not a prop.",
+            "evidence": [
+              "size: 'xs' | 'sm' | 'md' | 'lg'"
+            ]
+          }
+        }
+      }
+    },
+    "Notification - Inline": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "cefc5e441c75b5809627e00a3af937cf624f4f7be8508e6f889df6d0f99ddd34",
+        "props": {
+          "Long message": {
+            "shape": "none",
+            "reason": "No prop sets the message length: subtitle and children are text of any length.",
+            "evidence": [
+              "subtitle: string «Specify the subtitle»"
+            ]
+          },
+          "Actionable": {
+            "shape": "state",
+            "values": {
+              "False": {
+                "value": "base"
+              },
+              "True": {
+                "component": "ActionableNotification",
+                "withArgs": true
+              }
+            },
+            "reason": "An inline notification with an action button is the related ActionableNotification, which takes the same kind, title and subtitle.",
+            "evidence": [
+              "related: ActionableNotification"
+            ]
+          }
+        },
+        "questions": [
+          "Check ActionableNotification renders inline (not as a toast) with these props."
+        ]
+      }
+    },
+    "Notification - Toast": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "82accb9c16aeac86a28a30da1f126c0bcc09053aafadad09944076c8560a6da5",
+        "props": {
+          "Time text": {
+            "shape": "text",
+            "prop": "caption",
+            "reason": "The toast's time stamp line is its caption.",
+            "evidence": [
+              "caption: string «Specify the caption»"
+            ]
+          },
+          "Time stamp": {
+            "shape": "slot",
+            "prop": "caption",
+            "reason": "Shows the time stamp: caption set.",
+            "evidence": [
+              "caption: string"
+            ]
+          },
+          "Actionable": {
+            "shape": "state",
+            "values": {
+              "False": {
+                "value": "base"
+              },
+              "True": {
+                "component": "ActionableNotification",
+                "withArgs": true
+              }
+            },
+            "reason": "A notification with an action button is the related ActionableNotification.",
+            "evidence": [
+              "related: ActionableNotification"
+            ]
+          }
+        }
+      }
+    },
+    "Number input - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "5a5ed104085645a7030a4f07d3f14878def503923810c299e965f1b544fed9b8",
+        "props": {
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Number input - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "fbe3f7c5efc7fae80758110c599d67f098bef9f3da48225ec2e820a85db89e96",
+        "props": {
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Password input - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "11855811a4da0b9df9325f1a340fed8573d8f1c53fa37b59b3dd13a3c6861077",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Error": {
+                "prop": "invalid",
+                "value": true
+              },
+              "Warning": {
+                "prop": "warn",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Read only": {
+                "prop": "readOnly",
+                "value": true
+              },
+              "Skeleton": null
+            },
+            "reason": "Each state is a prop; no related skeleton export for the password field."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Password input - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.55,
+        "setHash": "d8fdf7418c2b6e14052e58be7b1e273bfb21dfd2da4a5380233c357a56871980",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Error": {
+                "prop": "invalid",
+                "value": true
+              },
+              "Warning": {
+                "prop": "warn",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Skeleton": null,
+              "Read only": {
+                "prop": "readOnly",
+                "value": true
+              }
+            },
+            "reason": "Each state is a prop; no related skeleton export for the fluid password field."
+          },
+          "Show text": {
+            "shape": "inverted",
+            "prop": "isPassword",
+            "reason": "Showing the text is the field not acting as a password input.",
+            "evidence": [
+              "isPassword «Specify whether the control is a password input»"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        },
+        "questions": [
+          "Does isPassword={false} show the typed text, as Show text=True designs?"
+        ]
+      }
+    },
+    "Popover": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.85,
+        "setHash": "d106572d409b16aa931e2247720637ddd72e7a31a9795cf306b8c6033fafc32c",
+        "props": {
+          "Alignment": {
+            "shape": "enum",
+            "prop": "align",
+            "values": {
+              "Center": {
+                "value": "{Position}"
+              },
+              "Start": {
+                "value": "{Position}-start"
+              },
+              "End": {
+                "value": "{Position}-end"
+              }
+            },
+            "reason": "align combines the side (Figma Position) and the alignment: its type lists top-start, top-end, bottom-start, bottom-end, left-start, left-end, right-start and right-end, and the plain side for centred.",
+            "evidence": [
+              "align: «Specify how the popover should align with the trigger element.»"
+            ]
+          }
+        }
+      }
+    },
+    "Progress bar": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "7c89eb6fa2325e84cd3c14f3042d68bfec64021992f53c2a73b29e1cf8c8c207",
+        "props": {
+          "Status": {
+            "shape": "enum",
+            "prop": "status",
+            "values": {
+              "Active": {
+                "value": "active"
+              },
+              "Success": {
+                "value": "finished"
+              },
+              "Error": {
+                "value": "error"
+              }
+            },
+            "reason": "status is error, active or finished: Success is finished.",
+            "evidence": [
+              "status: 'error' | 'active' | 'finished'"
+            ]
+          },
+          "Progress": {
+            "shape": "state",
+            "values": {
+              "0%": {
+                "value": "base"
+              },
+              "25%": {
+                "prop": "value",
+                "value": 25
+              },
+              "50%": {
+                "prop": "value",
+                "value": 50
+              },
+              "75%": {
+                "prop": "value",
+                "value": 75
+              },
+              "Success": {
+                "prop": "value",
+                "value": 100
+              },
+              "Error": {
+                "prop": "status",
+                "value": "error"
+              },
+              "Indeterminate": null
+            },
+            "reason": "Progress values are value out of max; Success is the full bar, Error the error status."
+          },
+          "Alignment": {
+            "shape": "enum",
+            "prop": "type",
+            "values": {
+              "Default": {
+                "value": "default"
+              },
+              "Inline": {
+                "value": "inline"
+              },
+              "Indent": {
+                "value": "indented"
+              }
+            },
+            "reason": "type is the alignment variant: Indent is indented.",
+            "evidence": [
+              "type «Defines the alignment variant of the progress bar.»"
+            ]
+          },
+          "Success text": {
+            "shape": "text",
+            "prop": "helperText",
+            "reason": "The message under the bar is helperText.",
+            "evidence": [
+              "helperText «The current progress as a textual representation.»"
+            ]
+          },
+          "Error text": {
+            "shape": "text",
+            "prop": "helperText",
+            "reason": "The message under the bar is helperText.",
+            "evidence": [
+              "helperText «The current progress as a textual representation.»"
+            ]
+          }
+        },
+        "questions": [
+          "Indeterminate is a bar with no value: should the stories leave value unset for it?"
+        ]
+      }
+    },
+    "Radio button": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "b931ff42476c0c251f6a70e6966ab1754831e45f3646732fb7fc37e905d43498",
+        "props": {
+          "Value text": {
+            "shape": "text",
+            "prop": "labelText",
+            "reason": "The text beside the button (\"Radio button label\") is its label: labelText. value is the form value, not shown text.",
+            "evidence": [
+              "labelText «Provide label text to be read by screen readers»",
+              "value «Specify the value of the <RadioButton>»"
+            ]
+          },
+          "Value": {
+            "shape": "inverted",
+            "prop": "hideLabel",
+            "reason": "Value shows the label beside the button; hideLabel hides it.",
+            "evidence": [
+              "hideLabel «Specify whether the label should be hidden, or not»"
+            ]
+          },
+          "Label text": {
+            "shape": "none",
+            "reason": "The label above is the group's legend (RadioButtonGroup legendText); a single RadioButton has none."
+          },
+          "Label": {
+            "shape": "none",
+            "reason": "Shows the group label above, which a single RadioButton does not have."
+          },
+          "Helper text": {
+            "shape": "none",
+            "reason": "RadioButton has no helper text prop; the group has helperText."
+          },
+          "Helper message": {
+            "shape": "none",
+            "reason": "RadioButton has no helper text prop; the group has helperText."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Radio button group": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.85,
+        "setHash": "30db28b0ddce24c8142fe2c0a5c45860c84a30e2813d8b3a056d659832bdbe8a",
+        "props": {
+          "Label text": {
+            "shape": "text",
+            "prop": "legendText",
+            "reason": "The group label is the legend.",
+            "evidence": [
+              "legendText «Provide a legend to the RadioButtonGroup input»"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Search - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.9,
+        "setHash": "ca0a0c4706c190b7dd5d240fc2db4ce0d268eaf29f5379989d3e8d1f1ddfebab",
+        "props": {
+          "Cursor": {
+            "shape": "none",
+            "reason": "Figma draws the text cursor; the browser shows it on focus."
+          }
+        }
+      }
+    },
+    "Select - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "95e423753f45066d9f1d7d979f5bc2d3daedc314128894c9972b731345ba8977",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Open": {
+                "css": "open"
+              },
+              "Error": {
+                "prop": "invalid",
+                "value": true
+              },
+              "Warning": {
+                "prop": "warn",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Read-only": {
+                "prop": "readOnly",
+                "value": true
+              },
+              "Skeleton": {
+                "component": "SelectSkeleton"
+              }
+            },
+            "reason": "Open is the native list opened by a click; the other states are props or interactions."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Select - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "e2b04014fab8f0166f56f1df444b6a0da006c3a19a09f8aae4a65f6acd7da09e",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Open": {
+                "css": "open"
+              },
+              "Error": {
+                "prop": "invalid",
+                "value": true
+              },
+              "Warning": {
+                "prop": "warn",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Read-only": {
+                "prop": "readOnly",
+                "value": true
+              },
+              "Skeleton": {
+                "component": "FluidSelectSkeleton"
+              }
+            },
+            "reason": "Open is the native list opened by a click; the other states are props or interactions."
+          },
+          "Field text": {
+            "shape": "none",
+            "reason": "The selected option's text comes from the chosen child option; no prop sets it."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Slider": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "e4e53c3c66a33a959a20c76078f48b3f8697924bfdad9f9eb2acd9843a4095b3",
+        "props": {
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Tabs": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.6,
+        "setHash": "0f1b5ad7adda20e13e992969f92041428cec9e2bb7137bb589f5e3468293c996",
+        "props": {
+          "Previous": {
+            "shape": "none",
+            "reason": "Scroll buttons appear when the tabs overflow; no prop shows them."
+          },
+          "Next": {
+            "shape": "none",
+            "reason": "Scroll buttons appear when the tabs overflow; no prop shows them."
+          },
+          "Style": {
+            "shape": "none",
+            "reason": "Tabs has no style prop; the children (the tab list) render the tabs."
+          },
+          "Type": {
+            "shape": "none",
+            "reason": "Icon-only tabs are icon children, not a prop of Tabs."
+          },
+          "Alignment": {
+            "shape": "none",
+            "reason": "Tabs has no alignment prop; the children (the tab list) lay the tabs out."
+          }
+        },
+        "questions": [
+          "Contained, icon-only and grid-aware are probably props of the tab list child: map them there?"
+        ]
+      }
+    },
+    "Tag - Operational": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "87c8c16fe6fc3cf778aa20a70191f718ba0693482377a61d2bf7fbd916c37a90",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Skeleton": null
+            },
+            "reason": "Disabled is a prop, hover and focus are interactions; no related skeleton export."
+          },
+          "Open popover": {
+            "shape": "none",
+            "reason": "The popover is composed around the tag; OperationalTag has no prop for it."
+          }
+        }
+      }
+    },
+    "Tag - Selectable": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.75,
+        "setHash": "878988b97d22c0a8f60ddaaf5da39243809dc6e721b9e044c364f11cabfb9293",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Selected": {
+                "prop": "selected",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Skeleton": null
+            },
+            "reason": "Selected and disabled are props, hover and focus interactions; no related skeleton export."
+          }
+        }
+      }
+    },
+    "Text area - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "285285708cb1eb1600f36f38792d078f6bf2d3b740256fa04f633c87d3d0e453",
+        "props": {
+          "Count text": {
+            "shape": "none",
+            "reason": "The counter text is computed from the value and maxCount when enableCounter is on; no prop sets the text itself.",
+            "evidence": [
+              "maxCount: Max character count allowed … needed in order for enableCounter to display"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Text area - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "3c1add898f833d973baea9bae0f270f31282bd0d70b5007400f941d3ee0cd18a",
+        "props": {
+          "Count text": {
+            "shape": "none",
+            "reason": "The counter text is computed from the value and maxCount when enableCounter is on; no prop sets the text itself.",
+            "evidence": [
+              "maxCount: Max character count allowed … needed in order for enableCounter to display"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Text input - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "80d75a8629536be11aa5c2932ee086a6b7907c9e8cd3f3df7d8f3f46fa94f998",
+        "props": {
+          "Count text": {
+            "shape": "none",
+            "reason": "The counter text is computed from the value and maxCount when enableCounter is on; no prop sets the text itself.",
+            "evidence": [
+              "maxCount: Max character count allowed … needed in order for enableCounter to display"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Text input - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "3bf766bcc92c3e42c591d0d6cd0d7c900ac23869ad44c9548ef073efe6e1d03d",
+        "props": {
+          "Count text": {
+            "shape": "none",
+            "reason": "The counter text is computed from the value and maxCount when enableCounter is on; no prop sets the text itself.",
+            "evidence": [
+              "maxCount: Max character count allowed … needed in order for enableCounter to display"
+            ]
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Tile": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.6,
+        "setHash": "504cb7753158057fcd48f04b7d572ed4ecb24468e162eaa9b76649f8ccd8a5ee",
+        "props": {
+          "Type": {
+            "shape": "state",
+            "values": {
+              "Base": {
+                "value": "base"
+              },
+              "Clickable": {
+                "component": "ClickableTile",
+                "withArgs": true
+              },
+              "Single-select": {
+                "component": "RadioTile",
+                "withArgs": true
+              },
+              "Multi-select": {
+                "component": "SelectableTile",
+                "withArgs": true
+              },
+              "Expandable": {
+                "component": "ExpandableTile",
+                "withArgs": true
+              },
+              "Expandable (Interactive)": {
+                "component": "ExpandableTile",
+                "withArgs": true
+              }
+            },
+            "reason": "Each tile type is a related export: ClickableTile, RadioTile (single select), SelectableTile (multi select), ExpandableTile.",
+            "evidence": [
+              "related: ClickableTile, ExpandableTile, RadioTile, SelectableTile"
+            ]
+          },
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Hover": {
+                "css": "hover"
+              },
+              "Focus": {
+                "css": "focus"
+              },
+              "Disabled": null,
+              "Enabled (expanded)": null,
+              "Hover (expanded)": null,
+              "Focus (expanded)": null
+            },
+            "reason": "Hover and focus are interactions; disabled and expanded belong to the interactive tile components, not to Tile."
+          },
+          "Selected": {
+            "shape": "none",
+            "reason": "Selection belongs to SelectableTile and RadioTile, not to Tile."
+          },
+          "v12 feature flags": {
+            "shape": "none",
+            "reason": "A Figma toggle for the next major version's design; not a prop."
+          },
+          "Description text": {
+            "shape": "none",
+            "reason": "Tile has one content slot, children (the title text); a description is more content there."
+          },
+          "Description": {
+            "shape": "none",
+            "reason": "Tile has one content slot, children; a description is more content there."
+          },
+          "Title": {
+            "shape": "none",
+            "reason": "The title is the children text; no prop hides it."
+          },
+          "Slot": {
+            "shape": "none",
+            "reason": "Tile has one content slot, children; extra content goes there."
+          },
+          "Swap slot": {
+            "shape": "none",
+            "reason": "Tile has one content slot, children; extra content goes there."
+          }
+        },
+        "questions": [
+          "RadioTile needs a value and name: check its story."
+        ]
+      }
+    },
+    "Time picker - Default": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.8,
+        "setHash": "d86cf50520f045040c3dae376286fae44e97afdb5a96323fae5c3bc7fa65f7b6",
+        "props": {
+          "State": {
+            "shape": "state",
+            "values": {
+              "Enabled": {
+                "value": "base"
+              },
+              "Error": {
+                "prop": "invalid",
+                "value": true
+              },
+              "Warning": {
+                "prop": "warning",
+                "value": true
+              },
+              "Disabled": {
+                "prop": "disabled",
+                "value": true
+              },
+              "Read-only": {
+                "prop": "readOnly",
+                "value": true
+              },
+              "Skeleton": null
+            },
+            "reason": "Each state is a prop; no related skeleton export."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        }
+      }
+    },
+    "Time picker - Fluid": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "4440a34bd9f2da8b7d72867391b6eb74883af02840a08a550dbff60c6ac781dd",
+        "props": {
+          "Inputs": {
+            "shape": "none",
+            "reason": "The number of fields is the FluidTimePickerSelect children passed in, not a prop."
+          }
+        }
+      }
+    },
+    "Toggle": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "3ba0bb9f6c560b7f3bb4a30d0a26ea4f78f55c08a56e8f837fa0f7780acb5b53",
+        "props": {
+          "Size": {
+            "shape": "enum",
+            "prop": "size",
+            "values": {
+              "Default": {
+                "value": "md"
+              },
+              "Small": {
+                "value": "sm"
+              }
+            },
+            "reason": "size is 'sm' or 'md' (default).",
+            "evidence": [
+              "size «Currently only supports 'sm' or 'md' (default)»"
+            ]
+          },
+          "State text": {
+            "shape": "text",
+            "prop": "labelB",
+            "reason": "The text beside the switch is the label of its position; Figma's default design is toggled on, which shows labelB.",
+            "evidence": [
+              "labelB «Specify the label for the \"on\" position»"
+            ]
+          },
+          "Show value": {
+            "shape": "none",
+            "reason": "No prop hides the side label alone; hideLabel replaces the side labels with labelText."
+          },
+          "Toggle only": {
+            "shape": "none",
+            "reason": "No prop shows the switch without its labels."
+          },
+          "v12 feature flag": {
+            "shape": "none",
+            "reason": "A Figma toggle for the next major version's design; not a prop."
+          },
+          "Show toggletip": {
+            "shape": "none",
+            "reason": "No prop shows a toggletip. labelText takes any content, so a team places a Toggletip inside the label itself.",
+            "evidence": [
+              "labelText: node"
+            ]
+          }
+        },
+        "questions": [
+          "Should State text set both labelA and labelB?"
+        ]
+      }
+    },
+    "Toggletip": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.85,
+        "setHash": "6dbf209a0c8ec1cf0967564787c0dd6456281a898777f6be86ad11044a13da3a",
+        "props": {
+          "Alignment": {
+            "shape": "enum",
+            "prop": "align",
+            "values": {
+              "Center": {
+                "value": "{Position}"
+              },
+              "Start": {
+                "value": "{Position}-start"
+              },
+              "End": {
+                "value": "{Position}-end"
+              }
+            },
+            "reason": "align combines the side (Figma Position) and the alignment: its type lists top-start, top-end, bottom-start, bottom-end, left-start, left-end, right-start and right-end, and the plain side for centred.",
+            "evidence": [
+              "align: «Specify how the popover should align with the trigger element.»"
+            ]
+          }
+        }
+      }
+    },
+    "Tooltip": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.85,
+        "setHash": "537b6471eca0afe821afde43b04680cfd978c286a99baefb4ef65be653bdd440",
+        "props": {
+          "Alignment": {
+            "shape": "enum",
+            "prop": "align",
+            "values": {
+              "Center": {
+                "value": "{Position}"
+              },
+              "Start": {
+                "value": "{Position}-start"
+              },
+              "End": {
+                "value": "{Position}-end"
+              }
+            },
+            "reason": "align combines the side (Figma Position) and the alignment: its type lists top-start, top-end, bottom-start, bottom-end, left-start, left-end, right-start and right-end, and the plain side for centred.",
+            "evidence": [
+              "align: 'top-start' | 'top-end' | … «Specify how the trigger should align with the tooltip»"
+            ]
+          },
+          "Type": {
+            "shape": "state",
+            "values": {
+              "Standard": {
+                "value": "base"
+              },
+              "Definition": {
+                "component": "DefinitionTooltip",
+                "withArgs": true
+              },
+              "Icon button": null
+            },
+            "reason": "Definition is the related DefinitionTooltip; no related export is a tooltip built into an icon button.",
+            "evidence": [
+              "related: DefinitionTooltip"
+            ]
+          }
+        },
+        "questions": [
+          "Is Type=Icon button documented with IconButton's own tooltip instead?"
+        ]
+      }
+    },
+    "Tree view": {
+      "status": "proposed",
+      "code": {
+        "status": "proposed",
+        "by": "ai:claude",
+        "confidence": 0.7,
+        "setHash": "7d944e828bb567667582a8e8e3fefd882fe807a339e19c4f5bc738d63895c258",
+        "props": {
+          "Icon": {
+            "shape": "none",
+            "reason": "Icons belong to each tree node child, not to TreeView."
+          }
+        }
+      }
+    }
+  }
+}

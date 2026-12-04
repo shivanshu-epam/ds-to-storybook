@@ -141,6 +141,8 @@ ${toolbars.map((t) => `    ${camel(t.key)}: {
     controls: { expanded: true },
     // Accessibility violations fail the story tests.
     a11y: { test: 'error' },
+    // The quality report first, then foundations, then components.
+    options: { storySort: { order: ['Introduction', 'Foundations', 'Components', '*'] } },
   },
 };
 
