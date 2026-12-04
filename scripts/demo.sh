@@ -59,19 +59,19 @@ if [ -z "${SKIP_TESTS:-}" ]; then
   ' "$SB/test-results.json" || echo "  (no test results)"
 fi
 
+# A fresh Storybook every time: one that was already running has not seen the files just generated.
+while curl -s -o /dev/null "http://127.0.0.1:$PORT/"; do PORT=$((PORT + 1)); done
 step "3/5 Starting Storybook on port $PORT (with its MCP server for agents)"
-if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then
-  echo "  A server already answers on port $PORT: using it. Stop it first if it is another Storybook."
-else
-  mkdir -p "$PROJECT/.ds-sync"
-  (cd "$SB" && nohup npx storybook dev -p "$PORT" --no-open --ci > "$PROJECT/.ds-sync/storybook.log" 2>&1 &)
-  for _ in $(seq 1 90); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 2; done
-  curl -s -o /dev/null "http://127.0.0.1:$PORT/" || fail "Storybook did not start: see .ds-sync/storybook.log."
-fi
+mkdir -p "$PROJECT/.ds-sync"
+(cd "$SB" && nohup npx storybook dev -p "$PORT" --no-open --ci > "$PROJECT/.ds-sync/storybook.log" 2>&1 &)
+for _ in $(seq 1 90); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 2; done
+curl -s -o /dev/null "http://127.0.0.1:$PORT/" || fail "Storybook did not start: see .ds-sync/storybook.log."
+# The first request builds the preview: wait for the story index before checking anything.
+for _ in $(seq 1 60); do curl -s "http://127.0.0.1:$PORT/index.json" | grep -q '"entries"' && break; sleep 2; done
 
 if [ -z "${SKIP_VISUAL:-}" ] && [ -f "$SB/visual-manifest.json" ]; then
   step "4/5 Visual check: every Figma variant against its Storybook render"
-  ds visual --dir "$STORYBOOK" --url "http://127.0.0.1:$PORT" | tail -3 || echo "  The visual check did not finish: see the messages above."
+  ds visual --dir "$STORYBOOK" --url "http://127.0.0.1:$PORT" | sed 's/^· /  /' || echo "  The visual check did not finish: see the messages above."
 else
   step "4/5 Visual check: skipped (code mode has no Figma variant renders to compare yet, or SKIP_VISUAL is set)"
 fi

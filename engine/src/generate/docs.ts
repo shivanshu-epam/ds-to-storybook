@@ -70,7 +70,8 @@ export function polishStories(content: string, o: { name: string; documented: Se
     s = s.slice(0, at) + insert + rest + s.slice(at + block.length);
   }
   // Building blocks: built and tested, documented in their parent's Composition section, not listed in the sidebar.
-  if (o.buildingBlock) s = s.replace(/^const meta = \{\n/m, "const meta = {\n  tags: ['!dev'],\n");
+  // Building blocks: out of the sidebar, and out of the manifest agents read (they use the public component instead).
+  if (o.buildingBlock) s = s.replace(/^const meta = \{\n/m, "const meta = {\n  tags: ['!dev', '!manifest'],\n");
   // Description, usage and @summary above meta: Storybook's component manifest gives them to agents.
   if (o.metaDoc && !/\*\/\nconst meta = \{/.test(s)) s = s.replace(/^const meta = \{\n/m, `${o.metaDoc}const meta = {\n`);
   return s;

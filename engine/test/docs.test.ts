@@ -65,7 +65,7 @@ export const FigmaVariants: Story = {
   });
 
   it('keeps building blocks out of the sidebar', () => {
-    expect(polishStories(stories, { name: 'Chip', documented: new Set(), buildingBlock: true })).toContain("const meta = {\n  tags: ['!dev'],\n");
+    expect(polishStories(stories, { name: 'Chip', documented: new Set(), buildingBlock: true })).toContain("const meta = {\n  tags: ['!dev', '!manifest'],\n");
   });
 
   it('writes the tiered page with plain headings, grouped properties and composition', () => {
