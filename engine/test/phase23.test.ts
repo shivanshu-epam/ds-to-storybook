@@ -4,6 +4,7 @@ import type { FigmaNode } from '../src/figma/types.ts';
 import { childApi, disclosureLayers, drivenProps, genericTemplate, instanceRef, propPlan, type GenericCore, type RegistryEntry } from '../src/generate/templates/generic.ts';
 import { loadTokens, TokenResolver } from '../src/generate/tokens.ts';
 import { wcGeneric } from '../src/generate/wc/components.ts';
+import { checkboxTemplate } from '../src/generate/templates/checkbox.ts';
 import { buildComponentSet } from '../src/ir/build.ts';
 
 const resolver = new TokenResolver(loadTokens({ variables: {} }));
@@ -286,5 +287,27 @@ describe('phase 3: groups, radios and triggers from structure', () => {
     expect(tsx).toContain('aria-expanded={isExpanded} aria-controls={isExpanded ? panelId : undefined} onClick={toggleExpanded} />');
     expect(tsx).toMatch(/id=\{panelId\}/);
     expect(r.report.gaps.join(' ')).not.toMatch(/no single header and panel/);
+  });
+});
+
+describe('checkbox read-only look', () => {
+  const control: FigmaNode = {
+    id: 'C:1', name: 'CheckboxControl', type: 'COMPONENT_SET',
+    componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Disabled'] } },
+    children: ['Default', 'Disabled'].map((s, i) => ({ id: `C:${i + 2}`, name: `State=${s}`, type: 'COMPONENT', absoluteBoundingBox: box(16, 16), opacity: s === 'Disabled' ? 0.5 : 1, children: [] })),
+  };
+  const field: FigmaNode = {
+    id: 'F:1', name: 'CheckboxField', type: 'COMPONENT_SET',
+    componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Read-only'] } },
+    children: [['Default', 'C:2'], ['Read-only', 'C:3']].map(([s, c], i) => ({
+      id: `F:${i + 2}`, name: `State=${s}`, type: 'COMPONENT', layoutMode: 'HORIZONTAL', absoluteBoundingBox: box(120, 24),
+      children: [{ id: `F:${i + 2}c`, name: '_control', type: 'INSTANCE', componentId: c, absoluteBoundingBox: box(16, 16), children: [] }],
+    })),
+  };
+
+  it('styles a read-only checkbox like the control state its Figma field places (here Disabled)', () => {
+    const names = { 'C:2': 'State=Default', 'C:3': 'State=Disabled' };
+    const r = checkboxTemplate({ fileKey: 'F', version: '1', sets: { control: build(control, names), field: build(field, names) }, resolver, icons: new Map() }, 'Checkbox');
+    expect(file(r, /\.module\.css$/)).toContain('.control:where(:has(> .input:is(:disabled, [aria-readonly]))) {\n  opacity: 0.5;');
   });
 });

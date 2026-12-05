@@ -105,12 +105,14 @@
 
 .root:where([data-size="md"]) .visualContainer {
   gap: var(--space-inline-md);
-  padding: var(--space-inset-md) var(--space-stack-sm) var(--space-inset-md) var(--space-stack-sm);
+  min-height: 40px;
+  padding: var(--space-inset-md) var(--space-stack-lg) var(--space-inset-md) var(--space-stack-lg);
 }
 
 .root:where([data-size="sm"]) .visualContainer {
   gap: var(--space-inline-sm);
-  padding: var(--space-inset-sm) var(--space-stack-sm) var(--space-inset-sm) var(--space-stack-sm);
+  min-height: 32px;
+  padding: var(--space-inset-sm) var(--space-stack-lg) var(--space-inset-sm) var(--space-stack-lg);
 }
 
 .root:where([data-sentiment="danger"]) .leadingIcon {

@@ -63,7 +63,7 @@ Details are in `token-map.json`.
 
 ## Scorecards
 
-One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 119 ✓, 82 ⚠, 8 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
+One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 119 ✓, 84 ⚠, 6 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
 
 | Component | Visual fidelity | Variants | Properties | Nested consistency | Interaction | Tokens | Accessibility | Documentation | Open decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a 
 | Badge | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
 | BreadcrumbItem | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
 | Separator | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| Accordion | ✗ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| Accordion | ⚠ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
 | NavControl | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
 | PaginationDot | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ✓ | ✓ |
 | AutoplayToggle | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ⚠ | ✓ |
@@ -91,7 +91,7 @@ One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a 
 | InputField | ✗ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | Form | ✗ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
 | Divider | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| DatePicker | ✗ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
+| DatePicker | ⚠ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
 | Switch | ✓ | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 | Input | ✓ | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 
@@ -184,6 +184,7 @@ Figma: Button (102:122)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.gap`: none (same in every variant)
+- `root.height`: Size
 - `root.min-height`: Size
 - `root.opacity`: none (same in every variant)
 - `root.padding`: Size
@@ -229,9 +230,9 @@ Figma: Viewports / button (1895:160)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `buttonMobile.align-self`: Viewport
 - `buttonMobile.color`: Viewport
@@ -251,11 +252,11 @@ Figma: Viewports / button (1895:160)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveButton.display`: none (same in every variant)
 - `liveButton.flex-shrink`: none (same in every variant)
 - `viewportModesDriveGridLayoutAndTypograph.align-self`: none (same in every variant)
@@ -346,6 +347,7 @@ Figma: ListItem (520:3110)
 - `visualContainer.flex-shrink`: none (same in every variant)
 - `visualContainer.flex-wrap`: none (same in every variant)
 - `visualContainer.gap`: Size
+- `visualContainer.min-height`: Size
 - `visualContainer.opacity`: none (same in every variant)
 - `visualContainer.overflow`: none (same in every variant)
 - `visualContainer.padding`: Size
@@ -488,9 +490,9 @@ Figma: Viewports / list-item (1895:5566)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `listItemMobile.align-self`: Viewport
 - `listItemMobile.color`: Viewport
@@ -510,11 +512,11 @@ Figma: Viewports / list-item (1895:5566)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveListItem.align-self`: none (same in every variant)
 - `liveListItem.display`: none (same in every variant)
 - `liveListItem.flex-shrink`: none (same in every variant)
@@ -605,6 +607,7 @@ Figma: CheckboxControl (178:1224), CheckboxField (190:1205), CheckboxGroup (192:
 - `field.root.flex-direction`: none (same in every variant)
 - `field.root.gap`: none (same in every variant)
 - `field.root.opacity`: none (same in every variant)
+- `field.root.width`: none (same in every variant)
 - `field.heading.color`: State
 - `field.heading.font-family`: none (same in every variant)
 - `field.heading.font-size`: none (same in every variant)
@@ -667,6 +670,7 @@ Figma: CheckboxControl (178:1224), CheckboxField (190:1205), CheckboxGroup (192:
 - `group.root.flex-direction`: none (same in every variant)
 - `group.root.gap`: none (same in every variant)
 - `group.root.opacity`: none (same in every variant)
+- `group.root.width`: Orientation
 - `group.legend.color`: none (same in every variant)
 - `group.legend.font-family`: none (same in every variant)
 - `group.legend.font-size`: none (same in every variant)
@@ -736,9 +740,9 @@ Figma: Viewports / checkbox (1895:4368)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `checkboxMobile.align-self`: Viewport
 - `checkboxMobile.color`: Viewport
@@ -758,11 +762,11 @@ Figma: Viewports / checkbox (1895:4368)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveCheckboxControl.background`: none (same in every variant)
 - `liveCheckboxControl.box-shadow`: none (same in every variant)
 - `liveCheckboxControl.display`: none (same in every variant)
@@ -896,9 +900,9 @@ Figma: Viewports / badge (1896:484)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `badgeMobile.align-self`: Viewport
 - `badgeMobile.color`: Viewport
@@ -918,11 +922,11 @@ Figma: Viewports / badge (1896:484)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveBadge.display`: none (same in every variant)
 - `liveBadge.flex-shrink`: none (same in every variant)
 - `badgeTablet.align-self`: Viewport
@@ -1072,9 +1076,9 @@ Figma: Viewports / breadcrumb (1896:827)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `breadcrumbMobile.align-self`: Viewport
 - `breadcrumbMobile.color`: Viewport
@@ -1094,11 +1098,11 @@ Figma: Viewports / breadcrumb (1896:827)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveBreadcrumbItem.display`: none (same in every variant)
 - `liveBreadcrumbItem.flex-shrink`: none (same in every variant)
 - `liveSeparator.display`: none (same in every variant)
@@ -1157,10 +1161,12 @@ Figma: AccordionItem (236:1875)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.opacity`: none (same in every variant)
+- `root.width`: none (same in every variant)
 - `header.background`: State
 - `header.box-shadow`: Style, State
 - `header.display`: none (same in every variant)
 - `header.flex-direction`: none (same in every variant)
+- `header.min-height`: Size
 - `header.opacity`: none (same in every variant)
 - `header.padding`: Size
 - `label.color`: State
@@ -1211,9 +1217,9 @@ Figma: Viewports / accordion (1896:1280)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `accordionMobile.align-self`: Viewport
 - `accordionMobile.color`: Viewport
@@ -1233,11 +1239,11 @@ Figma: Viewports / accordion (1896:1280)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveSmall.align-self`: none (same in every variant)
 - `liveSmall.background`: none (same in every variant)
 - `liveSmall.box-shadow`: none (same in every variant)
@@ -1401,9 +1407,9 @@ Figma: Viewports / carousel (1896:82)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `carouselControlsMobile.align-self`: Viewport
 - `carouselControlsMobile.color`: Viewport
@@ -1423,11 +1429,11 @@ Figma: Viewports / carousel (1896:82)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveNavControl.display`: none (same in every variant)
 - `liveNavControl.flex-shrink`: none (same in every variant)
 - `livePaginationDot.display`: none (same in every variant)
@@ -1612,9 +1618,9 @@ Figma: Viewports / avatar (1897:122)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `avatarMobile.align-self`: Viewport
 - `avatarMobile.color`: Viewport
@@ -1634,11 +1640,11 @@ Figma: Viewports / avatar (1897:122)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveAvatarIdentity.display`: none (same in every variant)
 - `liveAvatarIdentity.flex-shrink`: none (same in every variant)
 - `liveAvatarGlyph.display`: none (same in every variant)
@@ -1715,6 +1721,7 @@ Figma: Alert (516:2837)
 - `visualContainer.flex-shrink`: none (same in every variant)
 - `visualContainer.flex-wrap`: none (same in every variant)
 - `visualContainer.gap`: Size
+- `visualContainer.min-height`: Size, +1 variant override
 - `visualContainer.opacity`: none (same in every variant)
 - `visualContainer.overflow`: none (same in every variant)
 - `visualContainer.padding`: Size
@@ -1785,9 +1792,9 @@ Figma: Viewports / alert (1897:928)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `alertMobile.align-self`: Viewport
 - `alertMobile.color`: Viewport
@@ -1807,11 +1814,11 @@ Figma: Viewports / alert (1897:928)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveAlert.align-self`: none (same in every variant)
 - `liveAlert.display`: none (same in every variant)
 - `liveAlert.flex-shrink`: none (same in every variant)
@@ -2137,9 +2144,9 @@ Figma: Viewports / dialog (1897:1797)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `dialogMobile.align-self`: Viewport
 - `dialogMobile.color`: Viewport
@@ -2159,11 +2166,11 @@ Figma: Viewports / dialog (1897:1797)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveDialog.align-self`: none (same in every variant)
 - `liveDialog.display`: none (same in every variant)
 - `liveDialog.flex-shrink`: none (same in every variant)
@@ -2441,9 +2448,9 @@ Figma: Viewports / Radio (1897:2646)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `radioMobile.align-self`: Viewport
 - `radioMobile.color`: Viewport
@@ -2463,11 +2470,11 @@ Figma: Viewports / Radio (1897:2646)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveRadioControl.display`: none (same in every variant)
 - `liveRadioControl.flex-shrink`: none (same in every variant)
 - `liveRadioField.align-self`: none (same in every variant)
@@ -2525,9 +2532,9 @@ Figma: Viewports / Dropdown (1897:3885)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `dropdownMobile.align-self`: Viewport
 - `dropdownMobile.color`: Viewport
@@ -2547,11 +2554,11 @@ Figma: Viewports / Dropdown (1897:3885)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveDropdownTrigger.align-self`: none (same in every variant)
 - `liveDropdownTrigger.display`: none (same in every variant)
 - `liveDropdownTrigger.flex-shrink`: none (same in every variant)
@@ -2835,9 +2842,9 @@ Figma: Viewports / Form (1898:622)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `formMobile.align-self`: Viewport
 - `formMobile.color`: Viewport
@@ -2857,11 +2864,11 @@ Figma: Viewports / Form (1898:622)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveInputControl.align-self`: none (same in every variant)
 - `liveInputControl.display`: none (same in every variant)
 - `liveInputControl.flex-shrink`: none (same in every variant)
@@ -3264,9 +3271,9 @@ Figma: Viewports / divider (1896:183)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `dividerMobile.align-self`: Viewport
 - `dividerMobile.color`: Viewport
@@ -3286,11 +3293,11 @@ Figma: Viewports / divider (1896:183)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveDivider.align-self`: none (same in every variant)
 - `liveDivider.display`: none (same in every variant)
 - `liveDivider.flex-shrink`: none (same in every variant)
@@ -3349,6 +3356,7 @@ Figma: Date Picker (660:4998)
 - `root.flex-wrap`: none (same in every variant)
 - `root.gap`: none (same in every variant)
 - `root.opacity`: none (same in every variant)
+- `root.width`: Type
 - `fieldRow.align-items`: Type
 - `fieldRow.align-self`: Type
 - `fieldRow.background`: Type, State
@@ -3533,6 +3541,7 @@ Figma: Date Picker (660:4998)
 - `fieldsRow.opacity`: Type
 - `fieldsRow.order`: Type
 - `fieldsRow.overflow`: Type
+- `fieldsRow.width`: Type
 - `fieldRow2.align-items`: Type
 - `fieldRow2.background`: Type, +1 variant override
 - `fieldRow2.border-radius`: Type
@@ -4053,9 +4062,9 @@ Figma: Viewports / Date Picker (1898:2113)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `datePickerMobile.align-self`: Viewport
 - `datePickerMobile.color`: Viewport
@@ -4075,11 +4084,11 @@ Figma: Viewports / Date Picker (1898:2113)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveDatePicker.align-self`: none (same in every variant)
 - `liveDatePicker.display`: none (same in every variant)
 - `liveDatePicker.flex-shrink`: none (same in every variant)
@@ -4192,9 +4201,9 @@ Figma: Viewports / Switch (1896:279)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `switchMobile.align-self`: Viewport
 - `switchMobile.color`: Viewport
@@ -4214,11 +4223,11 @@ Figma: Viewports / Switch (1896:279)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveSwitch.display`: none (same in every variant)
 - `liveSwitch.flex-shrink`: none (same in every variant)
 - `switchTablet.align-self`: Viewport
@@ -4435,9 +4444,9 @@ Figma: Viewports / Input (1898:3295)
 - `root.display`: none (same in every variant)
 - `root.flex-direction`: none (same in every variant)
 - `root.flex-wrap`: none (same in every variant)
-- `root.gap`: none (same in every variant)
+- `root.gap`: Viewport
 - `root.opacity`: none (same in every variant)
-- `root.padding`: none (same in every variant)
+- `root.padding`: Viewport
 - `root.width`: Viewport
 - `inputMobile.align-self`: Viewport
 - `inputMobile.color`: Viewport
@@ -4457,11 +4466,11 @@ Figma: Viewports / Input (1898:3295)
 - `responsiveContent.flex-direction`: none (same in every variant)
 - `responsiveContent.flex-shrink`: none (same in every variant)
 - `responsiveContent.flex-wrap`: none (same in every variant)
-- `responsiveContent.gap`: none (same in every variant)
+- `responsiveContent.gap`: Viewport
 - `responsiveContent.opacity`: none (same in every variant)
 - `responsiveContent.order`: none (same in every variant)
 - `responsiveContent.overflow`: none (same in every variant)
-- `responsiveContent.padding`: none (same in every variant)
+- `responsiveContent.padding`: Viewport
 - `liveInput.align-self`: none (same in every variant)
 - `liveInput.display`: none (same in every variant)
 - `liveInput.flex-shrink`: none (same in every variant)

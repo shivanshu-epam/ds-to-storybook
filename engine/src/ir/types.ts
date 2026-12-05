@@ -36,6 +36,11 @@ export interface IRStyle {
   /** Auto-layout sizing of this node inside its parent. */
   sizingH?: 'FIXED' | 'HUG' | 'FILL';
   sizingV?: 'FIXED' | 'HUG' | 'FILL';
+  /** Auto-layout size limits: a header at least 40px tall, a field at most 480px wide. */
+  minWidth?: number;
+  maxWidth?: number;
+  minHeight?: number;
+  maxHeight?: number;
   /** Auto-layout alignment of this node's children. */
   primaryAlign?: string;
   counterAlign?: string;

@@ -9,10 +9,10 @@
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
-  gap: var(--space-stack-md);
+  gap: var(--space-stack-xl);
   opacity: 1;
   overflow: hidden;
-  padding: var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm);
+  padding: var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
   width: 420px;
 }
 
@@ -37,7 +37,7 @@
   flex-direction: column;
   flex-shrink: 1;
   flex-wrap: nowrap;
-  gap: var(--space-stack-md);
+  gap: var(--space-stack-xl);
   opacity: 1;
   overflow: hidden;
 }
