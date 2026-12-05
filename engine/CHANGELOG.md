@@ -2,6 +2,18 @@
 
 All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`, which installs the `ds-sync` command) and the Claude Code plugin (`ds-sync@ds-sync`) are released together under one version.
 
+## Unreleased
+
+### Sizes as Figma resolves them
+
+Found by the visual check's causes, and fixed in the generator, so every design system gets them:
+
+- **Size limits:** Figma's auto-layout minimum and maximum sizes (`minHeight`, `minWidth`, `maxHeight`, `maxWidth`) are read and become `min-height`, `min-width`, `max-height` and `max-width`. Accordion's header is at least 40 px tall, as designed, and ListItem's and Alert's limits apply too.
+- **Hugging frames with nothing to hug:** a frame set to hug its contents, whose visible children all fill it along that axis, keeps its Figma size, as Figma does. A date field stays 280 px wide instead of shrinking to its text.
+- **Fixed root sizes:** a component whose Figma frame has a fixed width or height keeps it in the role-based templates (checkbox, radio, accordion, action) too. A checkbox field stays 320 px wide.
+- **Variables with modes:** without variable ids, a bound value is matched to a token by its value. That match was kept per Figma variable, so a variable that is 16 px in one frame and 32 px in another (a viewport or density mode) rendered 16 px everywhere. It is now kept per variable and value. A radio group's items are 32 px apart, as in Figma, and each Viewports sheet gets its own spacing. Exporting the variables again with the ds-sync Figma plugin (which records their ids) also gives each value its own token name.
+- **Read-only checkboxes:** when a read-only checkbox field in Figma places the control in another state (often Disabled), the read-only checkbox draws its box that way too, from the same rule.
+
 ## 0.4.0
 
 Code mode for a whole library, and Storybooks ready for AI coding agents with their accuracy shown on a quality report. A Storybook of the team's real components shows everything Figma designs, and what name matching cannot settle is decided once and reviewed. Every generated Storybook has Storybook's MCP server, `AGENTS.md` and `contract.json`; the visual check gives each difference a cause; `ds-sync quality` shows the four accuracy gates; `scripts/demo.sh` runs it all. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.

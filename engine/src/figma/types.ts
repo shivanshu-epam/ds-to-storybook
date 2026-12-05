@@ -49,6 +49,11 @@ export interface FigmaNode {
   /** Radians. */
   rotation?: number;
   layoutSizingHorizontal?: 'FIXED' | 'HUG' | 'FILL';
+  /** Auto-layout size limits (Figma "min/max width/height"). */
+  minWidth?: number;
+  maxWidth?: number;
+  minHeight?: number;
+  maxHeight?: number;
   layoutSizingVertical?: 'FIXED' | 'HUG' | 'FILL';
   primaryAxisAlignItems?: 'MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN';
   counterAxisAlignItems?: 'MIN' | 'CENTER' | 'MAX' | 'BASELINE';

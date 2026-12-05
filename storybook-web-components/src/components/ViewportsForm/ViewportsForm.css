@@ -8,9 +8,7 @@
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
-  gap: var(--space-stack-xl);
   opacity: 1;
-  padding: var(--space-stack-md) var(--space-inline-lg) var(--space-stack-md) var(--space-inline-lg);
 }
 
 .root .responsiveContent {
@@ -21,11 +19,9 @@
   flex-direction: column;
   flex-shrink: 1;
   flex-wrap: nowrap;
-  gap: var(--space-stack-md);
   opacity: 1;
   order: 1;
   overflow: hidden;
-  padding: var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm);
 }
 
 .root .liveInputControl {
@@ -47,14 +43,20 @@
 }
 
 .root:where([data-viewport="mobile"]) {
+  gap: var(--space-stack-xl);
+  padding: var(--space-stack-md) var(--space-inline-lg) var(--space-stack-md) var(--space-inline-lg);
   width: 390px;
 }
 
 .root:where([data-viewport="tablet"]) {
+  gap: var(--space-stack-2xl);
+  padding: var(--space-stack-lg) var(--space-stack-xl) var(--space-stack-lg) var(--space-stack-xl);
   width: 768px;
 }
 
 .root:where([data-viewport="desktop"]) {
+  gap: var(--space-indent-level-4);
+  padding: var(--size-avatar-lg) var(--size-20) var(--size-avatar-lg) var(--size-20);
   width: 1440px;
 }
 
@@ -78,6 +80,21 @@
 
 .root:where([data-viewport="desktop"]) .formMobile {
   display: none;
+}
+
+.root:where([data-viewport="mobile"]) .responsiveContent {
+  gap: var(--space-stack-md);
+  padding: var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm) var(--space-stack-sm);
+}
+
+.root:where([data-viewport="tablet"]) .responsiveContent {
+  gap: var(--space-stack-lg);
+  padding: var(--space-stack-md) var(--space-stack-md) var(--space-stack-md) var(--space-stack-md);
+}
+
+.root:where([data-viewport="desktop"]) .responsiveContent {
+  gap: var(--space-stack-xl);
+  padding: var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
 }
 
 .root:where([data-viewport="tablet"]) .formTablet {

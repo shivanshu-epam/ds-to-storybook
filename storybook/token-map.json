@@ -728,7 +728,7 @@
         "tablet"
       ],
       "variableId": "VariableID:1536:13",
-      "token": "--space-stack-md",
+      "token": "--space-stack-lg",
       "reason": "bound"
     },
     {
@@ -740,7 +740,7 @@
         "tablet"
       ],
       "variableId": "VariableID:1536:20",
-      "token": "--space-inline-lg",
+      "token": "--space-stack-xl",
       "reason": "bound"
     },
     {
@@ -752,7 +752,7 @@
         "tablet"
       ],
       "variableId": "VariableID:1536:16",
-      "token": "--space-stack-xl",
+      "token": "--space-stack-2xl",
       "reason": "bound"
     },
     {
@@ -765,7 +765,7 @@
         "desktop"
       ],
       "variableId": "VariableID:1536:13",
-      "token": "--space-stack-md",
+      "token": "--size-avatar-lg",
       "reason": "bound"
     },
     {
@@ -777,7 +777,7 @@
         "desktop"
       ],
       "variableId": "VariableID:1536:20",
-      "token": "--space-inline-lg",
+      "token": "--size-20",
       "reason": "bound"
     },
     {
@@ -789,7 +789,7 @@
         "desktop"
       ],
       "variableId": "VariableID:1536:16",
-      "token": "--space-stack-xl",
+      "token": "--space-indent-level-4",
       "reason": "bound"
     },
     {
@@ -838,7 +838,7 @@
         "tablet"
       ],
       "variableId": "VariableID:1536:17",
-      "token": "--space-stack-sm",
+      "token": "--space-stack-md",
       "reason": "bound"
     },
     {
@@ -850,7 +850,7 @@
         "tablet"
       ],
       "variableId": "VariableID:1536:12",
-      "token": "--space-stack-md",
+      "token": "--space-stack-lg",
       "reason": "bound"
     },
     {
@@ -863,7 +863,7 @@
         "desktop"
       ],
       "variableId": "VariableID:1536:17",
-      "token": "--space-stack-sm",
+      "token": "--space-stack-lg",
       "reason": "bound"
     },
     {
@@ -875,7 +875,7 @@
         "desktop"
       ],
       "variableId": "VariableID:1536:12",
-      "token": "--space-stack-md",
+      "token": "--space-stack-xl",
       "reason": "bound"
     },
     {

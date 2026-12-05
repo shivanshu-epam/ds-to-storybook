@@ -1837,6 +1837,14 @@
   display: none;
 }
 
+.root:where([data-type="single"]) {
+  width: 280px;
+}
+
+.root:where([data-type="date-time"]) {
+  width: 320px;
+}
+
 .root:where([data-type="single"]) .fieldRow {
   align-items: center;
   align-self: stretch;
@@ -1924,6 +1932,7 @@
   opacity: 1;
   order: 0;
   overflow: hidden;
+  width: 576px;
 }
 
 .root:where([data-type="single"]) .fieldsRow {

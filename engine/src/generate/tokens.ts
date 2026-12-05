@@ -194,7 +194,9 @@ export interface TokenDecision {
  * Maps a Figma value to a token. Figma's variable ids cannot be resolved to names
  * without the Enterprise Variables API, so a bound value is matched by its
  * resolved value, scored by collection (semantic wins) and name hints, and the
- * choice is kept per variable id so one Figma variable always maps to one token.
+ * choice is kept per variable id and value, so one Figma variable maps to one token
+ * for each value it takes (a variable with modes takes several: 16px on one frame,
+ * 32px on another, and each must render as Figma draws it).
  * Values that are raw in Figma stay raw.
  */
 export class TokenResolver {
@@ -239,10 +241,11 @@ export class TokenResolver {
       this.record({ value, hint, variableId, token: own.cssVar, reason: 'bound-by-id' });
       return `var(${own.cssVar})`;
     }
-    let row = this.chosen.get(variableId);
+    const key = `${variableId}|${value.toLowerCase()}`;
+    let row = this.chosen.get(key);
     if (row === undefined) {
       row = this.best(value, strong, weak);
-      this.chosen.set(variableId, row);
+      this.chosen.set(key, row);
     }
     if (!row) {
       this.record({ value, hint, variableId, reason: 'no-matching-token' });
