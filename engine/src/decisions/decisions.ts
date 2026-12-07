@@ -29,7 +29,31 @@ export interface PropDecision {
   confidence?: number;
   /** What in the source supports the decision (Figma names, layers, docs text). */
   evidence?: string[];
+  /** What the AI proposed. Kept until a person decides, so an edit or a rejection becomes a lesson (see Lesson). */
+  ai?: { name?: string; description?: string };
 }
+
+/**
+ * A correction a person made to an AI proposal: they accepted a different name or description, or rejected it.
+ * Later proposals follow these (ds-sync review puts the relevant ones in each review file), so the AI learns the
+ * team's conventions from its reviews, with no extra AI calls.
+ */
+export interface Lesson {
+  set: string;
+  figma: string;
+  field: 'name' | 'description';
+  /** What the AI proposed. */
+  ai: string;
+  /** What the person accepted instead; absent when they rejected it. */
+  person?: string;
+  verdict: 'edited' | 'rejected';
+  by?: string;
+  /** YYYY-MM-DD. */
+  date: string;
+}
+
+/** Lessons kept in the file: the most recent. */
+export const MAX_LESSONS = 200;
 
 /** One sentence of usage guidance and the evidence it rests on (ids into UsageDecision.sources). */
 export interface UsageSentence {
@@ -125,6 +149,8 @@ export interface DecisionsFile {
   version: 1;
   /** Keyed by the Figma component set name. */
   sets: Record<string, SetDecision>;
+  /** Corrections people made to AI proposals, oldest first (see Lesson). */
+  lessons?: Lesson[];
 }
 
 export type ApplyLevel = 'accepted' | 'proposed' | 'none';
@@ -159,6 +185,10 @@ export function validateDecisions(file: unknown, ir?: FigmaIR): DecisionProblem[
   if (!f || typeof f !== 'object') return [{ set: '', severity: 'error', message: 'Not a JSON object.' }];
   if (f.version !== 1) err('', 'version must be 1.');
   if (!f.sets || typeof f.sets !== 'object') return [...out, { set: '', severity: 'error', message: '"sets" must be an object keyed by Figma component set name.' }];
+  if (f.lessons !== undefined && !Array.isArray(f.lessons)) err('', '"lessons" must be an array.');
+  for (const [i, l] of (Array.isArray(f.lessons) ? f.lessons : []).entries()) {
+    if (!l || typeof l !== 'object' || !l.set || !l.figma || !['name', 'description'].includes(l.field) || typeof l.ai !== 'string' || !['edited', 'rejected'].includes(l.verdict)) err('', `lessons[${i}]: needs set, figma, field (name or description), ai and verdict (edited or rejected).`);
+  }
   const byName = new Map<string, IRComponentSet[]>();
   for (const s of ir?.components ?? []) byName.set(s.name, [...(byName.get(s.name) ?? []), s]);
   for (const [setName, d] of Object.entries(f.sets)) {
@@ -360,9 +390,9 @@ export function decidedSetDescription(set: Pick<IRComponentSet, 'name'>): string
  * accept. A rejected set is kept as it is. */
 export function mergeProposal(file: DecisionsFile, setName: string, proposal: SetDecision): 'added' | 'updated' | 'revised' | 'kept' {
   const current = file.sets[setName];
-  if (!current) { file.sets[setName] = { ...proposal, status: 'proposed' }; return 'added'; }
+  if (!current) { file.sets[setName] = { ...withAi(proposal), status: 'proposed' }; return 'added'; }
   // Usage guidance has its own status and its own skill: a new interpretation keeps it.
-  if (current.status === 'proposed') { file.sets[setName] = { ...proposal, ...(current.usage ? { usage: current.usage } : {}), ...(current.code ? { code: current.code } : {}), status: 'proposed' }; return 'updated'; }
+  if (current.status === 'proposed') { file.sets[setName] = { ...withAi(proposal), ...(current.usage ? { usage: current.usage } : {}), ...(current.code ? { code: current.code } : {}), status: 'proposed' }; return 'updated'; }
   if (current.status === 'rejected') return 'kept';
   let revised = false;
   for (const [figma, pd] of Object.entries(proposal.props ?? {})) {
@@ -372,11 +402,17 @@ export function mergeProposal(file: DecisionsFile, setName: string, proposal: Se
     // Accepted wording stays: only a missing description is proposed.
     const description = pd.description && !cur?.description ? pd.description : undefined;
     if (!name && !description) { if (cur?.revision) { delete cur.revision; } continue; }
-    current.props = { ...current.props, [figma]: { ...cur, revision: { ...(name ? { name } : {}), ...(description ? { description } : {}), ...(pd.confidence !== undefined ? { confidence: pd.confidence } : {}), evidence: pd.evidence ?? [] } } };
+    current.props = { ...current.props, [figma]: { ...cur, revision: { ...(name ? { name } : {}), ...(description ? { description } : {}), ...(pd.confidence !== undefined ? { confidence: pd.confidence } : {}), evidence: pd.evidence ?? [] }, ai: { ...(name ? { name } : {}), ...(description ? { description } : {}) } } };
     revised = true;
   }
   if (revised && proposal.setHash) current.setHash = proposal.setHash;
   return revised ? 'revised' : 'kept';
+}
+
+/** A proposal with each property's name and description also kept as the AI's original. */
+function withAi(d: SetDecision): SetDecision {
+  if (!d.props) return d;
+  return { ...d, props: Object.fromEntries(Object.entries(d.props).map(([k, p]) => [k, p.name || p.description ? { ...p, ai: { ...(p.name ? { name: p.name } : {}), ...(p.description ? { description: p.description } : {}) } } : p])) };
 }
 
 /** Sets with something waiting for a person: a proposed set, or revisions of properties in an accepted set. */
@@ -384,21 +420,56 @@ export function hasProposals(d: SetDecision): boolean {
   return d.status === 'proposed' || Object.values(d.props ?? {}).some((p) => p.revision) || d.usage?.status === 'proposed' || d.code?.status === 'proposed';
 }
 
-/** Accepts or rejects a set's proposals: the set itself when proposed, otherwise the revisions in it. */
-export function decide(d: SetDecision, action: 'accept' | 'reject'): void {
+/**
+ * Accepts or rejects a set's proposals: the set itself when proposed, otherwise the revisions in it. Returns the
+ * lessons: where the person accepted something other than what the AI proposed (they edited the entry first), or
+ * rejected it. Properties keep no AI original once decided.
+ */
+export function decide(d: SetDecision, action: 'accept' | 'reject', ctx: { set: string; by?: string; date: string } = { set: '', date: '' }): Lesson[] {
+  const lessons: Lesson[] = [];
+  const wasProposed = d.status === 'proposed';
   if (d.status === 'proposed') d.status = action === 'accept' ? 'accepted' : 'rejected';
   if (d.usage?.status === 'proposed') d.usage.status = action === 'accept' ? 'accepted' : 'rejected';
   if (d.code?.status === 'proposed') d.code.status = action === 'accept' ? 'accepted' : 'rejected';
-  for (const p of Object.values(d.props ?? {})) {
-    if (!p.revision) continue;
-    if (action === 'accept') {
+  for (const [figma, p] of Object.entries(d.props ?? {})) {
+    // Only what this decision covers: every property of a proposed set, or a revision of an accepted one.
+    if (!wasProposed && !p.revision) continue;
+    if (p.revision && action === 'accept') {
       if (p.revision.name) p.name = p.revision.name;
       if (p.revision.description) p.description = p.revision.description;
       if (p.revision.confidence !== undefined) p.confidence = p.revision.confidence;
       if (p.revision.evidence?.length) p.evidence = p.revision.evidence;
     }
+    if (p.ai && ctx.set) {
+      const lesson = (field: 'name' | 'description', person: string | undefined) => {
+        const ai = p.ai![field];
+        if (!ai) return;
+        if (action === 'reject') lessons.push({ set: ctx.set, figma, field, ai, verdict: 'rejected', ...(ctx.by ? { by: ctx.by } : {}), date: ctx.date });
+        else if (person !== undefined && person !== ai) lessons.push({ set: ctx.set, figma, field, ai, person, verdict: 'edited', ...(ctx.by ? { by: ctx.by } : {}), date: ctx.date });
+      };
+      lesson('name', p.name);
+      lesson('description', p.description);
+    }
     delete p.revision;
+    delete p.ai;
   }
+  return lessons;
+}
+
+/** Adds lessons to the file, keeping the most recent MAX_LESSONS and no exact repeats. */
+export function addLessons(file: DecisionsFile, lessons: Lesson[]): void {
+  if (!lessons.length) return;
+  const key = (l: Lesson) => `${l.set}|${l.figma}|${l.field}|${l.ai}|${l.person ?? ''}|${l.verdict}`;
+  const fresh = new Set(lessons.map(key));
+  file.lessons = [...(file.lessons ?? []).filter((l) => !fresh.has(key(l))), ...lessons].slice(-MAX_LESSONS);
+}
+
+/** The lessons that matter for these Figma properties: the same property name first, then the most recent; at most n. */
+export function relevantLessons(lessons: Lesson[] | undefined, figmaProps: string[], n = 20): Lesson[] {
+  const all = [...(lessons ?? [])].reverse();
+  const names = new Set(figmaProps.map((x) => x.toLowerCase()));
+  const same = all.filter((l) => names.has(l.figma.toLowerCase()));
+  return [...same, ...all.filter((l) => !same.includes(l))].slice(0, n);
 }
 
 /** Lines for GENERATION-REPORT.md. */

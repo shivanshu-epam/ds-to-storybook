@@ -138,6 +138,19 @@
                     "type": "string",
                     "pattern": "^[A-Z][A-Za-z0-9]*$"
                   }
+                },
+                "ai": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "What the AI proposed, kept so a person's edit can become a lesson when they accept (ds-sync decisions accept).",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -462,6 +475,59 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "lessons": {
+      "type": "array",
+      "description": "Corrections people made to AI proposals: later proposals follow them (ds-sync review puts the relevant ones in each review file).",
+      "items": {
+        "type": "object",
+        "required": [
+          "set",
+          "figma",
+          "field",
+          "ai",
+          "verdict",
+          "date"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "set": {
+            "type": "string",
+            "description": "Figma component set."
+          },
+          "figma": {
+            "type": "string",
+            "description": "Figma property."
+          },
+          "field": {
+            "enum": [
+              "name",
+              "description"
+            ]
+          },
+          "ai": {
+            "type": "string",
+            "description": "What the AI proposed."
+          },
+          "person": {
+            "type": "string",
+            "description": "What the person accepted instead (absent when rejected)."
+          },
+          "verdict": {
+            "enum": [
+              "edited",
+              "rejected"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD."
           }
         }
       }

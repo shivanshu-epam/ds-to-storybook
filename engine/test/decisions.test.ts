@@ -163,7 +163,8 @@ describe('decisions (hybrid phase 1)', () => {
     expect(mergeProposal(file, 'Chip', proposal)).toBe('revised');
     const chip = file.sets.Chip!;
     expect(chip.status).toBe('accepted');
-    expect(chip.props!.intent).toEqual({ description: 'Sets the tone.', revision: { name: 'color', confidence: 0.9, evidence: ['Badge and Alert use color'] } });
+    // The AI's proposal is also kept as is, so a person's edit to it can become a lesson.
+    expect(chip.props!.intent).toEqual({ description: 'Sets the tone.', revision: { name: 'color', confidence: 0.9, evidence: ['Badge and Alert use color'] }, ai: { name: 'color' } });
     expect(chip.props!.size!.revision).toBeUndefined();
     expect(hasProposals(chip)).toBe(true);
     expect(activeDecisions(file, 'accepted').get('Chip')!.props.get('intent')).toEqual({ description: 'Sets the tone.' });

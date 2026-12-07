@@ -622,7 +622,18 @@ Still to do:
 
 **Cost stays a choice.** The engine needs no AI. This is the one check that needs it, so it runs only on demand, with a cap per screen, and the quality report shows its last result for information, not as a gate.
 
-## 26. Reproduce
+## 26. Learning from reviews (7 Dec 2026)
+
+A person reviewing AI proposals teaches the team's conventions every time they change one: `hasIcon` becomes `showIcon`, a long description becomes "Shows the icon." Until now that knowledge stayed in the accepted entry, and the next proposal could repeat the same mistake on another component.
+
+**How it works now:**
+- **Keep the original:** proposals keep the AI's original (`ai`) until a person decides.
+- **Record the correction:** `decisions accept` / `reject` records any difference, or a rejection, as a lesson in `ds-sync.decisions.json`.
+- **Use it next time:** `ds-sync review` gives each review file the lessons that matter for its properties, and the interpret skill follows them.
+
+The model never changes and no extra AI call is made. The lessons are data that travel with the decisions file, so a reviewer can read, edit or delete them like any other entry. Measuring the gain: run `ds-sync eval` on Blade (section 7) before and after a review round.
+
+## 27. Reproduce
 
 - Blade Storybook inventory: `fetch('https://blade.razorpay.com/index.json')`.
 - Blade source: `git clone --depth 1 --filter=blob:none --sparse https://github.com/razorpay/blade`, with sparse paths `packages/blade/src/components` and `packages/blade-plugin`.

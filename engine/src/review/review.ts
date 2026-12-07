@@ -2,7 +2,7 @@
 // interpret-component skill) needs to decide code names and descriptions, and nothing else. Deterministic.
 import { join } from 'node:path';
 
-import { setActiveDecisions, type DecisionsFile } from '../decisions/decisions.ts';
+import { relevantLessons, setActiveDecisions, type DecisionsFile, type Lesson } from '../decisions/decisions.ts';
 import type { Discovery } from '../discover/discover.ts';
 import { isBuildingBlock } from '../generate/docs.ts';
 import { camel, propPlan, SLOT_TEMPLATES } from '../generate/templates/generic.ts';
@@ -70,6 +70,8 @@ export interface ReviewItem {
   vocabulary: VocabularyEntry[];
   /** What a decision may and may not contain. */
   contract: string[];
+  /** Corrections this team made to earlier AI proposals (same property names first, then the most recent): follow them. */
+  lessons: Lesson[];
 }
 
 const STOP = new Set(['show', 'has', 'is', 'with', 'enable', 'enabled', 'visible']);
@@ -128,6 +130,7 @@ const CONTRACT = [
   'Every name and description needs evidence: quote the Figma names, layers or docs text it rests on.',
   'confidence 0 to 1. Below 0.7, also add a question for a person.',
   'Never invent properties, values, behaviour or copy. What the evidence cannot settle goes in questions.',
+  'lessons are corrections this team made to earlier AI proposals: follow the conventions they show (a name a person changed, a wording they preferred, a proposal they rejected). Do not propose again what a lesson rejected.',
 ];
 
 function hintsFor(set: IRComponentSet, props: ReviewProperty[]): string[] {
@@ -203,6 +206,7 @@ export function buildReview(ir: FigmaIR, discovery: Discovery, decisions?: Decis
       hints: sets.flatMap(({ set }, i) => hintsFor(set, reviewSets[i]!.properties)),
       vocabulary: [],
       contract: CONTRACT,
+      lessons: relevantLessons(decisions?.lessons, reviewSets.flatMap((r) => r.properties.map((x) => x.figma))),
     });
   }
   const all = items.flatMap((it) => it.sets);

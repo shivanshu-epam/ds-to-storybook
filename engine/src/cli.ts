@@ -24,7 +24,7 @@ import { extractIR } from './ir/extract.ts';
 import { loadIR, paths, stepAnalyze, stepExtract, stepReport, stepSpecs } from './pipeline.ts';
 import { loadDotEnv, writeJson, writeText } from './util/core.ts';
 import { baselineOf, checkMarkdown, checkSpecs, loadSpecs, type Baseline, type CheckResult } from './docspec/check.ts';
-import { decide, hasProposals, activeDecisions, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel } from './decisions/decisions.ts';
+import { addLessons, decide, hasProposals, activeDecisions, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel, type Lesson } from './decisions/decisions.ts';
 import { buildReview, writeReview } from './review/review.ts';
 import { lintDocs, lintMarkdown } from './docs/lint.ts';
 import { VERSION } from './version.ts';
@@ -483,14 +483,18 @@ async function main() {
       } else if (action === 'accept' || action === 'reject') {
         if (!values.only) throw new Error('Name the sets: --only "<Figma set>,<Figma set>" (or --only all).');
         const names = values.only === 'all' ? Object.keys(file.sets).filter((n) => hasProposals(file.sets[n]!)) : values.only.split(',').map((x) => x.trim());
+        const date = new Date().toISOString().slice(0, 10);
+        const lessons: Lesson[] = [];
         for (const n of names) {
           const d = file.sets[n];
           if (!d) { log(`Not in the file: ${n}`); continue; }
-          decide(d, action);
+          // Where the person changed or rejected what the AI proposed, later proposals learn from it.
+          lessons.push(...decide(d, action, { set: n, ...(values.by ? { by: values.by } : {}), date }));
           if (values.by) d.by = `${d.by ? `${d.by}; ` : ''}${action}ed by ${values.by}`;
         }
+        addLessons(file, lessons);
         writeText(decisionsPath, JSON.stringify(file, null, 2) + '\n');
-        log(`Decisions: ${names.length} set(s) ${action}ed.`);
+        log(`Decisions: ${names.length} set(s) ${action}ed.${lessons.length ? ` ${lessons.length} correction(s) of AI proposals kept as lessons for later proposals.` : ''}`);
       } else throw new Error(`Unknown decisions action "${action}" (validate, accept, reject).`);
       break;
     }

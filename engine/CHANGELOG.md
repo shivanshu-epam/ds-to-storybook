@@ -30,6 +30,12 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 - **AI only for what's new (optional):** with `sync.interpret` and an `ANTHROPIC_API_KEY` secret, the workflow asks Claude for code names and descriptions of components without an accepted decision. Each call is capped (`sync.interpretBudget`), and the answers arrive in the pull request as proposals for a person to accept.
 - **Quality report in the workflow:** it now writes the quality report too, so each update's accuracy is compared with the last one.
 
+### Learning from reviews
+
+- **Corrections become lessons.** When a person edits an AI proposal before accepting it (another name, a shorter description) or rejects it, `ds-sync decisions accept` / `reject` keeps the correction in `lessons` in `ds-sync.decisions.json`, with who made it and when. For this, proposals keep the AI's original wording (`ai`) until a person decides.
+- **Later proposals follow them.** `ds-sync review` puts the relevant lessons in each review file: corrections to properties with the same Figma name first, then the most recent, up to 20. The `interpret-component` skill follows the conventions they show and never proposes again what a person rejected. It costs nothing extra: no AI calls, a few lines of evidence.
+- The file keeps the 200 most recent lessons, without repeats. Existing decisions files stay valid. The schema and `ds-sync decisions validate` know the new fields.
+
 ### Sizes as Figma resolves them
 
 Found by the visual check's causes, and fixed in the generator, so every design system gets them:
