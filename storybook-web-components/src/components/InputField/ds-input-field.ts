@@ -31,8 +31,8 @@ export class DsInputField extends LitElement {
   declare helperMessage: boolean;
   /** Figma: Label/Text */
   declare labelText: string;
-  /** Figma: Value/Text */
-  declare valueText: string;
+  /** Not set: the text Figma shows in the current variant. */
+  declare valueText: string | undefined;
   /** Figma: Helper/Text */
   declare helperText: string;
   /** Figma: Error/Text */
@@ -49,7 +49,7 @@ export class DsInputField extends LitElement {
     this.required = false;
     this.helperMessage = false;
     this.labelText = "Email address";
-    this.valueText = "Enter your email";
+    this.valueText = undefined;
     this.helperText = "We'll never share your email";
     this.errorText = "Enter a valid email address";
     this.successText = "Email verified";
@@ -61,7 +61,7 @@ export class DsInputField extends LitElement {
           <span class="label" part="label">${this.labelText}</span>
           ${this.required ? html`<span class="required" part="required">${"*"}</span>` : nothing}
         </div>
-        <span class="control" part="control"><ds-input-control></ds-input-control></span>
+        <span class="control" part="control"><ds-input-control .value=${this.valueText ?? (({"invalid":"jordan@company.com","success":"jordan@company.com"} as Record<string, string>)[String(this.state)] ?? "Enter your email")}></ds-input-control></span>
         ${this.helperMessage ? html`<span class="helperText" part="helperText">${this.helperText}</span>` : nothing}
         <div class="statusRow" part="statusRow">
           <span class="errorIcon" part="errorIcon" aria-hidden="true">${icon("statusError16")}</span>

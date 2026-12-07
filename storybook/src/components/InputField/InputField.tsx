@@ -29,7 +29,7 @@ export interface InputFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   'data-force-state'?: string;
 }
 
-export function InputField({ state = 'default', disabled = false, required = false, helperMessage = false, labelText = 'Email address', valueText = 'Enter your email', helperText = 'We\'ll never share your email', errorText = 'Enter a valid email address', successText = 'Email verified', className, ...rest }: InputFieldProps) {
+export function InputField({ state = 'default', disabled = false, required = false, helperMessage = false, labelText = 'Email address', valueText = (({"invalid":"jordan@company.com","success":"jordan@company.com"} as Record<string, string>)[String(state)] ?? "Enter your email"), helperText = 'We\'ll never share your email', errorText = 'Enter a valid email address', successText = 'Email verified', className, ...rest }: InputFieldProps) {
   return (
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-state={state} data-disabled={disabled ? '' : undefined} aria-disabled={disabled || undefined} {...rest}>
       <div className={styles.labelRow} data-layer="labelRow">
@@ -38,7 +38,7 @@ export function InputField({ state = 'default', disabled = false, required = fal
           <span className={styles.required} data-layer="required">{"*"}</span>
         )}
       </div>
-      <span className={styles.control} data-layer="control"><InputControl /></span>
+      <span className={styles.control} data-layer="control"><InputControl value={valueText} /></span>
       {helperMessage && (
         <span className={styles.helperText} data-layer="helperText">{helperText}</span>
       )}

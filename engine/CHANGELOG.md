@@ -26,6 +26,8 @@ Components placed inside other components (a form's fields, a menu's items, a di
 - **Swapped icons** keep their own size (a 16 px check where the slot's default icon is 20 px).
 - **Dialogs placed in a design** (a sheet showing one at each viewport) are drawn open in the page instead of as a closed modal.
 - **Layers inside a layer a boolean shows** (a date picker's calendar) are no longer hidden themselves when it shows.
+- **Text properties Figma binds to no layer:** a text property connected to nothing does nothing in Figma, so placements change the nested text directly. When its default is the text of exactly one layer inside a nested component, code passes it there, defaulting per variant to what Figma shows. InputField's `valueText` now sets its control's text (a form's name field shows "Jordan Lee"); InputControl gets a `value` prop for it. The generation report notes each one; binding the layer to the property in Figma makes it official.
+- The generation report no longer lists each promoted text prop more than once.
 
 ## 0.4.0
 

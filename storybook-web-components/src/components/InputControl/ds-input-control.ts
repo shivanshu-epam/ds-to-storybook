@@ -10,6 +10,7 @@ export class DsInputControl extends LitElement {
   static override properties = {
     state: { type: String, reflect: true, attribute: "state" },
     disabled: { type: Boolean, reflect: true },
+    value: { type: String, attribute: "value" },
     forceState: { type: String, attribute: 'data-force-state' },
   };
 
@@ -17,6 +18,8 @@ export class DsInputControl extends LitElement {
   declare state: "default" | "filled" | "read-only" | "error" | "success" | "state9";
   /** Figma: State=Disabled */
   declare disabled: boolean;
+  /** Not set: the text Figma shows in the current variant. */
+  declare value: string | undefined;
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
   declare forceState: string | undefined;
 
@@ -24,11 +27,12 @@ export class DsInputControl extends LitElement {
     super();
     this.state = "default";
     this.disabled = false;
+    this.value = undefined;
   }
 
   override render() {
     return html`<div class="root" part="root" data-state=${this.state} ?data-disabled=${this.disabled} aria-disabled=${this.disabled ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
-        <span class="value" part="value">${(({"filled":"jordan@company.com","error":"jordan@company.com","success":"jordan@company.com"} as Record<string, string>)[String(this.state)] ?? "Enter your email")}</span>
+        <span class="value" part="value">${this.value ?? (({"filled":"jordan@company.com","error":"jordan@company.com","success":"jordan@company.com"} as Record<string, string>)[String(this.state)] ?? "Enter your email")}</span>
         <span class="errorIcon" part="errorIcon" aria-hidden="true">${icon("statusError16")}</span>
         <span class="successIcon" part="successIcon" aria-hidden="true">${icon("formCheck16")}</span>
       </div>`;

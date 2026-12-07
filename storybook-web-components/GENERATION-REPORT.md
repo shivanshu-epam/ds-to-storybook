@@ -129,7 +129,7 @@ Applied: 0 property name(s) and 0 description(s) in 27 set(s).
 
 For each nested component and each parent variant in its base state, the props the generated parent gives the nested component, compared with the Figma instance (its variant, booleans, texts and exposed nested instances).
 
-Overall: 401/401 values match (100%).
+Overall: 404/404 values match (100%).
 
 | Component | Nested layers | Match | Not compared (state variants) |
 | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ Overall: 401/401 values match (100%).
 | ViewportsDropdown | 2 | 24/24 | 0 |
 | DropdownMenu | 1 | 16/16 | 0 |
 | Dropdown | 2 | 48/48 | 0 |
-| ViewportsForm | 3 | 30/30 | 0 |
+| ViewportsForm | 3 | 33/33 | 0 |
 | InputField | 1 | 1/1 | 5 |
 | Form | 6 | 24/24 | 4 |
 | ViewportsDivider | 1 | 12/12 | 0 |
@@ -2953,11 +2953,13 @@ Figma: InputControl (427:2001)
 | --- | --- | --- |
 | State (variant) | `state` | States: Default → default, Hover → :hover (CSS), Focus → :focus (CSS), Filled → state="filled", Disabled → disabled, Read-only → state="read-only", Error → state="error", Success → state="success", State9 → state="state9" |
 | State=Disabled | `disabled` |  |
+| Value (text) | `value` |  |
 
 **Not from Figma (archetype defaults or decisions):**
 
 - Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.
 - A focus style exists in Figma, but the generic element is not focusable; it shows only when forced (data-force-state="focus") until behaviour is specified.
+- Figma has no text property for the "_value" layer, but other components change its text where they place InputControl: it is a text prop ("Value", default "Enter your email"). Binding the layer to a text property in Figma makes this official.
 
 **Gaps:**
 
@@ -3023,6 +3025,7 @@ Figma: InputField (428:2042)
 
 - Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.
 - A focus style exists in Figma, but the generic element is not focusable; it shows only when forced (data-force-state="focus") until behaviour is specified.
+- Figma's "Value/Text" text property is not bound to any layer. Its default is the text of "_control/_value", so code passes it there (the nested component's "Value" prop). Binding that layer to "Value/Text" in Figma makes this official.
 
 **Gaps:**
 

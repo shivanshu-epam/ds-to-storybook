@@ -153,6 +153,12 @@ export interface IRProperty {
   promotedFrom?: string;
   /** A promoted layer whose sample text differs per variant: not set, the prop shows the variant's own text. */
   promotedVaries?: boolean;
+  /**
+   * A text property Figma binds to no layer, whose default is the text of a layer inside a nested component
+   * (InputField's Value/Text and its control's value): code passes it to that component's text prop. part is the
+   * nested instance's path, layer the text layer's path inside it, prop the nested component's text property.
+   */
+  passesTo?: { part: string; layer: string; prop: string };
 }
 
 export interface IRDocBlock {

@@ -1957,7 +1957,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "30/30 nested values match Figma (3 nested layers)"
+          "value": "33/33 nested values match Figma (3 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2012,7 +2012,7 @@
         {
           "name": "Properties",
           "status": "pass",
-          "value": "2/2 Figma properties mapped"
+          "value": "3/3 Figma properties mapped"
         },
         {
           "name": "Nested consistency",
@@ -2037,7 +2037,7 @@
         {
           "name": "Documentation",
           "status": "warn",
-          "value": "description; 0/2 props described"
+          "value": "description; 0/3 props described"
         },
         {
           "name": "Open decisions",

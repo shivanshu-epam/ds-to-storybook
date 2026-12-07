@@ -51,7 +51,7 @@ export const wcProp = (prop: string) => (ELEMENT_RESERVED.has(prop) ? `${prop}Va
 /** A parent prop as Lit code. */
 export const wcRef = (prop: string) => (prop === '$checked' ? 'this.checked' : `this.${wcProp(prop)}`);
 /** A nested instance prop value as Lit code: a literal, or the parent's lookup or pass-through. */
-export const wcVal = (x: InstanceProp) => (x.kind === 'expr' ? x.expr(wcRef) : JSON.stringify(x.value));
+export const wcVal = (x: InstanceProp) => (x.kind === 'expr' ? (x.unset ? `${x.expr(wcRef)} ?? ${x.unset(wcRef)}` : x.expr(wcRef)) : JSON.stringify(x.value));
 
 // ---------------------------------------------------------------------------------------------
 // Docs (MDX). Figma text goes in as JSX string expressions, so no escaping problems.

@@ -21,6 +21,12 @@
       "figma": "State=Disabled",
       "type": "boolean",
       "default": "false"
+    },
+    {
+      "prop": "value",
+      "figma": "Value (text)",
+      "type": "ReactNode",
+      "default": "'Enter your email'"
     }
   ],
   "notes": [

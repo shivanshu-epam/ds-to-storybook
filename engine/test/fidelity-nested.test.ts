@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FigmaNode } from '../src/figma/types.ts';
-import { promoteOverriddenText } from '../src/generate/promote.ts';
+import { bindUnboundText, promoteOverriddenText } from '../src/generate/promote.ts';
 import { genericTemplate, instanceRef, type RegistryEntry } from '../src/generate/templates/generic.ts';
 import { loadTokens, TokenResolver } from '../src/generate/tokens.ts';
 import { wcGeneric } from '../src/generate/wc/components.ts';
@@ -127,5 +127,84 @@ describe('layers inside a layer a boolean shows', () => {
     const r = genericTemplate({ fileKey: 'F', version: '1', sets: { main: set }, resolver, icons: new Map() }, 'Picker', { title: 'Picker', instance: () => undefined });
     expect(file(r, /Picker\.tsx$/)).toMatch(/\{showPanel && \(\s*<div className=\{styles\.panel\}/);
     expect(file(r, /\.module\.css$/)).not.toMatch(/\.root \.month \{\s*display: none;/);
+  });
+});
+
+describe('a text property Figma binds to no layer', () => {
+  // A control whose value text differs per state, with no text property of its own.
+  const controlVariant = (id: string, state: string, text: string): FigmaNode => ({
+    id, name: `State=${state}`, type: 'COMPONENT', layoutMode: 'HORIZONTAL', absoluteBoundingBox: box(280, 40),
+    children: [{ id: `${id}v`, name: '_value', type: 'TEXT', characters: text, absoluteBoundingBox: box(200, 20) }],
+  });
+  const controlNode: FigmaNode = {
+    id: 'C:1', name: 'Control', type: 'COMPONENT_SET',
+    componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Error'] } },
+    children: [controlVariant('C:2', 'Default', 'Enter your email'), controlVariant('C:3', 'Error', 'jordan@company.com')],
+  };
+  // A field with a Value/Text property that names the control's text but is bound to nothing (as in Design System AI).
+  const placedControl = (id: string, componentId: string, text: string): FigmaNode => ({
+    id, name: '_control', type: 'INSTANCE', componentId, absoluteBoundingBox: box(280, 40),
+    children: [{ id: `${id}v`, name: '_value', type: 'TEXT', characters: text, absoluteBoundingBox: box(200, 20) }],
+  });
+  const fieldNode: FigmaNode = {
+    id: 'F:1', name: 'Field', type: 'COMPONENT_SET',
+    componentPropertyDefinitions: {
+      'Value/Text#9:0': { type: 'TEXT', defaultValue: 'Enter your email' },
+      State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default', 'Invalid'] },
+    },
+    children: [
+      { id: 'F:2', name: 'State=Default', type: 'COMPONENT', layoutMode: 'VERTICAL', absoluteBoundingBox: box(280, 40), children: [placedControl('F:2c', 'C:2', 'Enter your email')] },
+      { id: 'F:3', name: 'State=Invalid', type: 'COMPONENT', layoutMode: 'VERTICAL', absoluteBoundingBox: box(280, 40), children: [placedControl('F:3c', 'C:3', 'jordan@company.com')] },
+    ],
+  };
+  // A form that places the field twice: once changing the control's text directly, once showing the invalid variant's own.
+  const placedField = (id: string, name: string, componentId: string, value: string, shown: string): FigmaNode => ({
+    id, name, type: 'INSTANCE', componentId, absoluteBoundingBox: box(280, 40),
+    componentProperties: { 'Value/Text#9:0': { type: 'TEXT', value } },
+    children: [placedControl(`${id}c`, componentId === 'F:2' ? 'C:2' : 'C:3', shown)],
+  } as FigmaNode);
+  const formNode: FigmaNode = {
+    id: 'G:1', name: 'Form', type: 'COMPONENT_SET',
+    componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Default', variantOptions: ['Default'] } },
+    children: [{ id: 'G:2', name: 'State=Default', type: 'COMPONENT', layoutMode: 'VERTICAL', absoluteBoundingBox: box(280, 100), children: [
+      placedField('G:2a', 'name', 'F:2', 'Jordan Lee', 'Jordan Lee'),
+      placedField('G:2b', 'email', 'F:3', 'Enter your email', 'jordan@company.com'),
+    ] }],
+  };
+  const fieldNames = { 'C:2': 'State=Default', 'C:3': 'State=Error', 'F:2': 'State=Default', 'F:3': 'State=Invalid' };
+
+  it('is passed to the nested component whose text it names, defaulting per variant to what Figma shows there', () => {
+    const control = build(controlNode, fieldNames);
+    const field = build(fieldNode, fieldNames);
+    const form = build(formNode, fieldNames);
+    const sets = [control, field, form];
+    const bound = bindUnboundText(sets, (s) => s !== form);
+    expect(bound.map((b) => [b.set.name, b.property, b.nested.name, b.layer])).toEqual([['Field', 'Value/Text', 'Control', '_value']]);
+    expect(field.properties.find((p) => p.name === 'Value/Text')).toMatchObject({ passesTo: { part: '_control', layer: '_value', prop: 'Value' }, promotedVaries: true });
+    expect(control.properties.find((p) => p.name === 'Value')).toMatchObject({ type: 'TEXT', default: 'Enter your email', promotedFrom: '_value', promotedVaries: true });
+    // The form passes the text Figma shows, not the unconnected property's value; the invalid field shows its own.
+    const [name, email] = form.variants[0]!.parts.filter((p) => p.type === 'INSTANCE' && p.parent === '');
+    expect(name!.instanceProps?.['Value/Text']).toBe('Jordan Lee');
+    expect(email!.instanceProps?.['Value/Text']).toBeUndefined();
+
+    const registry = new Map<string, RegistryEntry>();
+    for (const v of control.variants) registry.set(v.nodeId, { component: 'Control', importPath: '../Control/Control', kind: 'generic', set: control, template: 'generic' });
+    const lookup = (id: string) => registry.get(id);
+    const instance = (part: { instanceComponentId?: string }) => { const e = part.instanceComponentId ? registry.get(part.instanceComponentId) : undefined; return e ? instanceRef(e, part as never, new Map(), lookup) : undefined; };
+    const ctx = { fileKey: 'F', version: '1', sets: { main: field }, resolver, icons: new Map() };
+    const r = genericTemplate(ctx, 'Field', { title: 'Field', lookup, instance: instance as never });
+    const tsx = file(r, /Field\.tsx$/);
+    expect(tsx).toContain('valueText = (({"invalid":"jordan@company.com"} as Record<string, string>)[String(state)] ?? "Enter your email")');
+    expect(tsx).toContain(" value={valueText} />");
+    const wc = wcGeneric(ctx, 'Field', r.core as never, { prefix: 'ds', packageName: 'p' }, instance as never, (n) => `ds-${n.toLowerCase()}`);
+    const lit = wc.files.find((f) => /ds-field\.ts$/.test(f.path))!.content;
+    expect(lit).toContain('.value=${this.valueText ?? ((');
+  });
+
+  it('is left alone when its default matches no nested text, or more than one', () => {
+    const control = build(controlNode, fieldNames);
+    const field = build({ ...fieldNode, componentPropertyDefinitions: { ...fieldNode.componentPropertyDefinitions, 'Value/Text#9:0': { type: 'TEXT', defaultValue: 'Something else' } } }, fieldNames);
+    expect(bindUnboundText([control, field], () => true)).toEqual([]);
+    expect(control.properties.some((p) => p.type === 'TEXT')).toBe(false);
   });
 });

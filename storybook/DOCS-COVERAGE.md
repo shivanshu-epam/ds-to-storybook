@@ -3,7 +3,7 @@
 Every component the Figma file defines, checked against its generated stories and docs page (Component Doc Spec v1, one JSON per component in `docspec/`).
 
 - Components: 44; every Figma item in Storybook: 43/44
-- Figma properties in Storybook: 135/136
+- Figma properties in Storybook: 136/137
 - Property values: 284 shown in a story, 13 reachable through a control or by interaction, 0 missing
 - Designed variants rendered: 828/828
 - Required docs sections present: 290/291
@@ -43,7 +43,7 @@ Every component the Figma file defines, checked against its generated stories an
 | DropdownMenu | Menu | 3/3 | 3 / 0 / 0 | 3/3 | 7/7 | yes |
 | Dropdown | Menu | 2/2 | 5 / 0 / 0 | 6/6 | 7/7 | yes |
 | ViewportsForm | Component (generic) | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| InputControl | Text input | 1/1 | 9 / 0 / 0 | 9/9 | 7/7 | yes |
+| InputControl | Text input | 2/2 | 9 / 0 / 0 | 9/9 | 7/7 | yes |
 | InputField | Text input | 8/8 | 6 / 0 / 0 | 6/6 | 7/7 | yes |
 | Form | Component (generic) | 1/1 | 5 / 0 / 0 | 5/5 | 7/7 | yes |
 | Divider | Divider | 4/4 | 12 / 0 / 0 | 60/60 | 7/7 | yes |
