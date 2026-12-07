@@ -50,6 +50,7 @@ Step-by-step guide: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md). Prefer a
 | [`storybook-web-components/`](storybook-web-components/) | **Example output, Web Components** from the same file: the same 27 components as `<ds-…>` custom elements that work in React, Vue, Angular, Svelte or plain HTML. Same CSS, same test results. |
 | [`PLAN.md`](PLAN.md) | Roadmap, status and open decisions. |
 | [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) | **Installation and usage guide**: prerequisites, setup, generate, check, keep in sync, use the components in an app, troubleshooting. |
+| [`docs/PROJECT-JOURNEY.md`](docs/PROJECT-JOURNEY.md) | **The whole project in one document**: how it started, where the plan changed and why, HLD/LLD diagrams, every flow, every Storybook with its Figma file and accuracy, folder structure, what's left. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | How everything works today, with flow diagrams: pipeline, IR, style compiler, tokens, templates, targets, tests, visual check, change summary, CI loop. |
 | [`docs/STRATEGY.md`](docs/STRATEGY.md) | The original technical strategy (written before the build). |
 
