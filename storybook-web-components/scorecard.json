@@ -322,7 +322,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 2.1%)"
+          "value": "1/3 designed variants match Figma (worst 1.2%)"
         },
         {
           "name": "Variants",
@@ -741,8 +741,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 3.3%)"
+          "status": "warn",
+          "value": "2/3 designed variants match Figma (worst 2.5%)"
         },
         {
           "name": "Variants",
@@ -1342,7 +1342,7 @@
         {
           "name": "Visual fidelity",
           "status": "warn",
-          "value": "15/30 designed variants match Figma (worst 5.9%)"
+          "value": "22/30 designed variants match Figma (worst 5.9%)"
         },
         {
           "name": "Variants",
@@ -1702,7 +1702,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 2.8%)"
+          "value": "0/3 designed variants match Figma (worst 2.6%)"
         },
         {
           "name": "Variants",
@@ -1882,7 +1882,7 @@
         {
           "name": "Visual fidelity",
           "status": "warn",
-          "value": "3/6 designed variants match Figma (worst 1.9%)"
+          "value": "3/6 designed variants match Figma (worst 1.8%)"
         },
         {
           "name": "Variants",
@@ -1942,7 +1942,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 5.2%)"
+          "value": "1/3 designed variants match Figma (worst 4.5%)"
         },
         {
           "name": "Variants",
@@ -2327,7 +2327,7 @@
         {
           "name": "Tokens",
           "status": "warn",
-          "value": "2 raw colour values (not bound to a variable in Figma)"
+          "value": "53 raw colour values (not bound to a variable in Figma)"
         },
         {
           "name": "Accessibility",
@@ -2362,7 +2362,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 2.5%)"
+          "value": "0/3 designed variants match Figma (worst 2.3%)"
         },
         {
           "name": "Variants",
@@ -2602,7 +2602,7 @@
         {
           "name": "Visual fidelity",
           "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.7%)"
+          "value": "3/3 designed variants match Figma (worst 0.4%)"
         },
         {
           "name": "Variants",

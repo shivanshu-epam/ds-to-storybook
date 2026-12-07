@@ -85,6 +85,8 @@ export interface IRPart {
   innerColor?: IRValue<string>;
   /** First text inside an instance (e.g. a nested button's label override). */
   innerText?: string;
+  /** Hidden only because a layer around it is: it shows whenever that layer does. */
+  hiddenByAncestor?: boolean;
   /** Visible text inside the instance, by layer path within it (overrides included). */
   innerTexts?: Record<string, string>;
   /** Boolean and text property values set on this instance (overrides of the main component's defaults). */

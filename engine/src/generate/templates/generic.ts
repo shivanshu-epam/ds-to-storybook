@@ -774,6 +774,8 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
     props.push({ prop: 'aria-label', kind: 'string', value: label });
     notes.push(`Nested ${entry.component} "${part.path}" is named "${label}" from its Figma layer name; confirm the wording.`);
   }
+  // A dialog placed in a design (a sheet showing it at each viewport) is drawn open in the page, not as a closed modal.
+  if (entry.kind === 'dialog') props.push({ prop: 'defaultOpen', kind: 'boolean', value: true }, { prop: 'modal', kind: 'boolean', value: false });
   let usesIcon = false;
   let text: string | undefined;
   if (entry.kind === 'action') {
@@ -808,7 +810,10 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
         const asset = shown ? icons.get(swapped ?? t.icon ?? '') : undefined;
         if (shown === t.default && !(shown && swapped && swapped !== t.icon)) continue;
         if (shown && !asset) { notes.push(`Nested ${entry.component} "${part.path}" shows its "${t.swap}" slot, which holds no known icon: the slot content is not set.`); continue; }
-        props.push({ prop: b.prop, kind: 'toggle', value: shown, slot: t.slotProp, ...(asset ? { icon: asset.name } : {}), ...(asset && t.size ? { size: t.size } : {}) });
+        // A swapped-in icon has its own size (a 16 px check in a slot whose default content is 20 px).
+        const own = asset && swapped && swapped !== t.icon ? /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(asset.svg) : null;
+        const size: [number, number] | undefined = own ? [Number(own[1]), Number(own[2])] : t.size;
+        props.push({ prop: b.prop, kind: 'toggle', value: shown, slot: t.slotProp, ...(asset ? { icon: asset.name } : {}), ...(asset && size ? { size } : {}) });
         if (asset) usesIcon = true;
         continue;
       }

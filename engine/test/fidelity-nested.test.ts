@@ -110,3 +110,22 @@ describe('a placed checkbox field', () => {
     expect(ref.attrs).toEqual(['size="md"', 'label="I agree"', 'heading="Terms"', 'defaultChecked', 'readOnly']);
   });
 });
+
+describe('layers inside a layer a boolean shows', () => {
+  it('are not hidden themselves: the panel\'s own presence shows or hides them', () => {
+    const node: FigmaNode = {
+      id: 'D:1', name: 'Picker', type: 'COMPONENT_SET',
+      componentPropertyDefinitions: { 'Show panel#1:0': { type: 'BOOLEAN', defaultValue: false } },
+      children: [{
+        id: 'D:2', name: 'Default', type: 'COMPONENT', layoutMode: 'VERTICAL', absoluteBoundingBox: box(200, 40),
+        children: [{ id: 'D:2p', name: 'panel', type: 'FRAME', visible: false, layoutMode: 'VERTICAL', componentPropertyReferences: { visible: 'Show panel#1:0' }, absoluteBoundingBox: box(200, 100),
+          children: [{ id: 'D:2t', name: 'month', type: 'TEXT', characters: 'July 2026', absoluteBoundingBox: box(80, 20) }] }],
+      }],
+    };
+    const set = build(node);
+    expect(set.variants[0]!.parts.find((p) => p.path === 'panel/month')).toMatchObject({ hidden: true, hiddenByAncestor: true });
+    const r = genericTemplate({ fileKey: 'F', version: '1', sets: { main: set }, resolver, icons: new Map() }, 'Picker', { title: 'Picker', instance: () => undefined });
+    expect(file(r, /Picker\.tsx$/)).toMatch(/\{showPanel && \(\s*<div className=\{styles\.panel\}/);
+    expect(file(r, /\.module\.css$/)).not.toMatch(/\.root \.month \{\s*display: none;/);
+  });
+});

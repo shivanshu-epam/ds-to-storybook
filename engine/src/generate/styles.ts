@@ -319,8 +319,9 @@ function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenR
   if (role.fixedSize && s.width) out.width = px(s.width);
   if (role.fixedSize && s.height) out.height = px(s.height);
   // A component whose Figma frame has a fixed width or height keeps it (a checkbox field 320px wide): without it the
-  // root shrinks to its content.
-  if (role.role === 'root' && !role.fixedSize && s.layoutMode) {
+  // root shrinks to its content. So does an auto-layout frame inside it (a checkbox group's items, 100px tall).
+  const frame = role.role === 'root' || found.part?.type === 'FRAME';
+  if (frame && !role.fixedSize && s.layoutMode) {
     if (s.sizingH === 'FIXED' && s.width) out.width = px(s.width);
     if (s.sizingV === 'FIXED' && s.height) out.height = px(s.height);
   }
@@ -362,7 +363,8 @@ export function generateStyles(variants: IRVariant[], model: StyleModel, resolve
       // A layer missing from a variant is hidden there. Generic layers bound to a boolean property (includeHidden)
       // are hidden too when absent: the property can show a hidden layer, but not one the variant does not have.
       if (!found) return role.presence || (role.includeHidden && role.kind === 'node') ? { display: 'none' } : {};
-      if (found.part?.hidden && !role.includeHidden) return role.presence ? { display: 'none' } : {};
+      // A layer hidden only because a layer around it is needs no rule of its own: that layer's presence shows or hides it.
+      if (found.part?.hidden && !found.part.hiddenByAncestor && !role.includeHidden) return role.presence ? { display: 'none' } : {};
       const d = declarations(role, found, v, resolver);
       if (role.presence || d['flex-direction'] || role.kind === 'node') d.display = role.display ?? (d['flex-direction'] ? 'flex' : 'inline-flex');
       return d;

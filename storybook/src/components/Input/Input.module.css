@@ -99,6 +99,16 @@
   width: 16px;
 }
 
+.root .helperText {
+  display: block;
+  flex: 1 1 0;
+  flex-shrink: 1;
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-weight: 400;
+  opacity: 1;
+  white-space: normal;
+}
+
 .root .counterText {
   color: var(--interactive-fg-readonly);
   display: block;
@@ -280,38 +290,23 @@
   display: none;
 }
 
-.root:where([data-type="outlined"]) .helperText {
-  display: block;
-  flex: 1 1 0;
-  flex-shrink: 1;
-  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-weight: 400;
-  opacity: 1;
-  white-space: normal;
+.root .helperText {
+  color: var(--interactive-fg-readonly);
 }
 
-.root:where([data-type="filled"]) .helperText {
-  display: block;
-  flex: 1 1 0;
-  flex-shrink: 1;
-  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-weight: 400;
-  opacity: 1;
-  white-space: normal;
+.root:where([data-size="sm"]) .helperText {
+  font-size: 11px;
+  line-height: 16px;
 }
 
-.root:where([data-type="borderless"]) .helperText {
-  display: block;
-  flex: 1 1 0;
-  flex-shrink: 1;
-  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-weight: 400;
-  opacity: 1;
-  white-space: normal;
+.root:where([data-size="md"]) .helperText {
+  font-size: 11px;
+  line-height: 16px;
 }
 
-.root:where([data-type="inline"]) .helperText {
-  display: none;
+.root:where([data-size="lg"]) .helperText {
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .root:where([data-size="sm"]) .counterText {
@@ -352,63 +347,6 @@
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
 
-.root:where([data-type="outlined"]) .helperText {
-  color: var(--interactive-fg-readonly);
-}
-
-.root:where([data-type="filled"]) .helperText {
-  color: var(--interactive-fg-readonly);
-}
-
-.root:where([data-type="borderless"]) .helperText {
-  color: var(--interactive-fg-readonly);
-}
-
-.root:where([data-type="outlined"][data-size="sm"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="outlined"][data-size="md"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="outlined"][data-size="lg"]) .helperText {
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.root:where([data-type="filled"][data-size="sm"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="filled"][data-size="md"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="filled"][data-size="lg"]) .helperText {
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.root:where([data-type="borderless"][data-size="sm"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="borderless"][data-size="md"]) .helperText {
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.root:where([data-type="borderless"][data-size="lg"]) .helperText {
-  font-size: 12px;
-  line-height: 18px;
-}
-
 .root:where([data-state="error"]) .value {
   color: var(--interactive-fg-secondary-hover);
 }
@@ -424,6 +362,10 @@
   height: 16px;
   transform: none;
   width: 16px;
+}
+
+.root:where([data-state="error"]) .helperText {
+  color: var(--text-danger);
 }
 
 .root:where([data-type="outlined"][data-disabled]) .container {
@@ -482,16 +424,4 @@
 
 .root:where([data-type="inline"][data-state="error"]) .container {
   box-shadow: inset 0 0 0 1px var(--border-interactive-error);
-}
-
-.root:where([data-type="outlined"][data-state="error"]) .helperText {
-  color: var(--text-danger);
-}
-
-.root:where([data-type="filled"][data-state="error"]) .helperText {
-  color: var(--text-danger);
-}
-
-.root:where([data-type="borderless"][data-state="error"]) .helperText {
-  color: var(--text-danger);
 }

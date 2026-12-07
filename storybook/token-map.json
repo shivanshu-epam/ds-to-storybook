@@ -1,7 +1,7 @@
 {
   "note": "How each Figma value became CSS. \"bound-by-id\": bound to a variable in Figma and mapped to the token of that same variable (variable ids known: Variables API or the ds-sync plugin export). \"bound\": bound to a variable and matched to a token by value (variable ids not known). \"raw-in-figma\": not bound in Figma, kept as a raw value. \"no-matching-token\": bound in Figma, but no token has that value.",
   "counts": {
-    "bound": 246,
+    "bound": 256,
     "rawInFigma": 10,
     "noMatchingToken": 0
   },
@@ -3020,6 +3020,102 @@
       "reason": "bound"
     },
     {
+      "value": "#4b5563",
+      "hint": [
+        "icon",
+        "fg",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:33",
+      "token": "--icon-default",
+      "reason": "bound"
+    },
+    {
+      "value": "#111827",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:31",
+      "token": "--interactive-fg-secondary-default",
+      "reason": "bound"
+    },
+    {
+      "value": "#4b5563",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:32",
+      "token": "--interactive-fg-readonly",
+      "reason": "bound"
+    },
+    {
+      "value": "#111827",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:24",
+      "token": "--interactive-fg-secondary-default",
+      "reason": "bound"
+    },
+    {
+      "value": "#4f46e5",
+      "hint": [
+        "bg",
+        "surface",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:22",
+      "token": "--surface-bg-brand",
+      "reason": "bound"
+    },
+    {
+      "value": "#ffffff",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:25",
+      "token": "--interactive-fg-danger-default",
+      "reason": "bound"
+    },
+    {
+      "value": "#6b7280",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:26",
+      "token": "--interactive-fg-primary-disabled",
+      "reason": "bound"
+    },
+    {
+      "value": "#4f46e5",
+      "hint": [
+        "bg",
+        "surface",
+        "single",
+        "default"
+      ],
+      "variableId": "VariableID:620:27",
+      "token": "--surface-bg-brand",
+      "reason": "bound"
+    },
+    {
       "value": "#111827",
       "hint": [
         "fg",
@@ -3067,6 +3163,32 @@
       ],
       "variableId": null,
       "reason": "raw-in-figma"
+    },
+    {
+      "value": "4px",
+      "hint": [
+        "block",
+        "stack",
+        "inset",
+        "space",
+        "range",
+        "default"
+      ],
+      "variableId": "VariableID:620:43",
+      "token": "--space-inset-xs",
+      "reason": "bound"
+    },
+    {
+      "value": "#e0e7ff",
+      "hint": [
+        "bg",
+        "surface",
+        "range",
+        "default"
+      ],
+      "variableId": "VariableID:620:23",
+      "token": "--color-brand-100",
+      "reason": "bound"
     },
     {
       "value": "#4b5563",

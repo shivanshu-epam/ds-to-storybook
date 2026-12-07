@@ -14,6 +14,19 @@ Found by the visual check's causes, and fixed in the generator, so every design 
 - **Variables with modes:** without variable ids, a bound value is matched to a token by its value. That match was kept per Figma variable, so a variable that is 16 px in one frame and 32 px in another (a viewport or density mode) rendered 16 px everywhere. It is now kept per variable and value. A radio group's items are 32 px apart, as in Figma, and each Viewports sheet gets its own spacing. Exporting the variables again with the ds-sync Figma plugin (which records their ids) also gives each value its own token name.
 - **Read-only checkboxes:** when a read-only checkbox field in Figma places the control in another state (often Disabled), the read-only checkbox draws its box that way too, from the same rule.
 
+### Nested components as Figma places them
+
+Components placed inside other components (a form's fields, a menu's items, a dialog's buttons) now render as the parent's Figma design shows them:
+
+- **Text that placements change becomes a prop:** a component whose text is not a Figma text property, but which other components change where they place it, gets a text prop for it, as if the designer had bound the layer. ListItem gets `headline` (DropdownMenu shows "Bubble tea", not "List item") and DropdownTrigger gets `value`. Where the sample text differs per variant ("Menu item" in the menu type), the prop defaults to that variant's text. The generation report notes each one; binding the layer to a text property in Figma makes it official.
+- **States the parent's props give them:** a nested component that the parent puts in its Disabled state for some prop value is disabled there (a dialog's buttons while it is loading).
+- **Checkboxes inside other components:** a placed checkbox field renders as the Checkbox component, with its label, heading, size, and checked, indeterminate, read-only, disabled or invalid state from Figma. It was an empty box.
+- **Stretched and resized:** a nested component that Figma stretches to fill, or resizes, fills its box (a form's inputs span the form). An instance of a component that is not generated keeps its Figma size as an empty box, so the layout around it holds.
+- **Fixed frames in role-based templates:** an auto-layout frame with a fixed width or height keeps it (a checkbox group's items).
+- **Swapped icons** keep their own size (a 16 px check where the slot's default icon is 20 px).
+- **Dialogs placed in a design** (a sheet showing one at each viewport) are drawn open in the page instead of as a closed modal.
+- **Layers inside a layer a boolean shows** (a date picker's calendar) are no longer hidden themselves when it shows.
+
 ## 0.4.0
 
 Code mode for a whole library, and Storybooks ready for AI coding agents with their accuracy shown on a quality report. A Storybook of the team's real components shows everything Figma designs, and what name matching cannot settle is decided once and reviewed. Every generated Storybook has Storybook's MCP server, `AGENTS.md` and `contract.json`; the visual check gives each difference a cause; `ds-sync quality` shows the four accuracy gates; `scripts/demo.sh` runs it all. Upgrading needs no changes: the new configuration (`generate.code.knownIssues`) and the `code` block in `ds-sync.decisions.json` are optional, and existing decisions files stay valid.

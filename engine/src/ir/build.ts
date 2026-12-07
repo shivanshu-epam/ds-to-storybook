@@ -210,6 +210,8 @@ function collectParts(node: FigmaNode, resolve: Resolver, prefix: string, out: I
     }
     // Hidden layers are kept: they are usually optional parts toggled by a boolean property.
     if (child.visible === false || hiddenAncestor) part.hidden = true;
+    // Visible itself, inside a hidden layer: it shows whenever that layer does (a calendar's header, inside a panel a boolean shows).
+    if (child.visible !== false && hiddenAncestor) part.hiddenByAncestor = true;
     if (child.type === 'TEXT' && child.characters !== undefined) part.text = child.characters;
     if (OUTLINED.has(child.type)) part.nodeId = child.id;
     if (child.type === 'INSTANCE' && child.componentId) {

@@ -540,6 +540,7 @@
 .group:where([data-orientation="vertical"]) .items {
   flex-direction: column;
   gap: 4px;
+  height: 100px;
 }
 
 .group:where([data-orientation="horizontal"]) .items {
