@@ -43,13 +43,14 @@
     "schemas"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist figma-plugin && tsc -p tsconfig.build.json && chmod +x dist/cli.js && cp -R ../plugin figma-plugin",
+    "build": "rm -rf dist figma-plugin && npm run build:app && tsc -p tsconfig.build.json && chmod +x dist/cli.js && cp -R ../plugin figma-plugin",
+    "build:app": "cd app && npm ci --no-audit --no-fund && npm run build",
     "prepack": "npm run build",
     "ds-sync": "tsx src/cli.ts",
     "test": "vitest run",

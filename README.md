@@ -16,13 +16,15 @@
 
 ## Quick start
 
-**Without a terminal:** in an empty folder (Node 22 or newer), run
+**Without a terminal:** in an empty folder (Node 22.13 or newer), run
 
 ```bash
 npx @shivanshu.mathur/ds-sync studio
 ```
 
-Your browser opens the studio. Drop in the export from the ds-sync Figma plugin (it works on every Figma plan, with no token), press **Build & verify**, and watch each step run. Then read the quality gates, open the Storybook and the visual report, review AI proposals, and plan the agent test. Everything stays on your computer.
+Your browser opens the ds-sync app (Google Material 3, light and dark). Drop in the export from the ds-sync Figma plugin (it works on every Figma plan, with no token), press **Build & verify**, and watch each step run. Then read the quality gates, open the Storybook and the visual report, review AI proposals, and plan the agent test.
+
+When the design changes, designers review it **in Figma**: paired with the app, the plugin shows what changed since the last sync, per component, and sends their approvals. In the app, each change is approved or rejected per component, and **only approved changes reach code**. One app keeps several design systems (projects), with their history. Everything stays on your computer.
 
 **From the terminal**, in your own project folder:
 
@@ -41,10 +43,10 @@ Step-by-step guide: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md). Prefer a
 
 | Folder | What it is |
 | --- | --- |
-| [`engine/`](engine/) | **The tool**: the `ds-sync` CLI (TypeScript, Node 22+). |
+| [`engine/`](engine/) | **The tool**: the `ds-sync` CLI (TypeScript, Node 22.13+). |
 | [`engine/claude-plugin/`](engine/claude-plugin/README.md) | **Claude Code plugin**: skills that drive the CLI, interpret Figma into reviewed decisions, and diagnose fidelity failures. See [docs/HYBRID.md](docs/HYBRID.md). |
-| [`engine/studio/`](engine/studio/) | **ds-sync studio** (`ds-sync studio`): the tool as a local web page. Upload the Figma export, add keys, build and verify with live progress, and read the results. |
-| [`plugin/`](plugin/) | **Figma plugin** that exports the design system file (variables included), for every Figma plan. It ships in the npm package too. |
+| [`engine/app/`](engine/app/) | **The ds-sync app** (`ds-sync studio`): the tool as a local web app in Material 3 (React, Material Web). Projects, changes from Figma approved per component, components, sync history, quality, AI and jobs. The server is in [`engine/src/studio/`](engine/src/studio/). |
+| [`plugin/`](plugin/README.md) | **Figma plugin**: reviews what changed since the last sync, per component, and sends the review to the app (or saves it as a .zip); also exports the design system file (variables included), for every Figma plan. It ships in the npm package too. |
 | [`engine/templates/github-workflow.yml`](engine/templates/github-workflow.yml) | **GitHub Action** (`ds-sync init --ci`): every weekday it checks whether Figma changed (one API call); if so it regenerates, tests, compares with Figma, and opens a pull request that lists what changed in Figma, labelled by kind, with before/after renders. A triage says whether it may merge on its own (only the kinds of change you list, nothing breaking, every check passing) or needs a person, and flags breaking API changes. Optionally, Claude proposes names for new components, for a person to accept. |
 | [`storybook/`](storybook/) | **Example output, React**: generated from the "Design system AI" Figma file. 27 components. Every story is also tested in each Figma mode (light and dark theme, two brands): all 306 pass. Contrast issues in the design (dark theme, second brand, and the Input placeholder) are accepted per mode as known issues, listed in `ds-sync.config.json` and [PLAN.md](PLAN.md). |
 | [`storybook-web-components/`](storybook-web-components/) | **Example output, Web Components** from the same file: the same 27 components as `<ds-…>` custom elements that work in React, Vue, Angular, Svelte or plain HTML. Same CSS, same test results. |

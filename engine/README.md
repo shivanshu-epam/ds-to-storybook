@@ -8,7 +8,7 @@ Turn a Figma design system into a working, tested Storybook, and keep it in sync
 - **Keeps in sync**: a GitHub workflow checks Figma every weekday and opens a pull request that lists what changed in Figma.
 - **Says what Figma does not specify** (behaviour, accessible names) instead of inventing it.
 
-Needs Node 22 or newer and a Figma personal access token with `file_content:read`.
+Needs Node 22.13 or newer and a Figma personal access token with `file_content:read`.
 
 ## Quick start
 

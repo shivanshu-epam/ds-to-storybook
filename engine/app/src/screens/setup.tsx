@@ -1,0 +1,221 @@
+// Project setup: connect the Figma file (the plugin's export, or a link and a token), outputs, keys, pairing the plugin,
+// and the project itself (name, remove).
+import { type DragEvent, useEffect, useRef, useState } from 'react';
+
+import { post, type ProjectState, uploadZip } from '../api.ts';
+import { go, href } from '../router.ts';
+import { useApi, useApp } from '../store.tsx';
+import {
+  ago, Banner, Button, Card, copyText, Dialog, fmtSize, Icon, Loading, PageHeader, Radio, Status, TextField, when,
+} from '../ui.tsx';
+
+/** A drop zone for the plugin's figma-export.zip. */
+export function DropZone({ title, hint, onFile, busy, progress }: { title: string; hint: string; onFile: (f: File) => void; busy?: boolean; progress?: number }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const take = (f: File | undefined) => { if (f) onFile(f); };
+  return (
+    <div
+      className={`drop ${over ? 'over' : ''} ${busy ? 'busy' : ''}`} role="button" tabIndex={0} aria-label={`${title}. ${hint}`}
+      onClick={() => !busy && input.current?.click()}
+      onKeyDown={(e) => { if (!busy && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.current?.click(); } }}
+      onDragOver={(e: DragEvent) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e: DragEvent) => { e.preventDefault(); setOver(false); if (!busy) take(e.dataTransfer.files[0]); }}
+    >
+      <md-ripple />
+      <Icon name="upload_file" size={36} />
+      <p className="title-medium">{title}</p>
+      <p className="body-small muted">{hint}</p>
+      {busy && <md-linear-progress value={progress ?? 0} indeterminate={progress === undefined || progress >= 1 || undefined} aria-label="Uploading" />}
+      <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+  );
+}
+
+function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
+  const { toast, refresh } = useApp();
+  const [targets, setTargets] = useState('react');
+  const [dir, setDir] = useState('storybook');
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number>();
+  const upload = async (file: File) => {
+    if (!/\.zip$/i.test(file.name)) { toast('Choose the .zip the ds-sync plugin saved.'); return; }
+    setBusy(true);
+    try {
+      const q = new URLSearchParams({ targets, dir: dir.trim() || 'storybook' });
+      const d = await uploadZip<{ fileName: string; note?: string }>(`/api/projects/${id}/export?${q}`, file, setProgress);
+      toast(`Connected: ${d.fileName}${d.note ? `. ${d.note}` : ''}`);
+      reload(); refresh();
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); setProgress(undefined); }
+  };
+  const connectLink = async () => {
+    try {
+      const d = await post<{ fileName: string }>(`/api/projects/${id}/setup`, { figmaLink: link.trim(), targets, dir: dir.trim() || 'storybook' });
+      toast(`Connected: ${d.fileName}`);
+      reload(); refresh();
+    } catch (e) { toast((e as Error).message); }
+  };
+  const ex = s.figma.export;
+  if (s.config) {
+    return (
+      <Card title="Figma file" icon="link" subtitle="Connected. New exports go through Changes, where you approve them per component.">
+        {ex && !ex.error ? (
+          <dl className="facts">
+            <dt>File</dt><dd><b>{ex.fileName}</b></dd>
+            <dt>Exported</dt><dd>{when(ex.exportedAt)} · plugin {ex.plugin} · {fmtSize(ex.size)}</dd>
+            <dt>Variables</dt><dd>{ex.variables ? 'included' : 'not in this export'}</dd>
+            <dt>Variant renders</dt><dd>{ex.renders ? `${ex.renders.toLocaleString()} (for the visual check)` : <b>not included</b>}</dd>
+            <dt>Saved as</dt><dd><code>{ex.file}</code></dd>
+          </dl>
+        ) : ex?.error ? <Banner tone="error">{ex.error}</Banner> : (
+          <dl className="facts"><dt>Figma file</dt><dd><code>{s.config.fileKey}</code> (read through the Figma API)</dd><dt>Token</dt><dd>{s.keys.figma ? 'set' : <b>not set</b>}</dd></dl>
+        )}
+        {ex && !ex.error && !ex.renders && <Banner tone="warning">This export has no variant renders, so the visual check is skipped. In the plugin, tick <b>Include variant renders</b> and send or upload again.</Banner>}
+        <dl className="facts"><dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd></dl>
+        <div className="row"><Button kind="tonal" icon="changes" href={href(id, 'changes')}>Upload a newer export</Button></div>
+      </Card>
+    );
+  }
+  return (
+    <Card title="Connect the Figma file" icon="link" subtitle="The plugin's export is the simplest: no Figma token, no API limits, any Figma plan.">
+      <div className="stack">
+        <div>
+          <p className="label-large">What to generate</p>
+          <div className="row wrap" role="radiogroup" aria-label="What to generate">
+            <Radio name="targets" value="react" checked={targets === 'react'} onChange={setTargets} label="React" />
+            <Radio name="targets" value="web-components" checked={targets === 'web-components'} onChange={setTargets} label="Web Components" />
+            <Radio name="targets" value="both" checked={targets === 'both'} onChange={setTargets} label="Both" />
+          </div>
+        </div>
+        <TextField label="Output folder" value={dir} onValue={setDir} supporting="Inside the project folder. The Storybook is generated here." icon="folder" />
+        <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync." onFile={(f) => void upload(f)} busy={busy} progress={progress} />
+        <details className="more">
+          <summary className="label-large">Use a Figma link and token instead</summary>
+          <div className="stack">
+            <TextField label="Figma file link" value={link} onValue={setLink} placeholder="https://www.figma.com/design/…" onEnter={() => void connectLink()} />
+            <div className="row"><Button kind="tonal" onClick={() => void connectLink()} disabled={!link.trim()}>Connect</Button><span className="body-small muted">Needs a Figma token (Keys, below).</span></div>
+          </div>
+        </details>
+      </div>
+    </Card>
+  );
+}
+
+function Key({ id, field, label, set, placeholder, help, reload }: { id: string; field: string; label: string; set: boolean; placeholder: string; help: string; reload: () => void }) {
+  const { toast } = useApp();
+  const [v, setV] = useState('');
+  const save = async (value: string) => {
+    try { await post(`/api/projects/${id}/keys`, { [field]: value }); setV(''); toast(value ? 'Saved to the project\'s .env (owner-only, git-ignored).' : 'Removed from .env.'); reload(); } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <div className="key-row">
+      <div className="row"><span className="title-small grow">{label}</span><Status tone={set ? 'success' : 'neutral'} icon={set ? 'check' : 'key'}>{set ? 'Set' : 'Not set'}</Status></div>
+      <p className="body-small muted">{help}</p>
+      <div className="row">
+        <TextField className="grow" label={set ? 'Replace with…' : 'Paste it here'} type="password" value={v} onValue={setV} placeholder={placeholder} onEnter={() => v.trim() && void save(v.trim())} />
+        <Button kind="tonal" onClick={() => void save(v.trim())} disabled={!v.trim()}>Save</Button>
+        {set && <Button kind="text" className="danger" onClick={() => void save('')}>Remove</Button>}
+      </div>
+    </div>
+  );
+}
+
+function Keys({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
+  return (
+    <Card title="Keys" icon="key" subtitle="Saved in the project's .env on this computer and never sent back to this page.">
+      <div className="stack">
+        <Key id={id} field="figmaToken" label="Figma token" set={s.keys.figma} placeholder="figd_…" help="Only for reading Figma through its API. Not needed with the plugin's export." reload={reload} />
+        <md-divider />
+        <Key id={id} field="anthropicKey" label="Anthropic API key" set={s.keys.anthropic} placeholder="sk-ant-…" help={s.keys.anthropic ? 'AI steps use this key, with a spending cap on every call.' : s.claude ? 'Optional: AI steps use your Claude Code login now, with a spending cap on every call.' : 'For AI steps (proposals, the agent test). Or install Claude Code and log in.'} reload={reload} />
+      </div>
+    </Card>
+  );
+}
+
+export function PluginCard({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
+  const { toast } = useApp();
+  const [code, setCode] = useState<{ code: string; expires: number } | null>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!code) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [code]);
+  const left = code ? Math.max(0, Math.round((code.expires - now) / 1000)) : 0;
+  // A new connection means the code was used.
+  const conns = s.pluginConnections.length;
+  const seen = useRef(conns);
+  useEffect(() => { if (code && conns > seen.current) { setCode(null); toast('The plugin is paired.'); } seen.current = conns; }, [conns, code, toast]);
+  const create = async () => { try { const c = await post<{ code: string; expires: number }>(`/api/projects/${id}/pairing`); setNow(Date.now()); setCode(c); } catch (e) { toast((e as Error).message); } };
+  const revoke = async () => { try { await post(`/api/projects/${id}/pairing/revoke`); toast('Plugin connections removed. Each file pairs again with a new code.'); reload(); } catch (e) { toast((e as Error).message); } };
+  return (
+    <Card title="Figma plugin" icon="plugin" subtitle="Designers review changes in Figma and send them here. Pair each computer once.">
+      <div className="stack">
+        <ol className="steps body-medium">
+          <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b>, and choose {s.plugin ? <><code className="break">{s.plugin}</code> <md-icon-button aria-label="Copy the path" onClick={() => void copyText(s.plugin!, toast)}><Icon name="copy" size={20} /></md-icon-button></> : <>the <code>manifest.json</code> in the <code>plugin/</code> folder of ds-sync</>}</li>
+          <li>Open the plugin in your design system file → <b>Connection</b>, and type the code below.</li>
+        </ol>
+        {code && left > 0 ? (
+          <div className="pair-code" aria-live="polite">
+            <span className="code mono" aria-label={`Pairing code ${code.code.split('').join(' ')}`}>{code.code}</span>
+            <span className="body-small muted">Valid {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · works once</span>
+          </div>
+        ) : <div className="row"><Button icon="link" onClick={() => void create()}>Create pairing code</Button></div>}
+        {conns > 0 && (
+          <>
+            <p className="label-large">Paired</p>
+            <md-list>
+              {s.pluginConnections.map((c, i) => (
+                <md-list-item key={i}>
+                  <Icon name="plugin" slot="start" />
+                  <div slot="headline">{c.fileName ?? 'A Figma file'}</div>
+                  <div slot="supporting-text">Paired {ago(c.created)}{c.lastSeen ? ` · last seen ${ago(c.lastSeen)}` : ''}</div>
+                </md-list-item>
+              ))}
+            </md-list>
+            <div className="row"><Button kind="text" icon="link_off" className="danger" onClick={() => void revoke()}>Remove all connections</Button></div>
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function ProjectCard({ id, s }: { id: string; s: ProjectState }) {
+  const { toast, refresh, home } = useApp();
+  const [name, setName] = useState(s.project.name);
+  const [confirm, setConfirm] = useState(false);
+  const rename = async () => { try { await post(`/api/projects/${id}/rename`, { name }); toast('Renamed.'); refresh(); } catch (e) { toast((e as Error).message); } };
+  const remove = async () => { try { await post(`/api/projects/${id}/remove`); toast('Removed from the list. The folder is unchanged.'); refresh(); go('#/'); } catch (e) { toast((e as Error).message); } };
+  return (
+    <Card title="Project" icon="folder" variant="outlined">
+      <div className="stack">
+        <dl className="facts"><dt>Folder</dt><dd><code className="break">{s.project.dir}</code></dd><dt>ds-sync</dt><dd>v{s.version}</dd></dl>
+        <div className="row"><TextField className="grow" label="Name" value={name} onValue={setName} onEnter={() => void rename()} /><Button kind="tonal" onClick={() => void rename()} disabled={!name.trim() || name === s.project.name}>Rename</Button></div>
+        {id !== home && <div className="row"><Button kind="text" icon="delete" className="danger" onClick={() => setConfirm(true)}>Remove from the list</Button></div>}
+      </div>
+      <Dialog open={confirm} onClose={() => setConfirm(false)} icon="delete" headline="Remove this project from the list?"
+        actions={<><Button kind="text" onClick={() => setConfirm(false)}>Cancel</Button><Button onClick={() => void remove()}>Remove</Button></>}>
+        <p className="body-medium">The folder and its files stay as they are; only the app forgets it (its change history included). You can add it again later.</p>
+      </Dialog>
+    </Card>
+  );
+}
+
+export function SetupScreen({ id }: { id: string }) {
+  const { data: s, error, reload } = useApi<ProjectState>(`/api/projects/${id}/state`);
+  if (error) return <Banner tone="error">{error}</Banner>;
+  if (!s) return <Loading />;
+  return (
+    <>
+      <PageHeader title={s.project.name} subtitle="Connect Figma, choose what to generate, add keys and pair the plugin." back={href(id)} />
+      <div className="columns">
+        <div className="stack">
+          <Connect id={id} s={s} reload={reload} />
+          <PluginCard id={id} s={s} reload={reload} />
+        </div>
+        <div className="stack">
+          <Keys id={id} s={s} reload={reload} />
+          <ProjectCard id={id} s={s} />
+        </div>
+      </div>
+    </>
+  );
+}

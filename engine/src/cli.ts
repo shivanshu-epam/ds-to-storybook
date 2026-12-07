@@ -44,9 +44,10 @@ const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma des
 Usage: npx @shivanshu.mathur/ds-sync <command> [options]
 
 Commands:
-  studio [folder]  Open ds-sync in your browser: upload the Figma plugin export, add keys, build and verify with
-            live progress, read the results, review AI proposals. The project folder defaults to this one
-            (--port <n>, default 4600; --no-open). Local only.
+  studio [folder]  Open the ds-sync app in your browser: projects, components, Figma changes reviewed per
+            component (only approved ones reach code), build and verify with live progress, quality, AI
+            review. Pairs with the Figma plugin. The first project is this folder (--port <n>, default
+            4600, the port the plugin connects to; --no-open). Local only.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
   extract   Read Figma (REST) into out/figma-ir.json        (needs FIGMA_TOKEN)
   spec      Build out/specs/*.spec.yaml from the IR
@@ -251,6 +252,7 @@ async function main() {
     mkdirSync(folder, { recursive: true });
     const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log });
     process.stdout.write(`ds-sync studio ${VERSION}\n\n  Open: ${studio.url}\n\n  Folder: ${folder}\n  Stop: Ctrl-C (also stops the Storybook it started)\n`);
+    if (studio.port !== 4600) process.stdout.write(`\n  Note: port 4600 was taken, so the Figma plugin cannot reach this app (it connects to 4600 only). Its .zip export still works.\n`);
     const quit = () => { void studio.close().finally(() => process.exit(0)); };
     process.once('SIGINT', quit);
     process.once('SIGTERM', quit);

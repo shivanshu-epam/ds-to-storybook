@@ -1,0 +1,27 @@
+{
+  "name": "ds-sync-app",
+  "private": true,
+  "description": "The ds-sync app (Material 3). Built into ../studio/app/ and served by `ds-sync studio`; nothing here is installed by npm users.",
+  "type": "module",
+  "scripts": {
+    "tokens": "node scripts/m3-tokens.mjs",
+    "build": "node scripts/m3-tokens.mjs && tsc --noEmit && vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "5.3.1",
+    "@material-symbols/svg-400": "0.50.0",
+    "@material/material-color-utilities": "0.4.0",
+    "@material/web": "2.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}

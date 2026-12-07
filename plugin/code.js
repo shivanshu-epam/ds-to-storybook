@@ -1,16 +1,21 @@
-// ds-sync Figma plugin. Runs entirely inside Figma: no network access, no API rate limits, every plan.
+// ds-sync Figma plugin. Runs inside Figma: no API rate limits, every plan.
 //
-// "Export for ds-sync" writes figma-export.zip: the file as the Figma REST API would return it (one JSON file per
-// page), its components, styles and variables (REST shapes), and renders (SVG of icons and shapes, PNG of every
-// variant). ds-sync reads it instead of the REST API (figma.export in ds-sync.config.json).
-// "Export variables only" writes figma-variables.json, the older variables-only format (generate.variablesExport).
+// Changes (default tab): scans this file's component sets and variable collections, compares them with the last sync
+// (from the ds-sync app on this computer when paired, else the copy saved in this file), and lets the designer approve
+// or reject each change. Approved changes are sent to the app (or saved as a .zip); only those reach code.
+// Export: "Export for ds-sync" writes figma-export.zip: the file as the Figma REST API would return it (one JSON file
+// per page), its components, styles and variables (REST shapes), and renders (SVG of icons and shapes, PNG of every
+// variant). ds-sync reads it instead of the REST API. "Export variables only" writes the older figma-variables.json.
+// Connection: pairs the plugin with the ds-sync app (a short code from the app); the pairing is stored in this file
+// (shared plugin data: project id and name) and the token on this computer (clientStorage).
 
-const PLUGIN_VERSION = '0.4.0';
+const PLUGIN_VERSION = '0.5.0';
 const FORMAT = 'ds-sync/figma-export@1';
+const FORMAT_2 = 'ds-sync/figma-export@2';
 const SHAPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'ELLIPSE', 'LINE', 'STAR', 'REGULAR_POLYGON', 'POLYGON']);
+const NS = 'dssync';
 
-figma.showUI(__html__, { width: 440, height: 380 });
-figma.ui.postMessage({ type: 'ready', fileName: figma.root.name, pages: figma.root.children.map((p) => ({ id: p.id, name: p.name })) });
+figma.showUI(__html__, { width: 440, height: 660, themeColors: true });
 
 let cancelled = false;
 figma.ui.onmessage = async (msg) => {
@@ -18,11 +23,89 @@ figma.ui.onmessage = async (msg) => {
   try {
     if (msg.type === 'export') { cancelled = false; await exportFile(msg.options || {}); }
     else if (msg.type === 'variables') figma.ui.postMessage({ type: 'variables', json: await variablesJson() });
+    else if (msg.type === 'scan') { cancelled = false; await scan(msg.options || {}); }
+    else if (msg.type === 'select') await select(msg.id);
+    else if (msg.type === 'pair') await pair(msg.binding, msg.token);
+    else if (msg.type === 'unpair') await unpair();
+    else if (msg.type === 'cache-baseline') saveBaseline(msg.baseline);
+    else if (msg.type === 'save-review') await figma.clientStorage.setAsync(`review:${msg.key}`, msg.review);
+    else if (msg.type === 'notify') figma.notify(String(msg.text).slice(0, 200));
     else if (msg.type === 'close') figma.closePlugin();
   } catch (err) {
-    figma.ui.postMessage({ type: 'error', message: String(err && err.message ? err.message : err) });
+    figma.ui.postMessage({ type: 'error', message: String(err && err.message ? err.message : err), during: msg.type });
   }
 };
+
+// ---------------------------------------------------------------------------------------------
+// Pairing and what is stored in the file (shared plugin data: readable by teammates, at most 100 kB per entry).
+
+const readShared = (key) => { try { return figma.root.getSharedPluginData(NS, key) || ''; } catch (e) { return ''; } };
+const writeShared = (key, value) => figma.root.setSharedPluginData(NS, key, value);
+
+function binding() {
+  try { const b = JSON.parse(readShared('binding') || 'null'); return b && b.projectId ? b : null; } catch (e) { return null; }
+}
+
+/** The baseline the app sent last, saved in the file in chunks (for offline scans). */
+function cachedBaseline() {
+  const n = Number(readShared('baseline.count') || 0);
+  if (!n) return null;
+  let text = '';
+  for (let i = 0; i < n; i++) text += readShared(`baseline.${i}`);
+  try { return JSON.parse(text); } catch (e) { return null; }
+}
+
+function saveBaseline(b) {
+  const text = JSON.stringify(b);
+  const size = 90000;
+  const old = Number(readShared('baseline.count') || 0);
+  const n = Math.ceil(text.length / size);
+  for (let i = 0; i < n; i++) writeShared(`baseline.${i}`, text.slice(i * size, (i + 1) * size));
+  for (let i = n; i < old; i++) writeShared(`baseline.${i}`, '');
+  writeShared('baseline.count', String(n));
+}
+
+async function tokens() { return (await figma.clientStorage.getAsync('tokens')) || {}; }
+
+async function pair(b, token) {
+  writeShared('binding', JSON.stringify({ projectId: b.projectId, projectName: b.projectName, pairedAt: new Date().toISOString() }));
+  const t = await tokens();
+  t[b.projectId] = token;
+  await figma.clientStorage.setAsync('tokens', t);
+  await ready();
+}
+
+async function unpair() {
+  const b = binding();
+  if (b) { const t = await tokens(); delete t[b.projectId]; await figma.clientStorage.setAsync('tokens', t); }
+  writeShared('binding', '');
+  await ready();
+}
+
+/** Everything the UI needs to start: the file, its pairing, this computer's token, saved reviews and baseline. */
+async function ready() {
+  const b = binding();
+  const t = await tokens();
+  const key = b ? b.projectId : `file:${figma.fileKey || figma.root.name}`;
+  const user = figma.currentUser ? figma.currentUser.name : null;
+  figma.ui.postMessage({
+    type: 'ready', plugin: PLUGIN_VERSION, fileName: figma.root.name, fileKey: figma.fileKey || '', user,
+    pages: figma.root.children.map((p) => ({ id: p.id, name: p.name })),
+    binding: b, token: b ? t[b.projectId] || null : null, reviewKey: key,
+    review: (await figma.clientStorage.getAsync(`review:${key}`)) || {}, baseline: cachedBaseline(),
+  });
+}
+ready();
+
+async function select(id) {
+  const node = await figma.getNodeByIdAsync(id);
+  if (!node) { figma.notify('This layer is no longer in the file.'); return; }
+  let page = node;
+  while (page && page.type !== 'PAGE') page = page.parent;
+  if (page && page !== figma.currentPage) await figma.setCurrentPageAsync(page);
+  figma.currentPage.selection = [node];
+  figma.viewport.scrollAndZoomIntoView([node]);
+}
 
 // ---------------------------------------------------------------------------------------------
 // REST-shaped serialisation. Defaults the REST API omits are omitted here too.
@@ -281,6 +364,127 @@ async function variablesRest() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// <fingerprint> The same algorithm as engine/src/studio/fingerprint.ts (a test runs both on the same nodes).
+
+const FP_VERSION = 1;
+
+function fpHash(str) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+function fpCanon(v) {
+  if (v === null || v === undefined || typeof v !== 'object') { const t = JSON.stringify(v); return t === undefined ? 'null' : t; }
+  if (Array.isArray(v)) return '[' + v.map((x) => (x === undefined ? 'null' : fpCanon(x))).join(',') + ']';
+  return '{' + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + fpCanon(v[k])).join(',') + '}';
+}
+
+const fpRound = (n) => Math.round(n * 100) / 100;
+const LOOK_SKIP = new Set(['id', 'name', 'characters', 'description', 'componentPropertyDefinitions']);
+
+function fpLook(node, ox, oy) {
+  const out = {};
+  for (const k of Object.keys(node)) {
+    if (LOOK_SKIP.has(k)) continue;
+    const v = node[k];
+    if (k === 'children' && Array.isArray(v)) out.children = v.map((c) => fpLook(c, ox, oy));
+    else if ((k === 'absoluteBoundingBox' || k === 'absoluteRenderBounds') && v && typeof v === 'object') out[k] = { x: fpRound(v.x - ox), y: fpRound(v.y - oy), width: v.width, height: v.height };
+    else out[k] = v;
+  }
+  return out;
+}
+
+function fpTexts(node, out) {
+  if (typeof node.characters === 'string') out.push(node.characters);
+  if (node.children) for (const c of node.children) fpTexts(c, out);
+  return out;
+}
+
+function fingerprintSet(node) {
+  const box = node.absoluteBoundingBox || { x: 0, y: 0 };
+  const variants = node.type === 'COMPONENT_SET' && node.children ? node.children.filter((c) => c.type === 'COMPONENT').map((c) => c.name).sort() : [];
+  const parts = {
+    api: fpHash(fpCanon(node.componentPropertyDefinitions === undefined ? null : node.componentPropertyDefinitions)),
+    variants: fpHash(fpCanon(variants)),
+    look: fpHash(fpCanon(fpLook(node, box.x, box.y))),
+    content: fpHash(fpCanon(fpTexts(node, []))),
+    docs: fpHash(fpCanon(node.description === undefined ? '' : node.description)),
+  };
+  return { v: FP_VERSION, hash: fpHash(parts.api + parts.variants + parts.look + parts.content + parts.docs), parts };
+}
+
+function fingerprintCollection(meta, collectionId) {
+  const c = meta.variableCollections[collectionId];
+  const vars = Object.values(meta.variables)
+    .filter((v) => v.variableCollectionId === collectionId)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((v) => ({ id: v.id, name: v.name, type: v.resolvedType, values: v.valuesByMode, codeSyntax: v.codeSyntax, scopes: v.scopes }));
+  const head = c ? { name: c.name, modes: c.modes } : null;
+  const parts = { head: fpHash(fpCanon(head)), values: fpHash(fpCanon(vars)) };
+  return { v: FP_VERSION, hash: fpHash(parts.head + parts.values), parts };
+}
+
+function iconLike(node) {
+  const b = node.absoluteBoundingBox;
+  return /^icons?\//i.test(node.name) || (!!b && b.width <= 48 && b.height <= 48 && Math.abs(b.width - b.height) <= 1);
+}
+// </fingerprint>
+
+// ---------------------------------------------------------------------------------------------
+// Scan: fingerprints of what a designer reviews (component sets and stand-alone components that are not icons, not
+// inside instances or other components; variable collections), page by page.
+
+function reviewableNodes(page) {
+  const out = [];
+  const inside = (n) => { for (let p = n.parent; p && p.type !== 'PAGE'; p = p.parent) if (p.type === 'COMPONENT' || p.type === 'COMPONENT_SET' || p.type === 'INSTANCE') return true; return false; };
+  if (typeof page.findAllWithCriteria === 'function') {
+    for (const n of page.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] })) if (!inside(n) && (n.type === 'COMPONENT_SET' || !iconLike(n))) out.push(n);
+    return out;
+  }
+  const walk = (n) => {
+    for (const c of n.children || []) {
+      if (c.type === 'COMPONENT_SET') out.push(c);
+      else if (c.type === 'COMPONENT') { if (!iconLike(c)) out.push(c); }
+      else if (c.type !== 'INSTANCE') walk(c);
+    }
+  };
+  walk(page);
+  return out;
+}
+
+async function scan(options) {
+  const chosen = new Set(options.pages || figma.root.children.map((p) => p.id));
+  const pages = figma.root.children.filter((p) => chosen.has(p.id));
+  ctx.components = {}; ctx.componentSets = {}; ctx.svg = new Set(); ctx.png = new Set(); ctx.warnings = []; ctx.layers = 0;
+  const sets = [];
+  for (let i = 0; i < pages.length; i++) {
+    const page = pages[i];
+    ctx.page = `Page ${i + 1} of ${pages.length} (${page.name})`;
+    figma.ui.postMessage({ type: 'scan-progress', text: `${ctx.page}`, done: i, total: pages.length });
+    await page.loadAsync();
+    for (const node of reviewableNodes(page)) {
+      if (cancelled) throw new Error('Scan cancelled.');
+      const json = await serialize(node, false);
+      sets.push({ id: node.id, name: node.name, page: page.name, type: node.type, fp: fingerprintSet(json) });
+    }
+  }
+  figma.ui.postMessage({ type: 'scan-progress', text: 'Reading variables', done: pages.length, total: pages.length });
+  const variables = await variablesRest();
+  const collections = Object.keys(variables.meta.variableCollections).map((id) => ({ id, name: variables.meta.variableCollections[id].name, fp: fingerprintCollection(variables.meta, id) }));
+  figma.ui.postMessage({ type: 'scan-result', pages: pages.map((p) => p.name), sets, collections, warnings: ctx.warnings.length, at: new Date().toISOString() });
+}
+
+// ---------------------------------------------------------------------------------------------
 // The export: pages one at a time, then renders, then the manifest. The UI zips and downloads.
 
 async function exportFile(options) {
@@ -335,12 +539,20 @@ async function exportFile(options) {
   const { styles, nodes } = await stylesAndNodes();
   const variables = await variablesRest();
   const manifest = {
-    format: FORMAT, plugin: PLUGIN_VERSION, fileKey: figma.fileKey || '', fileName: figma.root.name, exportedAt: new Date().toISOString(),
+    format: options.review ? FORMAT_2 : FORMAT, plugin: PLUGIN_VERSION, fileKey: figma.fileKey || '', fileName: figma.root.name, exportedAt: new Date().toISOString(),
     pages: pageList, components: ctx.components, componentSets: ctx.componentSets, styles, styleNodes: nodes, variables, renders,
     warnings: ctx.warnings,
   };
+  // @2: what the app reads (the engine ignores it): the pairing, the baseline reviewed against, and the review.
+  if (options.review) {
+    const b = binding();
+    if (b) manifest.binding = { projectId: b.projectId };
+    manifest.scope = 'full';
+    manifest.baseline = options.review.baseline || {};
+    manifest.changeSet = { items: options.review.items || [] };
+  }
   figma.ui.postMessage({ type: 'entry', name: 'export.json', text: JSON.stringify(manifest) });
-  figma.ui.postMessage({ type: 'done', summary: { pages: pageList.length, components: Object.keys(ctx.components).length, sets: Object.keys(ctx.componentSets).length, styles: Object.keys(styles).length, variables: Object.keys(variables.meta.variables).length, svg: renders.svg.length, png: renders.png.ids.length, layers: ctx.layers, warnings: ctx.warnings.length } });
+  figma.ui.postMessage({ type: 'done', purpose: options.purpose || 'download', summary: { pages: pageList.length, components: Object.keys(ctx.components).length, sets: Object.keys(ctx.componentSets).length, styles: Object.keys(styles).length, variables: Object.keys(variables.meta.variables).length, svg: renders.svg.length, png: renders.png.ids.length, layers: ctx.layers, warnings: ctx.warnings.length } });
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -10,7 +10,9 @@ import { EXPORT_FORMAT } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
 import { freePort, portFree } from '../src/studio/jobs.ts';
 import { startStudio, type Studio } from '../src/studio/server.ts';
+import { fingerprintFile, type FpNode, type VariablesMeta } from '../src/studio/fingerprint.ts';
 import { setEnvValue } from '../src/util/core.ts';
+import { design, designZip, type DesignOptions } from './fixtures/design-export.ts';
 import { zip } from './fixtures/zip.ts';
 
 // ds-sync is replaced by a small script: it prints its arguments; with FAKE_HANG set, it runs until it is stopped.
@@ -27,7 +29,7 @@ afterEach(async () => {
 async function studio(setup?: (dir: string) => void) {
   const dir = mkdtempSync(join(tmpdir(), 'ds-studio-'));
   setup?.(dir);
-  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => false, cli: { cmd: process.execPath, args: ['-e', FAKE] } });
+  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')) });
   open.push(s);
   return { s, dir };
 }
@@ -45,6 +47,31 @@ function call(s: Studio, path: string, o: { method?: string; headers?: Record<st
   });
 }
 const post = (s: Studio, path: string, body: unknown) => call(s, path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+
+/** Opens the event stream and keeps every event it sends, until closed. */
+function watch(s: Studio): Promise<{ seen: { type: string; data: unknown }[]; close: () => void }> {
+  return new Promise((ok, fail) => {
+    const seen: { type: string; data: unknown }[] = [];
+    const req = request({ host: '127.0.0.1', port: s.port, path: `/api/events?t=${s.token}`, headers: { host: `127.0.0.1:${s.port}` } }, (res) => {
+      let buf = '';
+      res.setEncoding('utf8');
+      res.on('data', (c: string) => {
+        buf += c;
+        let i: number;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i);
+          buf = buf.slice(i + 2);
+          const type = /^event: (.*)$/m.exec(block)?.[1];
+          const data = /^data: (.*)$/m.exec(block)?.[1];
+          if (type && data !== undefined) seen.push({ type, data: JSON.parse(data) as unknown });
+        }
+      });
+      ok({ seen, close: () => req.destroy() });
+    });
+    req.on('error', fail);
+    req.end();
+  });
+}
 
 /** Collects the event stream until a job ends. */
 function events(s: Studio): Promise<{ type: string; data: unknown }[]> {
@@ -80,7 +107,9 @@ const withConfig = (dir: string) => writeFileSync(join(dir, 'ds-sync.config.json
 describe('ds-sync studio: who may call it', () => {
   it('serves the page to anyone on this machine, and the API only with the session token', async () => {
     const { s } = await studio();
-    expect((await call(s, '/', { token: false })).body).toContain('ds-sync <span>studio</span>');
+    const page = await call(s, '/', { token: false });
+    expect(page.status).toBe(200);
+    expect(page.body).toMatch(/ds-sync/);
     expect((await call(s, '/api/state', { token: false })).status).toBe(401);
     expect((await call(s, '/api/state', { headers: { 'x-ds-sync-token': 'wrong-token' } })).status).toBe(401);
     expect((await call(s, '/api/state')).status).toBe(200);
@@ -241,5 +270,178 @@ describe('setup helpers', () => {
     expect(readFileSync(f, 'utf8')).toBe('# comment\nB=2\nA=3\nC=4\n');
     setEnvValue(f, 'B', '');
     expect(readFileSync(f, 'utf8')).toBe('# comment\nA=3\nC=4\n');
+  });
+});
+
+// ---- projects, change sets and the Figma plugin ------------------------------------------------------------------------
+
+const until = async <T>(what: string, f: () => Promise<T | undefined>, ms = 15_000): Promise<T> => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await f();
+    if (v !== undefined) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+};
+const upload = (s: Studio, path: string, o: DesignOptions = {}, extra = {}) => call(s, path, { method: 'POST', body: designZip(o, extra), headers: { 'content-type': 'application/zip' } });
+/** The plugin: Origin null, no session token, a bearer token from pairing. */
+const plugin = (s: Studio, path: string, token: string | undefined, o: { method?: string; body?: string | Buffer; headers?: Record<string, string> } = {}) =>
+  call(s, path, { ...o, token: false, headers: { origin: 'null', ...(token ? { authorization: `Bearer ${token}` } : {}), ...o.headers } });
+async function pairPlugin(s: Studio, projectId: string, fileName = 'Acme Design') {
+  const { code } = (await post(s, `/api/projects/${projectId}/pairing`, {})).json() as { code: string };
+  const r = await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: code.toLowerCase(), fileName }), headers: { 'content-type': 'application/json' } });
+  expect(r.status).toBe(200);
+  return { code, ...(r.json() as { token: string; project: { id: string; name: string } }) };
+}
+const settled = (s: Studio, projectId: string, id: string) => until('the analysis', async () => {
+  const r = (await call(s, `/api/projects/${projectId}/changesets/${id}`)).json() as { changeSet: { status: string }; items: { id: string; name: string; status: string; kinds: string[] }[] };
+  return r.changeSet.status === 'analysing' ? undefined : r;
+});
+
+describe('ds-sync studio: projects', () => {
+  it('lists the folder it started in, adds other folders, and keeps the first one', async () => {
+    const { s } = await studio();
+    const list = (await call(s, '/api/projects')).json() as { home: string; projects: { id: string; status: string }[] };
+    expect(list.home).toBe(s.projectId);
+    expect(list.projects.map((p) => [p.id, p.status])).toEqual([[s.projectId, 'not-set-up']]);
+    const other = mkdtempSync(join(tmpdir(), 'ds-other-'));
+    const added = await post(s, '/api/projects', { dir: other, name: 'Other' });
+    expect(added.status).toBe(200);
+    const id = (added.json() as { id: string }).id;
+    expect(((await call(s, '/api/projects')).json() as { projects: unknown[] }).projects).toHaveLength(2);
+    expect((await post(s, `/api/projects/${id}/rename`, { name: 'Renamed' })).status).toBe(200);
+    expect(((await call(s, `/api/projects/${id}/summary`)).json() as { name: string }).name).toBe('Renamed');
+    expect((await post(s, '/api/projects', { dir: 'relative/path' })).status).toBe(400);
+    expect((await post(s, '/api/projects', { dir: join(other, 'missing') })).status).toBe(404);
+    expect((await post(s, '/api/projects', { dir: join(tmpdir(), 'ds-outside-home'), create: true })).status).toBe(400);
+    expect(existsSync(join(tmpdir(), 'ds-outside-home'))).toBe(false);
+    expect((await post(s, `/api/projects/${s.projectId}/remove`, {})).status).toBe(409);
+    expect((await post(s, `/api/projects/${id}/remove`, {})).status).toBe(200);
+    expect((await call(s, `/api/projects/${id}/state`)).status).toBe(404);
+  });
+
+  it('reviews an upload per component, and applies only what was approved', async () => {
+    const { s, dir } = await studio();
+    const id = s.projectId;
+    expect((await upload(s, `/api/projects/${id}/changesets`)).status).toBe(409); // not set up yet
+    expect((await upload(s, `/api/projects/${id}/export`)).status).toBe(200);
+    const sent = await upload(s, `/api/projects/${id}/changesets`, { buttonPadding: 24, chip: true });
+    expect(sent.status).toBe(202);
+    const cs = (sent.json() as { changeSet: string }).changeSet;
+    const { changeSet, items } = await settled(s, id, cs);
+    expect(changeSet.status).toBe('open');
+    const by = Object.fromEntries(items.map((i) => [i.name, i]));
+    expect(Object.keys(by).sort()).toEqual(['Button', 'Chip']);
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/apply`, {})).status).toBe(409); // nothing approved
+    // A decision tells open app tabs to refresh (the counts in the rail and on the dashboard).
+    const w = await watch(s);
+    await new Promise((r) => setTimeout(r, 100)); // the kept events arrive first
+    const states = () => w.seen.filter((e) => e.type === 'state' && (e.data as { projectId?: string }).projectId === id).length;
+    const before = states();
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/decide`, { items: [by.Button!.id], decision: 'approved' })).status).toBe(200);
+    await until('a state event', async () => (states() > before ? true : undefined));
+    w.close();
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/decide`, { items: 'pending', decision: 'rejected', note: 'Not in this release' })).status).toBe(200);
+    const list = (await call(s, `/api/projects/${id}/changesets`)).json() as unknown as { id: string; counts: Record<string, number> }[];
+    expect(list.find((x) => x.id === cs)!.counts).toMatchObject({ total: 2, approved: 1, rejected: 1, pending: 0 });
+    // Apply: generate (the fake CLI) runs on the composed export; the baseline then moves to it.
+    const ev = events(s);
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/apply`, {})).status).toBe(202);
+    await ev;
+    const after = await until('the apply to finish', async () => {
+      const r = (await call(s, `/api/projects/${id}/changesets/${cs}`)).json() as { changeSet: { status: string }; items: { name: string; status: string }[] };
+      return r.changeSet.status === 'applying' ? undefined : r;
+    });
+    expect(after.changeSet.status).toBe('applied');
+    expect(Object.fromEntries(after.items.map((i) => [i.name, i.status]))).toEqual({ Button: 'applied', Chip: 'rejected' });
+    const baseline = JSON.parse(readFileSync(join(dir, 'ds-sync.baseline.json'), 'utf8')) as { sets: Record<string, unknown> };
+    expect(Object.keys(baseline.sets).sort()).toEqual(['10:0', '20:0']); // the rejected Chip is not in code
+    const state = (await call(s, `/api/projects/${id}/state`)).json() as { pending?: number };
+    expect(state.pending ?? 0).toBe(0);
+  });
+});
+
+describe('ds-sync studio: the Figma plugin (/plugin/*)', () => {
+  it('answers the plugin\'s preflight; only /plugin/* takes a null origin, and never another site', async () => {
+    const { s } = await studio();
+    const pre = await call(s, '/plugin/baseline', { method: 'OPTIONS', token: false, headers: { origin: 'null', 'access-control-request-method': 'GET', 'access-control-request-private-network': 'true' } });
+    expect(pre.status).toBe(204);
+    const h = await new Promise<Record<string, unknown>>((ok) => {
+      request({ host: '127.0.0.1', port: s.port, path: '/plugin/baseline', method: 'OPTIONS', headers: { host: `127.0.0.1:${s.port}`, origin: 'null' } }, (res) => { res.resume(); ok(res.headers); }).end();
+    });
+    expect(h).toMatchObject({ 'access-control-allow-origin': '*', 'access-control-allow-private-network': 'true' });
+    expect(String(h['access-control-allow-headers'])).toMatch(/authorization/);
+    expect((await call(s, '/api/state', { headers: { origin: 'null' } })).status).toBe(403);
+    expect((await call(s, '/plugin/baseline', { token: false, headers: { origin: 'https://evil.example' } })).status).toBe(403);
+  });
+
+  it('pairs with a one-time code; the token works for its own project, on /plugin only', async () => {
+    const { s } = await studio();
+    const { code, token, project } = await pairPlugin(s, s.projectId);
+    expect(project.id).toBe(s.projectId);
+    expect(token).toMatch(/^dsp_/);
+    const again = await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code }), headers: { 'content-type': 'application/json' } });
+    expect(again.status).toBe(401); // used
+    expect((await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: 'ZZZZZZ' }) })).status).toBe(401);
+    const expired = s.store.pairingCode(s.projectId, -1000).code;
+    expect((await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: expired }) })).status).toBe(401);
+
+    const b = await plugin(s, '/plugin/baseline', token);
+    expect(b.status).toBe(200);
+    expect(b.json()).toMatchObject({ project: { id: s.projectId }, configured: false, changeSet: null });
+    expect((await plugin(s, '/plugin/baseline', s.token)).status).toBe(401); // the session token is not a plugin token
+    expect((await plugin(s, '/plugin/baseline', undefined, { headers: { 'x-ds-sync-token': s.token } })).status).toBe(401);
+    expect((await call(s, '/api/state', { token: false, headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
+    const conns = (await call(s, `/api/projects/${s.projectId}/pairing`)).json() as { connections: { fileName: string }[] };
+    expect(conns.connections.map((c) => c.fileName)).toEqual(['Acme Design']);
+    expect((await post(s, `/api/projects/${s.projectId}/pairing/revoke`, {})).status).toBe(200);
+    expect((await plugin(s, '/plugin/baseline', token)).status).toBe(401);
+  });
+
+  it('takes a review from the plugin: the first send sets the project up, the next is a change set with its approvals', async () => {
+    const { s, dir } = await studio();
+    const { token } = await pairPlugin(s, s.projectId);
+    const send = (o: DesignOptions, extra = {}, user = 'Dana Designer') => plugin(s, '/plugin/changes', token, { method: 'POST', body: designZip(o, extra), headers: { 'content-type': 'application/zip', 'x-ds-sync-user': user } });
+    const first = await send({});
+    expect(first.status).toBe(200);
+    expect(first.json()).toMatchObject({ initial: true });
+    expect(existsSync(join(dir, 'ds-sync.config.json'))).toBe(true);
+    // Before the first review, the export the code comes from is the last sync the plugin compares with.
+    const adopted = (await plugin(s, '/plugin/baseline', token)).json() as { adopted?: boolean; version: string | null; syncedAt: string | null; sets: Record<string, unknown> };
+    expect(adopted).toMatchObject({ adopted: true });
+    expect(adopted.version).toMatch(/^export-/);
+    expect(Object.keys(adopted.sets).sort()).toEqual(['10:0', '20:0']);
+    expect(existsSync(join(dir, 'ds-sync.baseline.json'))).toBe(false); // nothing written by a read
+
+    const edited: DesignOptions = { buttonPadding: 24, chip: true };
+    const { manifest, pages } = design(edited);
+    const fp = fingerprintFile(pages as FpNode[], manifest.variables!.meta as unknown as VariablesMeta);
+    const review = { format: 'ds-sync/figma-export@2', binding: { projectId: s.projectId }, scope: 'full', baseline: {}, changeSet: { items: [
+      { set: '10:0', name: 'Button', status: 'approved', fingerprint: fp.sets['10:0']!.fp.hash, by: 'Dana Designer', at: '2026-12-07T10:00:00Z' },
+      { set: '30:0', name: 'Chip', status: 'approved', fingerprint: 'stale-fingerprint', by: 'Dana Designer', at: '2026-12-07T10:00:00Z' },
+    ] } };
+    const second = await send(edited, review);
+    expect(second.status).toBe(202);
+    const cs = (second.json() as { changeSet: string }).changeSet;
+    const status = await until('the analysis', async () => {
+      const r = (await plugin(s, `/plugin/status?changeSet=${cs}`, token)).json() as { status: string; items: { name: string; status: string; nodeIds: string[] }[] };
+      return r.status === 'analysing' ? undefined : r;
+    });
+    expect(status.status).toBe('open');
+    // The first review adopted the export the code came from as the last sync, dated as that export (as the plugin saw it).
+    expect(JSON.parse(readFileSync(join(dir, 'ds-sync.baseline.json'), 'utf8'))).toMatchObject({ adopted: true, version: adopted.version, syncedAt: adopted.syncedAt });
+    // The approval holds where the set arrived as reviewed; the Chip changed after it was approved, so it waits.
+    expect(Object.fromEntries(status.items.map((i) => [i.name, i.status]))).toEqual({ Button: 'approved', Chip: 'pending' });
+    expect(status.items.find((i) => i.name === 'Button')!.nodeIds).toContain('10:0');
+    const b = (await plugin(s, '/plugin/baseline', token)).json() as { configured: boolean; sets: Record<string, unknown>; changeSet: { id: string } };
+    expect(b).toMatchObject({ configured: true, changeSet: { id: cs } });
+    expect(Object.keys(b.sets).sort()).toEqual(['10:0', '20:0']);
+
+    // Another project's token sees none of this.
+    const other = mkdtempSync(join(tmpdir(), 'ds-other-'));
+    const otherId = ((await post(s, '/api/projects', { dir: other })).json() as { id: string }).id;
+    const { token: otherToken } = await pairPlugin(s, otherId);
+    expect((await plugin(s, `/plugin/status?changeSet=${cs}`, otherToken)).status).toBe(404);
   });
 });

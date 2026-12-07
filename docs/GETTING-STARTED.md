@@ -19,7 +19,7 @@ From one Figma file, ds-sync writes a complete Storybook project (or two):
 
 | You need | Notes |
 | --- | --- |
-| Node.js 22 or newer | `node --version` |
+| Node.js 22.13 or newer | `node --version` |
 | A Figma personal access token | Figma → Settings → Security → Personal access tokens. Scope: **File content: read**. |
 | Access to the design system file | The token's owner must be able to open the file. For a community file, duplicate it into your account first. |
 | The file link | For example `https://www.figma.com/design/AbC123…/My-Design-System` |
@@ -46,17 +46,21 @@ cd ~/ds-sync-tool/engine && npm ci && npm run build && npm link
 
 `npm link` puts your build's `ds-sync` command on your PATH; use `ds-sync …` instead of `npx @shivanshu.mathur/ds-sync …`.
 
-### Without a terminal: ds-sync studio
+### Without a terminal: the ds-sync app
 
-`npx @shivanshu.mathur/ds-sync studio` opens the whole tool in your browser, and works in an empty folder. It runs the same commands as the steps below, so you can skip to it and come back here for the details.
+`npx @shivanshu.mathur/ds-sync studio` opens the ds-sync app in your browser (Google Material 3; light, dark or your system's, with a colour you choose in Settings). It works in an empty folder, and it runs the same commands as the steps below, so you can skip to it and come back here for the details.
 
-1. **Connect Figma.** Drop in the export of the ds-sync Figma plugin. The studio shows where the plugin's `manifest.json` is; import it in the Figma desktop app with Plugins → Development → Import plugin from manifest. Or paste a Figma link and add a token.
-2. **Keys (optional).** A Figma token if you don't use the export, and an Anthropic API key if you want AI proposals or the agent test. Both are saved to `.env` in the folder. Without an API key, AI steps use your Claude Code login.
-3. **Build & verify.** Generate, story tests, Storybook, the visual check and the quality report, with each step's progress and the live log.
-4. **Results.** The four quality gates, links to Storybook, the quality page and the visual report, and what changed in Figma.
-5. **AI proposals and the agent test.** Each has a spending cap you set. The agent test only runs after you plan it (free) and accept its total cap.
+1. **Projects.** The folder you start it in is your first project. **Add project** adds another folder (an existing design system, or an empty one). The dashboard shows each one's status, what is waiting for you, and recent activity.
+2. **Connect Figma** (project setup). Drop in the export of the ds-sync Figma plugin. The page shows where the plugin's `manifest.json` is; import it in the Figma desktop app with Plugins → Development → Import plugin from manifest. Or paste a Figma link and add a token.
+3. **Keys (optional).** A Figma token if you don't use the export, and an Anthropic API key if you want AI proposals or the agent test. Both are saved to `.env` in the folder and never shown again. Without an API key, AI steps use your Claude Code login.
+4. **Build & verify** (Overview). Generate, story tests, Storybook, the visual check and the quality report, with each step's progress and the live log (Jobs).
+5. **Changes from Figma.** A newer export, uploaded in the app or sent from the plugin, becomes a *change set*: what changed since the last sync, one item per component (and per variable collection), with the engine's own description of each change. Approve or reject each one (a rejection can carry a note), then **Apply**: the approved changes are generated, and everything else stays as it was in the last sync. The last sync (`ds-sync.baseline.json`, in the project folder, for git) then moves forward. A rejected change stays visible as drift on the Components and Sync pages.
+6. **Components, Sync, Quality.** Every generated component with its Figma source, props, open quality items and history; the versions (latest from Figma, last sync, generated code) with their history; the four quality gates.
+7. **AI proposals and the agent test.** Each has a spending cap you set. The agent test only runs after you plan it (free) and accept its total cap.
 
-The studio listens only on this computer (127.0.0.1). Open it from the link it prints: the link carries a key for this session. Stop it with Ctrl-C, which also stops the Storybook it started. Options: `--port <n>` (default 4600) and `--no-open`.
+**Review in Figma.** On a project's setup page, **Create pairing code** (valid 10 minutes, once). In the plugin's **Connection** tab, type it. The plugin then shows, in **Changes**, what changed since the last sync, per component; the designer approves or rejects each one there and presses **Send review**. The change set arrives in the app with their decisions ("approved in Figma"). An approval holds only for the content the designer saw: if the component changed after they approved it, it waits for a new decision. Without the app, **Save as .zip** keeps the review in a file you upload in the app. Details: [plugin/README.md](../plugin/README.md).
+
+The app listens only on this computer (127.0.0.1). Open it from the link it prints: the link carries a key for this session. The plugin uses its own key from pairing, for its own routes only. Projects, change sets, decisions and job history are kept in `~/.ds-sync/studio.db` (`DS_SYNC_HOME` moves it). Stop the app with Ctrl-C, which also stops the Storybook it started. Options: `--port <n>` (default 4600; the plugin expects 4600) and `--no-open`.
 
 ## 4. Set up a project
 
@@ -90,7 +94,7 @@ ds-sync reads Figma in one of two ways, and gives the same result either way:
 - **The REST API** (a personal access token, section 4.1). Figma limits REST reads by plan and seat. Figma's documentation gives a file you can **edit** (Full or Dev seat) 10 or more reads a minute, and a file you can only **view** about 20 reads a month. In practice, large files on the Starter plan can still be blocked for days even for their owner. The API suits small files and paid plans; for anything else, use the plugin. Variables come through the API only on Enterprise.
 - **The ds-sync Figma plugin's export.** The plugin reads the file inside Figma and saves `figma-export.zip`, so there are no API limits, on any plan, and variables are included. Use it when the API is limited, or when you want tokens on a non-Enterprise plan:
   1. In the Figma desktop app, **Plugins → Development → Import plugin from manifest…**, then pick `plugin/manifest.json` from the ds-sync repository (once).
-  2. Open the design system file (duplicate a Community file into your drafts first) and run **ds-sync → Export for ds-sync**.
+  2. Open the design system file (duplicate a Community file into your drafts first) and run **ds-sync**, tab **Export**.
   3. Save `figma-export.zip` next to `ds-sync.config.json` and add `"export": "figma-export.zip"` under `figma` in the config.
 
   ds-sync then reads the export whenever it is there (`--source api` or `--source export` forces one). Re-export when the design changes; with the GitHub workflow, committing a new export starts a sync, and no Figma token is needed. Details: [plugin/README.md](../plugin/README.md).

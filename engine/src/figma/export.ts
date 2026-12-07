@@ -9,10 +9,26 @@ import type { FigmaReader, FigmaRenderer } from './client.ts';
 import type { FigmaNode, FileResponse, LocalVariablesResponse, NodesResponse, StyleMeta } from './types.ts';
 
 export const EXPORT_FORMAT = 'ds-sync/figma-export@1';
+/** Version 2 (plugin 0.5): @1 plus what the app reads (project binding, the designer's review); the engine ignores those. */
+export const EXPORT_FORMAT_2 = 'ds-sync/figma-export@2';
+export const EXPORT_FORMATS: readonly string[] = [EXPORT_FORMAT, EXPORT_FORMAT_2];
+
+/** The designer's review of one component set or variable collection, made in the plugin. */
+export interface ExportReviewItem {
+  /** A component set's node id, or "collection:<id>" for a variable collection. */
+  set: string;
+  name?: string;
+  status: 'approved' | 'rejected' | 'pending';
+  /** The plugin's fingerprint of what was reviewed (see studio/fingerprint.ts). */
+  fingerprint: string;
+  by?: string;
+  at?: string;
+  note?: string;
+}
 
 /** export.json inside the zip. Pages are separate files (pages/<n>.json) so large files stay manageable. */
 export interface ExportManifest {
-  format: typeof EXPORT_FORMAT;
+  format: typeof EXPORT_FORMAT | typeof EXPORT_FORMAT_2;
   /** The plugin version that wrote it. */
   plugin: string;
   fileKey: string;
@@ -30,6 +46,14 @@ export interface ExportManifest {
   variables?: LocalVariablesResponse;
   /** Rendered images in the zip: "svg/<id>.svg" and "png/<id>@<scale>x.png". */
   renders: { svg: string[]; png: { scale: number; ids: string[] } };
+  /** @2: the ds-sync project and file this Figma file is paired with (stored in the file by the plugin). */
+  binding?: { projectId: string; fileId?: string };
+  /** @2: "full" (every chosen page); the app composes partial updates itself. */
+  scope?: 'full';
+  /** @2: the baseline the designer reviewed against, and the review. */
+  baseline?: { version?: string; syncedAt?: string };
+  changeSet?: { items: ExportReviewItem[] };
+  warnings?: unknown[];
 }
 
 /** Entries of a zip file (stored or deflated), read with Node's zlib. Enough for the exports the plugin writes. */
@@ -79,7 +103,7 @@ export class ExportReader implements FigmaReader, FigmaRenderer {
     const raw = this.files.get('export.json');
     if (!raw) throw new Error(`${path} is not a ds-sync Figma export (no export.json).`);
     this.manifest = JSON.parse(raw.toString('utf8')) as ExportManifest;
-    if (this.manifest.format !== EXPORT_FORMAT) throw new Error(`${path}: export format "${this.manifest.format}" is not supported (expected ${EXPORT_FORMAT}). Update the ds-sync plugin or ds-sync.`);
+    if (!EXPORT_FORMATS.includes(this.manifest.format)) throw new Error(`${path}: export format "${this.manifest.format}" is not supported (expected ${EXPORT_FORMATS.join(' or ')}). Update the ds-sync plugin or ds-sync.`);
     this.version = `export-${sha256([...this.manifest.pages.map((pg) => this.files.get(pg.file) ?? Buffer.alloc(0)), raw].map((b) => sha256(b.toString('utf8'))).join('')).slice(0, 16)}`;
   }
 

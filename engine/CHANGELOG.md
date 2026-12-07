@@ -4,6 +4,24 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### The ds-sync app: Material 3, projects, and Figma changes approved per component
+
+- **`ds-sync studio` opens the new ds-sync app**, built with Google Material 3 (Material Web components, a colour scheme generated from one seed colour, light, dark or the system's). Everything the studio did is still there.
+- **Projects:** one app keeps several design systems (folders) on this computer. The dashboard shows each project's status, what is waiting for you, its quality gates and recent activity.
+- **Changes, approved per component:** a newer Figma export (uploaded in the app or sent from the plugin) becomes a change set: what changed since the last sync, one item per component and per variable collection, described by the engine's own comparison. Approve or reject each one, with a note; **Apply** then generates the approved changes only. Everything else (rejected, waiting, new or removed components, and their renders and variables) stays as it was in the last sync.
+- **The last sync is kept in git:** `ds-sync.baseline.json` in the project folder records what was approved and applied. A rejected change stays visible as drift on the Components and Sync pages.
+- **Components:** every generated component with its Figma source, props, variants, open quality items, sync status and history.
+- **Sync, Quality, AI, Jobs:** the versions (latest from Figma, last sync, generated code) and their history; quality gates with their history; AI proposals and the agent test; live jobs with their steps and log, and the job history.
+- **History and decisions** (who approved what, in the app or in Figma, and when) are kept in `~/.ds-sync/studio.db` (`DS_SYNC_HOME` moves it), using Node's built-in SQLite. **Node 22.13 or newer** is now required.
+- The app is built into the npm package; the engine's dependencies are unchanged, and the page loads nothing from the internet (fonts and icons are included).
+
+### Figma plugin: review changes in Figma
+
+- **Changes tab:** scans the file page by page (with progress and Cancel) and lists what changed since the last sync, grouped New / Changed / Removed with the kind of change. The designer approves or rejects each component (with a note), and locates it on the canvas.
+- **Send review** to the app on this computer, after pairing once with a code from the app; or **Save as .zip** offline, to upload in the app. The decisions travel in the export (`ds-sync/figma-export@2`, which the engine also reads), and an approval only counts for the content the designer saw.
+- **Network:** the plugin can reach only `localhost:4600` (the app); the app's plugin routes accept only the key from pairing, for its own project. **Permission:** `currentuser`, to record who approved.
+- Material 3 look, following Figma's light or dark theme. The export (Export tab) works as before.
+
 ### ds-sync studio: the whole tool in the browser
 
 - **New `ds-sync studio`:** opens a page in your browser that runs ds-sync for you, so a design-system team can use it without a terminal. It works in an empty folder.

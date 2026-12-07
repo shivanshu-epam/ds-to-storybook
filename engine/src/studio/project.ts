@@ -1,0 +1,477 @@
+/**
+ * One project in the studio: a folder with (or about to get) a ds-sync.config.json. What the app shows about it and
+ * the jobs it can run. Each job step is a CLI command a person could type, run in the project's folder.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import type { IncomingMessage } from 'node:http';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { parseFigmaFileKey, type Config } from '../config.ts';
+import { DECISIONS_FILE, hasProposals, type DecisionsFile } from '../decisions/decisions.ts';
+import { FigmaClient } from '../figma/client.ts';
+import { ExportReader } from '../figma/export.ts';
+import { buildConfig, ensureIgnored } from '../init.ts';
+import { setEnvValue, writeJson } from '../util/core.ts';
+import { VERSION } from '../version.ts';
+import { readBaseline, type ProjectRef } from './changesets.ts';
+import { HttpError, receiveFile, str } from './http.ts';
+import { installed, testTally, type JobRunner, type Step, type StorybookServer } from './jobs.ts';
+import type { Store } from './store.ts';
+
+export const CONFIG = 'ds-sync.config.json';
+const OUT = '.ds-sync';
+const NO_RENDERS = 'the Figma export has no variant renders: in the ds-sync plugin, tick "Include variant renders" and export again';
+const NO_CLAUDE = 'Claude Code (the "claude" command) is not installed: npm install -g @anthropic-ai/claude-code';
+export const KEYS = { figmaToken: 'FIGMA_TOKEN', anthropicKey: 'ANTHROPIC_API_KEY' } as const;
+
+export const readJson = <T,>(file: string): T | undefined => {
+  try { return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined; } catch { return undefined; }
+};
+
+/** KEY=VALUE lines of a .env file (values are never sent to the page). */
+export function readDotEnv(path: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(path)) return out;
+  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+    if (m && !line.trimStart().startsWith('#')) out[m[1]!] = m[2]!.replace(/^['"]|['"]$/g, '');
+  }
+  return out;
+}
+
+/** The React Storybook the checks run against: the code-mode one when configured, else the generated one (as demo.sh). */
+export function reactDir(config: Config): string | undefined {
+  const g = config.generate;
+  if (!g) return undefined;
+  const t = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return (t.find((x) => x.target === 'react-code') ?? t.find((x) => x.target === 'react'))?.outDir;
+}
+
+/** Where the Figma plugin is: shipped in the npm package (figma-plugin/), or plugin/ in the ds-sync repository. */
+export function pluginManifest(): string | undefined {
+  for (const rel of ['../../figma-plugin/manifest.json', '../../../plugin/manifest.json']) {
+    const f = fileURLToPath(new URL(rel, import.meta.url));
+    if (existsSync(f)) return f;
+  }
+  return undefined;
+}
+
+const budgetOf = (v: unknown, fallback: number): number => {
+  const n = v === undefined || v === '' ? fallback : Number(v);
+  if (!Number.isFinite(n) || n <= 0 || n > 20) throw new HttpError(400, 'The budget must be more than $0 and at most $20 per call.');
+  return n;
+};
+
+export const targetsOf = (v: unknown): ('react' | 'web-components')[] => {
+  const t = v === 'both' ? ['react', 'web-components'] : v === 'web-components' ? ['web-components'] : v === undefined || v === 'react' ? ['react'] : undefined;
+  if (!t) throw new HttpError(400, 'targets must be react, web-components or both.');
+  return t as ('react' | 'web-components')[];
+};
+
+export const dirOf = (v: unknown): string => {
+  const d = str(v, 'dir', 100) ?? 'storybook';
+  if (!/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(d) || d.split('/').some((x) => x === '..' || x === '.')) throw new HttpError(400, 'The folder must be a simple relative path, like "storybook".');
+  return d;
+};
+
+export interface Shared {
+  runner: JobRunner;
+  storybook: StorybookServer;
+  store: Store;
+  cli: { cmd: string; args: string[] };
+  claude: () => boolean | undefined;
+}
+
+interface Contract { designSystem?: { name?: string }; components?: ContractComponent[] }
+export interface ContractComponent {
+  name: string; title?: string; import?: string; buildingBlock?: boolean; description?: string; complete?: boolean;
+  props?: { name: string; figma?: string; type?: string; default?: unknown; description?: string }[];
+  usage?: { status?: string; whenToUse?: string[]; whenNotToUse?: string[] };
+  figma?: { fileKey?: string; nodeIds?: string[] };
+  knownIssues?: string[];
+}
+interface Gate { id: string; title: string; status: string; value: string; details?: string[]; open?: string[] }
+interface Quality { figma?: { version?: string; fileName?: string }; gates?: Gate[] }
+
+export class ProjectContext {
+  readonly configPath: string;
+  readonly out: string;
+  private exportCache?: { key: string; info: Record<string, unknown> };
+
+  constructor(readonly id: string, readonly dir: string, private s: Shared) {
+    this.configPath = join(dir, CONFIG);
+    this.out = join(dir, OUT);
+  }
+
+  get ref(): ProjectRef { return { id: this.id, dir: this.dir }; }
+
+  config(): Config | undefined { return readJson<Config>(this.configPath); }
+  env(): Record<string, string> { return readDotEnv(join(this.dir, '.env')); }
+  keySet(k: string): boolean { return !!(this.env()[k] || process.env[k]); }
+
+  /** What the page shows about the plugin export. Read again only when the file changes (Carbon's takes 0.5 s). */
+  exportDetails(c = this.config()): Record<string, unknown> | undefined {
+    const file = c?.figma.export ? resolve(this.dir, c.figma.export) : undefined;
+    if (!file || !existsSync(file)) return undefined;
+    const st = statSync(file);
+    const key = `${file}:${st.size}:${st.mtimeMs}`;
+    if (this.exportCache?.key === key) return this.exportCache.info;
+    let info: Record<string, unknown>;
+    try {
+      const r = new ExportReader(file);
+      info = { file: relative(this.dir, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length, composed: (r.manifest as { composed?: unknown }).composed ?? null };
+    } catch (err) {
+      info = { file: relative(this.dir, file), error: err instanceof Error ? err.message : String(err) };
+    }
+    this.exportCache = { key, info };
+    return info;
+  }
+
+  /** A display name: the design system's, the Figma file's, or the folder's. */
+  name(): string {
+    // A name given in the app wins; the default (the folder's name) gives way to the design system's or the file's.
+    const own = this.s.store.projectById(this.id)?.name;
+    if (own && own !== basename(this.dir)) return own;
+    const c = this.config();
+    const rel = c ? reactDir(c) : undefined;
+    const contract = rel ? readJson<Contract>(join(this.dir, rel, 'contract.json')) : undefined;
+    return contract?.designSystem?.name ?? (this.exportDetails(c)?.fileName as string | undefined) ?? basename(this.dir);
+  }
+
+  private sbDir(c = this.config()): string | undefined {
+    const rel = c ? reactDir(c) : undefined;
+    return rel ? join(this.dir, rel) : undefined;
+  }
+
+  contract(): Contract | undefined { const sb = this.sbDir(); return sb ? readJson<Contract>(join(sb, 'contract.json')) : undefined; }
+  quality(): Quality | undefined { const sb = this.sbDir(); return sb ? readJson<Quality>(join(sb, 'quality.json')) : undefined; }
+
+  /** The project's quality gates, recorded in the history whenever they change. */
+  recordQuality(): void {
+    const q = this.quality();
+    if (!q?.gates?.length) return;
+    const sb = this.sbDir()!;
+    const at = statSync(join(sb, 'quality.json')).mtimeMs;
+    this.s.store.addQuality(this.id, q.figma?.version ?? null, q.gates.map((g) => ({ id: g.id, title: g.title, status: g.status, value: g.value })), Math.round(at));
+  }
+
+  // ---- state ------------------------------------------------------------------------------------------------------
+
+  state() {
+    const c = this.config();
+    const rel = c ? reactDir(c) : undefined;
+    const sb = rel ? join(this.dir, rel) : undefined;
+    const exportInfo = this.exportDetails(c);
+    const report = sb && existsSync(join(sb, 'GENERATION-REPORT.md')) ? readFileSync(join(sb, 'GENERATION-REPORT.md'), 'utf8') : '';
+    const contract = this.contract();
+    const decisions = readJson<DecisionsFile>(this.decisionsPath(c));
+    const changes = readJson<{ from: string; to: string; components: { component: string; kinds: string[]; lines: string[] }[] }>(join(this.out, 'changes.json'));
+    const job = this.s.runner.job;
+    const baseline = readBaseline(this.ref);
+    this.recordQuality();
+    const open = this.s.store.changeSets(this.id, 5).find((x) => x.status === 'open' || x.status === 'analysing' || x.status === 'applying');
+    return {
+      version: VERSION,
+      cwd: this.dir,
+      project: { id: this.id, name: this.name(), dir: this.dir },
+      config: c ? { fileKey: c.figma.fileKey, export: c.figma.export, targets: (c.generate?.targets ?? []).map((t) => ({ target: t.target, outDir: t.outDir })), reactDir: rel } : null,
+      figma: { source: exportInfo && !exportInfo.error ? 'export' : c ? 'api' : 'none', export: exportInfo ?? null },
+      keys: { figma: this.keySet('FIGMA_TOKEN'), anthropic: this.keySet('ANTHROPIC_API_KEY') },
+      claude: this.s.claude() ?? null,
+      generated: contract ? { name: contract.designSystem?.name, components: contract.components?.length ?? 0, version: /version (\d+)/.exec(report)?.[1] ?? /version (export-[0-9a-f]+)/.exec(report)?.[1] } : null,
+      quality: sb ? readJson(join(sb, 'quality.json')) ?? null : null,
+      tests: sb ? testTally(join(sb, 'test-results.json')) ?? null : null,
+      visual: existsSync(join(this.out, 'visual', 'report.html')),
+      changes: changes ? { from: changes.from, to: changes.to, components: changes.components.slice(0, 200).map((x) => ({ component: x.component, kinds: x.kinds, lines: x.lines.slice(0, 20) })) } : null,
+      triage: readJson(join(this.out, 'triage.json')) ?? null,
+      agents: readJson(join(this.out, 'agent-test', 'summary.json')) ?? null,
+      agentReport: existsSync(join(this.out, 'agent-test', 'report.md')),
+      proposals: Object.entries(decisions?.sets ?? {}).filter(([, d]) => hasProposals(d)).map(([set, d]) => ({
+        set, status: d.status, by: d.by, confidence: d.confidence, description: d.description, questions: d.questions ?? [],
+        props: Object.entries(d.props ?? {}).map(([figma, p]) => ({ figma, name: p.revision?.name ?? p.name, description: p.revision?.description ?? p.description, revision: !!p.revision, ai: p.ai, status: p.status, confidence: p.revision?.confidence ?? p.confidence })),
+        usage: d.usage?.status === 'proposed', code: d.code?.status === 'proposed',
+      })),
+      lessons: decisions?.lessons?.length ?? 0,
+      storybook: this.s.storybook.running && this.s.storybook.dir === sb ? this.s.storybook.url : null,
+      job: job ?? null,
+      plugin: pluginManifest() ?? null,
+      baseline: baseline ? { version: baseline.version, syncedAt: baseline.syncedAt, adopted: !!baseline.adopted, changeSet: baseline.changeSet ?? null, sets: Object.keys(baseline.sets).length } : null,
+      changeSet: open ? { id: open.id, status: open.status, items: this.s.store.items(open.id).length, pending: this.s.store.items(open.id).filter((i) => i.status === 'pending').length } : null,
+      pending: this.s.store.pendingCount(this.id),
+      pluginConnections: this.s.store.pluginConnections(this.id),
+    };
+  }
+
+  /** A short summary for the dashboard (no engine work, only files and the database). */
+  summary() {
+    const c = this.config();
+    const q = this.quality();
+    const contract = this.contract();
+    const open = this.s.store.changeSets(this.id, 5).find((x) => x.status === 'open' || x.status === 'analysing' || x.status === 'applying');
+    const pending = this.s.store.pendingCount(this.id);
+    const lastJob = this.s.store.jobs(this.id, 1)[0];
+    const failing = q?.gates?.filter((g) => g.status === 'fail').map((g) => g.title) ?? [];
+    const status = !c ? 'not-set-up' : open?.status === 'applying' || open?.status === 'analysing' ? 'working' : pending ? 'changes-pending' : lastJob?.status === 'failed' ? 'failing' : !contract ? 'not-generated' : 'in-sync';
+    return {
+      id: this.id, name: this.name(), dir: this.dir, status,
+      fileName: (this.exportDetails(c)?.fileName as string | undefined) ?? null,
+      components: contract?.components?.length ?? 0,
+      gates: q?.gates?.map((g) => ({ id: g.id, title: g.title, status: g.status, value: g.value })) ?? [],
+      failing, pending, changeSet: open ? { id: open.id, status: open.status } : null,
+      lastJob: lastJob ? { name: lastJob.name, status: lastJob.status, ended: lastJob.ended } : null,
+      baseline: readBaseline(this.ref)?.syncedAt ?? null,
+      plugin: this.s.store.pluginConnections(this.id).length,
+    };
+  }
+
+  // ---- registry ---------------------------------------------------------------------------------------------------
+
+  /** Every generated component with its Figma source, Storybook location, status and open quality items. */
+  registry() {
+    const contract = this.contract();
+    const q = this.quality();
+    const open = q?.gates?.flatMap((g) => (g.open ?? []).map((o) => ({ gate: g.title, text: o }))) ?? [];
+    const ir = readJson<{ components: { nodeId: string; name: string; page: string; variants: unknown[]; properties: unknown[] }[] }>(join(this.out, 'figma-ir.auto.json'));
+    const sets = new Map((ir?.components ?? []).map((s) => [s.nodeId, s]));
+    const latest = this.s.store.changeSets(this.id, 1)[0];
+    const items = latest ? this.s.store.items(latest.id) : [];
+    const sb = this.s.storybook.running ? this.s.storybook.url : null;
+    return (contract?.components ?? []).map((c) => {
+      const ids = c.figma?.nodeIds ?? [];
+      const item = items.find((i) => i.name === c.name);
+      const issues = open.filter((o) => o.text.startsWith(`${c.name} ›`) || o.text.startsWith(`${c.name}:`));
+      return {
+        name: c.name, title: c.title ?? null, buildingBlock: !!c.buildingBlock, description: c.description ?? '',
+        props: c.props?.length ?? 0, variants: ids.reduce((n, id) => n + (sets.get(id)?.variants.length ?? 0), 0),
+        figma: ids.map((id) => ({ id, name: sets.get(id)?.name ?? null, page: sets.get(id)?.page ?? null })),
+        complete: c.complete ?? null, knownIssues: c.knownIssues?.length ?? 0,
+        status: item ? (item.status === 'applied' ? 'synced' : item.status === 'pending' ? 'change-pending' : item.status === 'rejected' ? 'drift' : 'approved') : 'synced',
+        open: issues.length,
+        storybook: sb && c.title ? `${sb}/?path=/docs/${storyId(c.title)}--docs` : null,
+      };
+    });
+  }
+
+  component(name: string) {
+    const c = this.contract()?.components?.find((x) => x.name === name);
+    if (!c) throw new HttpError(404, `No component "${name}".`);
+    const ir = readJson<{ components: { nodeId: string; name: string; page: string; variants: { name: string }[]; properties: { name: string; type: string }[] }[] }>(join(this.out, 'figma-ir.auto.json'));
+    const sets = (ir?.components ?? []).filter((s) => (c.figma?.nodeIds ?? []).includes(s.nodeId));
+    const q = this.quality();
+    const open = q?.gates?.flatMap((g) => (g.open ?? []).filter((o) => o.startsWith(`${c.name} ›`) || o.startsWith(`${c.name}:`)).map((o) => ({ gate: g.title, text: o }))) ?? [];
+    const sb = this.s.storybook.running ? this.s.storybook.url : null;
+    return {
+      ...c,
+      sets: sets.map((s) => ({ id: s.nodeId, name: s.name, page: s.page, variants: s.variants.map((v) => v.name), properties: s.properties.map((p) => ({ name: p.name, type: p.type })) })),
+      open,
+      history: this.s.store.itemsByName(this.id, c.name),
+      storybook: sb && c.title ? `${sb}/?path=/docs/${storyId(c.title)}--docs` : null,
+      figmaUrl: c.figma?.fileKey && c.figma.nodeIds?.[0] ? `https://www.figma.com/design/${c.figma.fileKey}/?node-id=${c.figma.nodeIds[0].replace(':', '-')}` : null,
+    };
+  }
+
+  // ---- jobs -------------------------------------------------------------------------------------------------------
+
+  ds(title: string, args: string[], extra: { env?: Record<string, string>; allowFail?: boolean; skip?: () => string | undefined } = {}): Step {
+    return {
+      ...extra,
+      title, cmd: this.s.cli.cmd, args: [...this.s.cli.args, ...args], cwd: this.dir,
+      env: { NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192', ...extra.env },
+    };
+  }
+
+  // An API key: Claude Code uses it and nothing else (as in CI). Without one, the person's own claude login.
+  private aiEnv(): Record<string, string> { return this.keySet('ANTHROPIC_API_KEY') ? { DS_SYNC_CLAUDE_ARGS: '--bare' } : {}; }
+
+  /** The Build & verify checks after generate (also run after applying a change set). */
+  checks(): Step[] {
+    return this.plan('build', {}).slice(1);
+  }
+
+  plan(name: string, opts: Record<string, unknown>): Step[] {
+    const c = this.config();
+    if (!c) throw new HttpError(409, 'Connect a Figma file first (upload the plugin export, or a Figma link with a token).');
+    const rel = reactDir(c);
+    const sb = rel ? join(this.dir, rel) : undefined;
+    const storybook = this.s.storybook;
+    const claude = this.s.claude();
+    const needSb = () => { if (!sb) throw new HttpError(409, 'The config has no React output (react or react-code): the checks run on a React Storybook.'); return sb; };
+    const generated = () => (sb && existsSync(join(sb, 'contract.json')) ? undefined : 'nothing generated yet');
+    const install = (): Step => ({ title: 'Install the Storybook\'s dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: needSb(), skip: () => (existsSync(needSb()) ? installed(needSb()) : 'nothing generated yet') });
+    const tests = (): Step[] => [
+      { title: 'Story tests: render, interactions and accessibility in every Figma mode',
+        cmd: 'npx', args: ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=test-results.json'], cwd: needSb(), env: { CI: '1' }, allowFail: true, skip: generated },
+      { title: 'Count the story tests', task: async (log) => log(testTally(join(needSb(), 'test-results.json')) ?? 'No test results.'), skip: generated },
+    ];
+    const startSb = (fresh: boolean): Step => ({
+      title: 'Start Storybook (with its MCP server for agents)',
+      task: async (log, signal) => { await storybook.start(needSb(), join(this.out, 'storybook.log'), log, signal); },
+      skip: () => generated() ?? (!fresh && storybook.running && storybook.dir === needSb() ? `running at ${storybook.url}` : undefined),
+    });
+    const visual = (): Step => this.ds('Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
+      allowFail: true,
+      skip: () => generated()
+        ?? (existsSync(join(needSb(), 'visual-manifest.json')) ? undefined : 'no Figma variant renders to compare (code mode)')
+        // An export saved without renders: every variant would "differ", which says nothing about the code.
+        ?? (this.exportDetails()?.renders === 0 ? NO_RENDERS : undefined),
+    });
+    // The URL is known only once Storybook runs: filled in when the step starts.
+    const withUrl = (s: Step): Step => ('args' in s ? { ...s, get args() { return (s as { args: string[] }).args.map((a) => (a === 'URL' ? storybook.url ?? 'http://127.0.0.1:6006' : a)); } } as Step : s);
+    const quality = (): Step => this.ds('Quality report', ['quality', ...(rel ? ['--dir', rel] : [])], { skip: generated });
+
+    switch (name) {
+      case 'build':
+        return [this.ds('Figma → Storybook (generate)', ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality()];
+      case 'generate':
+        return [this.ds('Figma → Storybook (generate)', ['generate'])];
+      case 'tests':
+        return [install(), ...tests(), quality()];
+      case 'visual':
+        return [startSb(false), withUrl(visual()), quality()];
+      case 'quality':
+        return [quality()];
+      case 'storybook':
+        return [startSb(true)];
+      case 'changes':
+        return [this.ds('What changed in Figma', ['changes'])];
+      case 'review':
+        return [this.ds('Write the review files', ['review'])];
+      case 'interpret': {
+        const budget = budgetOf(opts.budget, 0.5);
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        const only = str(opts.only, 'only', 2000);
+        return [this.ds('Write the review files', ['review']), this.ds(`Propose names and descriptions with Claude (at most $${budget.toFixed(2)} per component)`, ['interpret', '--budget', String(budget), ...(only ? ['--only', only] : [])], { env: this.aiEnv() })];
+      }
+      case 'decisions': {
+        const action = opts.action === 'accept' || opts.action === 'reject' ? opts.action : undefined;
+        if (!action) throw new HttpError(400, 'action must be accept or reject.');
+        const sets = Array.isArray(opts.sets) ? opts.sets : [];
+        if (!sets.length || sets.some((x) => typeof x !== 'string' || !x.trim() || x.includes(',') || x.length > 200)) throw new HttpError(400, 'sets must be a list of component set names.');
+        const by = str(opts.by, 'by', 80);
+        return [this.ds(`${action === 'accept' ? 'Accept' : 'Reject'} ${sets.join(', ')}`, ['decisions', action, '--only', sets.join(','), ...(by ? ['--by', by] : [])])];
+      }
+      case 'agent-test-plan':
+        return [this.ds('Agent test: plan (no Claude calls, no cost)', ['agent-test', '--dry-run', ...(opts.budget !== undefined ? ['--budget', String(budgetOf(opts.budget, 0.5))] : [])], { skip: generated })];
+      case 'agent-test': {
+        if (opts.confirm !== true) throw new HttpError(400, 'The agent test costs money: plan it first, then confirm the cap.');
+        const budget = budgetOf(opts.budget, 0.5);
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        return [startSb(false), withUrl(this.ds(`Agent test (at most $${budget.toFixed(2)} per screen)`, ['agent-test', '--url', 'URL', '--budget', String(budget), ...(opts.baseline === true ? ['--baseline'] : [])], { env: this.aiEnv() })), quality()];
+      }
+      default:
+        throw new HttpError(404, `Unknown job "${name}".`);
+    }
+  }
+
+  // ---- setup ------------------------------------------------------------------------------------------------------
+
+  decisionsPath(c = this.config()): string {
+    return join(this.dir, c?.generate?.decisions?.file ?? DECISIONS_FILE);
+  }
+
+  /** A config for a project with none yet; for an existing one, only figma.export changes. */
+  writeConfig(update: { fileKey: string; fileName: string; exportPath?: string }, opts: Record<string, unknown>): void {
+    const c = this.config();
+    if (c) {
+      const raw = JSON.parse(readFileSync(this.configPath, 'utf8')) as Config;
+      if (update.exportPath) raw.figma = { ...raw.figma, export: update.exportPath };
+      writeJson(this.configPath, raw);
+      return;
+    }
+    writeJson(this.configPath, buildConfig({ fileKey: update.fileKey, fileName: update.fileName, targets: targetsOf(opts.targets), dir: dirOf(opts.dir), ...(update.exportPath ? { exportPath: update.exportPath } : {}) }));
+    ensureIgnored(this.dir, ['.env', '.ds-sync/']);
+  }
+
+  /** Receives an upload into .ds-sync/uploads and checks it is a ds-sync export. The caller removes the file. */
+  async receiveExport(req: IncomingMessage): Promise<{ tmp: string; reader: ExportReader }> {
+    const tmp = await receiveFile(req, join(this.out, 'uploads'), 'export');
+    try {
+      return { tmp, reader: new ExportReader(tmp) };
+    } catch (err) {
+      rmSync(tmp, { force: true });
+      throw new HttpError(400, `This is not a ds-sync Figma export: ${(err instanceof Error ? err.message : String(err)).replace(tmp, 'the file')}`);
+    }
+  }
+
+  /** Makes an export the project's figma.export (first setup, or replacing it without review). */
+  installExport(tmp: string, reader: ExportReader, opts: Record<string, unknown>) {
+    const { fileKey, fileName } = reader.manifest;
+    const c = this.config();
+    const target = c?.figma.export ? resolve(this.dir, c.figma.export) : join(this.dir, 'figma-export.zip');
+    if (relative(this.dir, target).startsWith('..')) throw new HttpError(400, 'figma.export in the config points outside the project.');
+    mkdirSync(dirname(target), { recursive: true });
+    renameSync(tmp, target);
+    this.writeConfig({ fileKey, fileName, exportPath: relative(this.dir, target).split(sep).join('/') }, opts);
+    return { ok: true, fileName, fileKey, note: c && c.figma.fileKey !== fileKey ? `The export is of Figma file ${fileKey}; the config names ${c.figma.fileKey}. ds-sync reads the export.` : undefined };
+  }
+
+  async setup(b: Record<string, unknown>) {
+    if (this.config()) throw new HttpError(409, 'This folder already has ds-sync.config.json.');
+    const link = str(b.figmaLink, 'figmaLink', 500);
+    const fileKey = link ? parseFigmaFileKey(link) : undefined;
+    if (!fileKey) throw new HttpError(400, 'Paste the link of the Figma design system file (figma.com/design/…).');
+    const token = this.env().FIGMA_TOKEN || process.env.FIGMA_TOKEN;
+    if (!token) throw new HttpError(409, 'Add a Figma token first, or upload the plugin export instead.');
+    let fileName = fileKey;
+    try {
+      fileName = (await new FigmaClient({ token, cacheDir: join(this.out, 'cache'), refresh: true }).file(fileKey, 1)).name;
+    } catch (err) {
+      throw new HttpError(400, `Figma did not open the file with this token: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    this.writeConfig({ fileKey, fileName }, b);
+    return { ok: true, fileName, fileKey };
+  }
+
+  keys(b: Record<string, unknown>) {
+    for (const [field, key] of Object.entries(KEYS)) {
+      if (!(field in b)) continue;
+      const value = (str(b[field], field, 400) ?? '').trim();
+      if (/\s/.test(value)) throw new HttpError(400, `${field} cannot contain spaces.`);
+      setEnvValue(join(this.dir, '.env'), key, value);
+    }
+    ensureIgnored(this.dir, ['.env', '.ds-sync/']);
+    return { figma: this.keySet('FIGMA_TOKEN'), anthropic: this.keySet('ANTHROPIC_API_KEY') };
+  }
+
+  /** A person's edit of a proposed name or description before accepting it: where it differs from the AI, a lesson. */
+  editProposal(b: Record<string, unknown>) {
+    if (this.s.runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+    const set = str(b.set, 'set')!;
+    const prop = str(b.prop, 'prop')!;
+    const file = this.decisionsPath();
+    const d = readJson<DecisionsFile>(file);
+    const p = d?.sets[set ?? '']?.props?.[prop ?? ''];
+    if (!d || !p) throw new HttpError(404, 'No such proposal.');
+    const name = str(b.name, 'name', 80);
+    const description = str(b.description, 'description', 1000);
+    if (name !== undefined && !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new HttpError(400, 'A prop name is camelCase: letters and digits, starting with a lowercase letter.');
+    const target = p.revision ?? p;
+    if (name !== undefined) target.name = name;
+    if (description !== undefined) target.description = description;
+    writeJson(file, d);
+    return { ok: true };
+  }
+
+  /** Versions across the pipeline, for the sync dashboard. */
+  sync() {
+    const c = this.config();
+    const ex = this.exportDetails(c);
+    const b = readBaseline(this.ref);
+    const sb = this.sbDir(c);
+    const report = sb && existsSync(join(sb, 'GENERATION-REPORT.md')) ? readFileSync(join(sb, 'GENERATION-REPORT.md'), 'utf8') : '';
+    const generatedAt = sb && existsSync(join(sb, 'GENERATION-REPORT.md')) ? statSync(join(sb, 'GENERATION-REPORT.md')).mtimeMs : null;
+    const sets = this.s.store.changeSets(this.id, 20);
+    return {
+      export: ex ? { fileName: ex.fileName ?? null, version: ex.version ?? null, exportedAt: ex.exportedAt ?? null, composed: ex.composed ?? null } : null,
+      baseline: b ? { version: b.version, syncedAt: b.syncedAt, adopted: !!b.adopted, changeSet: b.changeSet ?? null } : null,
+      generated: report ? { version: /version (\S+?)[).,\s]/.exec(report)?.[1] ?? null, at: generatedAt } : null,
+      changeSets: sets.map((x) => ({ ...x, items: this.s.store.items(x.id).map((i) => ({ name: i.name, status: i.status, kinds: i.kinds })) })),
+      jobs: this.s.store.jobs(this.id, 10),
+      quality: this.s.store.quality(this.id, 20),
+    };
+  }
+}
+
+/** Storybook's id for a title: "Components/Button/Button" → "components-button-button". */
+export const storyId = (title: string) => title.toLowerCase().replace(/[^a-z0-9/]+/g, '-').replace(/\//g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
