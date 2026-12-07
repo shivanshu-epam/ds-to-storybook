@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { EXPORT_FORMAT } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
+import { freePort, portFree } from '../src/studio/jobs.ts';
 import { startStudio, type Studio } from '../src/studio/server.ts';
 import { setEnvValue } from '../src/util/core.ts';
 import { zip } from './fixtures/zip.ts';
@@ -114,9 +116,11 @@ describe('ds-sync studio: setting a project up', () => {
     expect(config.figma).toEqual({ fileKey: 'FILEKEY1', export: 'figma-export.zip' });
     expect(config.generate.targets.map((t) => t.outDir)).toEqual(['ui', 'ui-web-components']);
     expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toContain('.env');
-    const state = (await call(s, '/api/state')).json() as { figma: { source: string; export: { fileName: string } } };
+    const state = (await call(s, '/api/state')).json() as { figma: { source: string; export: { fileName: string; renders: number } } };
     expect(state.figma.source).toBe('export');
     expect(state.figma.export.fileName).toBe('Acme Design');
+    // Saved without variant renders: the page says so, and Build skips the visual check.
+    expect(state.figma.export.renders).toBe(0);
   });
 
   it('rejects a file that is not a ds-sync export, and leaves the folder as it was', async () => {
@@ -200,6 +204,20 @@ describe('ds-sync studio: jobs', () => {
     expect((await post(s, '/api/run', { job: 'interpret' })).status).toBe(409);
     expect((await post(s, '/api/run', { job: 'decisions', options: { action: 'accept', sets: ['A,B'] } })).status).toBe(400);
     expect((await post(s, '/api/run', { job: 'nope' })).status).toBe(404);
+  });
+});
+
+describe('ports', () => {
+  it('counts a port as taken when a server listens on 127.0.0.1 only (an earlier Storybook)', async () => {
+    const other = createServer();
+    await new Promise<void>((ok) => other.listen(0, '127.0.0.1', () => ok()));
+    const port = (other.address() as AddressInfo).port;
+    try {
+      expect(await portFree(port)).toBe(false);
+      expect(await freePort(port)).toBeGreaterThan(port);
+    } finally {
+      other.close();
+    }
   });
 });
 

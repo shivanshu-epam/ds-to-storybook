@@ -53,7 +53,8 @@ const CONFIG = 'ds-sync.config.json';
 const OUT = '.ds-sync';
 const UPLOAD_LIMIT = 1024 ** 3;
 const JSON_LIMIT = 1024 ** 2;
-const NO_CLAUDE = 'Claude Code (the "claude" command) is not installed: npm install -g @anthropic-ai/claude-code';
+const NO_RENDERS = 'the Figma export has no variant renders: in the ds-sync plugin, tick "Include variant renders" and export again';
+const NO_CLAUDE ='Claude Code (the "claude" command) is not installed: npm install -g @anthropic-ai/claude-code';
 const KEYS = { figmaToken: 'FIGMA_TOKEN', anthropicKey: 'ANTHROPIC_API_KEY' } as const;
 
 const TYPES: Record<string, string> = {
@@ -157,6 +158,27 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   void checkClaude();
 
   const config = (): Config | undefined => readJson<Config>(configPath);
+  // What the page shows about the plugin export. Reading a large export takes a while (Carbon's: half a second), so it
+  // is read again only when the file changes.
+  let exportCache: { key: string; info: Record<string, unknown> } | undefined;
+  const exportDetails = (c: Config | undefined): Record<string, unknown> | undefined => {
+    const file = c?.figma.export ? resolve(cwd, c.figma.export) : undefined;
+    if (!file || !existsSync(file)) return undefined;
+    const st = statSync(file);
+    const key = `${file}:${st.size}:${st.mtimeMs}`;
+    if (exportCache?.key === key) return exportCache.info;
+    let info: Record<string, unknown>;
+    try {
+      const r = new ExportReader(file);
+      info = { file: relative(cwd, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length };
+    } catch (err) {
+      info = { file: relative(cwd, file), error: err instanceof Error ? err.message : String(err) };
+    }
+    exportCache = { key, info };
+    return info;
+  };
+  /** PNG variant renders in the configured plugin export; undefined when Figma is read through the API. */
+  const exportRenders = (): number | undefined => exportDetails(config())?.renders as number | undefined;
   const keySet = (k: string) => !!process.env[k];
 
   // ---- jobs ---------------------------------------------------------------------------------------------------
@@ -191,7 +213,10 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     });
     const visual = (): Step => ds('Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
       allowFail: true,
-      skip: () => generated() ?? (existsSync(join(needSb(), 'visual-manifest.json')) ? undefined : 'no Figma variant renders to compare (code mode)'),
+      skip: () => generated()
+        ?? (existsSync(join(needSb(), 'visual-manifest.json')) ? undefined : 'no Figma variant renders to compare (code mode)')
+        // An export saved without renders: every variant would "differ", which says nothing about the code.
+        ?? (exportRenders() === 0 ? NO_RENDERS : undefined),
     });
     // The URL is known only once Storybook runs: filled in when the step starts.
     const withUrl = (s: Step): Step => ('args' in s ? { ...s, get args() { return (s as { args: string[] }).args.map((a) => (a === 'URL' ? storybook.url ?? 'http://127.0.0.1:6006' : a)); } } as Step : s);
@@ -251,16 +276,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     const c = config();
     const rel = c ? reactDir(c) : undefined;
     const sb = rel ? join(cwd, rel) : undefined;
-    const exportFile = c?.figma.export ? resolve(cwd, c.figma.export) : undefined;
-    let exportInfo: Record<string, unknown> | undefined;
-    if (exportFile && existsSync(exportFile)) {
-      try {
-        const r = new ExportReader(exportFile);
-        exportInfo = { file: relative(cwd, exportFile), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: statSync(exportFile).size, variables: !!r.manifest.variables };
-      } catch (err) {
-        exportInfo = { file: relative(cwd, exportFile), error: err instanceof Error ? err.message : String(err) };
-      }
-    }
+    const exportInfo = exportDetails(c);
     const report = sb && existsSync(join(sb, 'GENERATION-REPORT.md')) ? readFileSync(join(sb, 'GENERATION-REPORT.md'), 'utf8') : '';
     const contract = sb ? readJson<{ designSystem?: { name?: string }; components?: unknown[] }>(join(sb, 'contract.json')) : undefined;
     const decisions = readJson<DecisionsFile>(decisionsPath(c));

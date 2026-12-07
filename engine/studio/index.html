@@ -322,7 +322,8 @@ function render() {
   const ex = S.figma.export;
   let info = '';
   if (ex && !ex.error) {
-    info = `<dl class="facts"><dt>File</dt><dd><b>${esc(ex.fileName)}</b></dd><dt>Exported</dt><dd>${esc(fmtDate(ex.exportedAt))} · plugin ${esc(ex.plugin)} · ${esc(fmtSize(ex.size))}</dd><dt>Variables</dt><dd>${ex.variables ? 'included' : 'not in this export'}</dd><dt>Saved as</dt><dd><code>${esc(ex.file)}</code></dd></dl>`;
+    info = `<dl class="facts"><dt>File</dt><dd><b>${esc(ex.fileName)}</b></dd><dt>Exported</dt><dd>${esc(fmtDate(ex.exportedAt))} · plugin ${esc(ex.plugin)} · ${esc(fmtSize(ex.size))}</dd><dt>Variables</dt><dd>${ex.variables ? 'included' : 'not in this export'}</dd><dt>Variant renders</dt><dd>${ex.renders ? `${ex.renders.toLocaleString()} (for the visual check)` : '<b>not included</b>'}</dd><dt>Saved as</dt><dd><code>${esc(ex.file)}</code></dd></dl>`
+      + (ex.renders ? '' : '<div class="banner warn small">The visual check compares each variant with Figma\'s render, and this export has none, so Build skips it. In the ds-sync plugin, tick <b>Include variant renders</b>, export again, and drop the new file here.</div>');
   } else if (ex?.error) {
     info = `<div class="banner bad">${esc(ex.error)}</div>`;
   } else if (S.config) {
@@ -371,7 +372,11 @@ function renderResults() {
   const tiles = (q?.gates ?? []).map((g) => {
     const m = /^(\d+)\/(\d+)\s*(.*)$/.exec(g.value || '');
     const pct = m && +m[2] && !m[3].includes('%') ? ` (${(100 * m[1] / m[2]).toFixed(1)}%)` : '';
-    return `<div class="tile ${g.status === 'pass' ? 'pass' : 'fail'}"><div class="label"><span>${esc(GATES[g.id] || g.id)}</span><span class="pill ${g.status === 'pass' ? 'ok' : 'bad'}">${esc(g.status)}</span></div><div class="value">${esc(m ? `${m[1]}/${m[2]}` : g.value)}</div><div class="detail">${esc(m ? m[3] + pct : '')}</div></div>`;
+    // Why a gate fails is not always in its headline ("218/218 components" with documentation gaps): show what is open.
+    const open = g.status !== 'pass' && g.open?.length ? `<div class="detail" style="color:var(--bad)">${g.open.length} open: ${esc(g.open[0].length > 90 ? g.open[0].slice(0, 90) + '…' : g.open[0])}</div>` : '';
+    const NEXT = { works: 'Press Story tests (or Build & verify) above.', looks: 'Press Visual check (or Build & verify) above.' };
+    const why = g.status === 'not run' ? `<div class="detail">${esc(NEXT[g.id] || g.details?.[0] || '')}</div>` : '';
+    return `<div class="tile ${g.status === 'pass' ? 'pass' : g.status === 'not run' ? '' : 'fail'}" title="${esc((g.details || []).join('\n'))}"><div class="label"><span>${esc(GATES[g.id] || g.id)}</span><span class="pill ${g.status === 'pass' ? 'ok' : g.status === 'not run' ? '' : 'bad'}">${esc(g.status)}</span></div><div class="value">${esc(m ? `${m[1]}/${m[2]}` : g.value)}</div><div class="detail">${esc(m ? m[3] + pct : '')}</div>${open}${why}</div>`;
   });
   $('#tiles').innerHTML = tiles.join('') || '';
   const links = [];

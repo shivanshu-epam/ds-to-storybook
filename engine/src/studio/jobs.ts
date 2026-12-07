@@ -189,13 +189,20 @@ export function killTree(child: ChildProcess | undefined): void {
   }
 }
 
-/** True when nothing listens on the port. */
-export function portFree(port: number): Promise<boolean> {
-  return new Promise((ok) => {
-    const s = createServer();
-    s.once('error', () => ok(false));
-    s.listen(port, () => s.close(() => ok(true)));
-  });
+/** Whether a server can listen on the port at this address (an address the machine does not have counts as free). */
+const canListen = (port: number, host?: string) => new Promise<boolean>((ok) => {
+  const s = createServer();
+  s.once('error', (err: NodeJS.ErrnoException) => ok(err.code === 'EADDRNOTAVAIL' || err.code === 'EAFNOSUPPORT'));
+  s.listen(port, host, () => s.close(() => ok(true)));
+});
+
+/**
+ * True when nothing listens on the port. Each address is checked: a server on 127.0.0.1 only (a Storybook started
+ * earlier) leaves the wildcard address free, and the studio would then reach that other server at 127.0.0.1.
+ */
+export async function portFree(port: number): Promise<boolean> {
+  for (const host of ['127.0.0.1', '::1', undefined]) if (!(await canListen(port, host))) return false;
+  return true;
 }
 
 export async function freePort(from: number): Promise<number> {
@@ -236,7 +243,8 @@ export class StorybookServer {
     mkdirSync(dirname(logFile), { recursive: true });
     const out = createWriteStream(logFile);
     log(`Starting Storybook on port ${port} (log: ${logFile})`);
-    const child = this.spawn('npx', ['storybook', 'dev', '-p', String(port), '--no-open', '--ci'], {
+    // --exact-port: never move to another port, where the studio would not find it (and might find another Storybook).
+    const child = this.spawn('npx', ['storybook', 'dev', '-p', String(port), '--exact-port', '--no-open', '--ci'], {
       cwd: dir,
       env: { ...process.env, FORCE_COLOR: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],
