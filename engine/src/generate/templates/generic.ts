@@ -449,7 +449,9 @@ export type InstanceProp =
   | { prop: string; kind: 'toggle'; value: boolean; slot: string; icon?: string; size?: [number, number] }
   | { prop: string; kind: 'force-state'; value: string }
   /** A value the parent computes: ref turns a parent prop name into code (React: the variable; Lit: this.prop). */
-  | { prop: string; kind: 'expr'; value: string; expr: (ref: (prop: string) => string) => string; from?: string[] };
+  | { prop: string; kind: 'expr'; value: string; expr: (ref: (prop: string) => string) => string; from?: string[];
+    /** Web Components: the value while the parent prop is not set (Lit's per-variant text props start undefined; React's default parameter holds it). */
+    unset?: (ref: (prop: string) => string) => string };
 
 export interface InstanceRef {
   component: string;
@@ -1312,6 +1314,15 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     const found = lookupBy(texts, textOf(defaultVariant) ?? (isText ? l.part.text : l.part.innerText) ?? '');
     if (found) l.textByAxis = found;
   }
+  // A text prop passed to a nested component (see bindUnboundText) defaults to the text Figma shows there per variant.
+  const passedText = new Map<string, VariantLookup>();
+  for (const t of texts) {
+    const to = t.p.passesTo;
+    if (!to || !t.p.promotedVaries) continue;
+    const shown = set.variants.map((v) => [v, v.parts.find((x) => x.path === to.part && x.type === 'INSTANCE')?.innerTexts?.[to.layer]] as const).filter((x): x is readonly [IRVariant, string] => x[1] !== undefined);
+    const found = lookupBy(shown, String(t.p.default));
+    if (found) passedText.set(t.prop, found);
+  }
   // Icons that Figma swaps per variant (Type=Slash / Chevron, Interaction=Loading) become a lookup too.
   for (const l of all.filter((x) => isIcon(x.part))) {
     const iconOf = (v: IRVariant) => { const p = v.parts.find((x) => x.path === l.path && x.type === 'INSTANCE' && !x.hidden); return p?.instanceOf ? ctx.icons.get(p.instanceOf)?.name : undefined; };
@@ -1361,6 +1372,13 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
       if (!ref) return;
       const props: InstanceProp[] = ref.props.filter((x) => !names.has(x.prop));
       for (const { cp, read } of api) {
+        // This component's text prop, passed in (InputField's valueText is its control's value).
+        const passed = texts.find((t) => t.p.passesTo?.part === l.path && t.p.passesTo.prop === cp.figma);
+        if (passed) {
+          const lk = passedText.get(passed.prop);
+          props.push({ prop: cp.prop, kind: 'expr', value: String(passed.p.default), expr: (r) => r(passed.prop), from: [passed.prop], ...(lk ? { unset: (r: (prop: string) => string) => lookupExpr(lk, r, 'string') } : {}) });
+          continue;
+        }
         const pass = p0.exposed && !cp.exposed ? exposedProps.find((e) => e.exposed!.path === l.path && e.exposed!.child.prop === cp.prop) : undefined;
         const rows = baseVariants.flatMap((v) => { const x = inVariant(v)[k]; return x ? [[v, JSON.stringify(read(x))] as const] : []; });
         const own = read(part);
@@ -1511,9 +1529,10 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   const reactRef = (p: string) => (p === '$checked' ? 'on' : p);
   const textExpr = (l: LayerInfo, plain: string) => (l.textByAxis ? lookupExpr(l.textByAxis, reactRef, 'string') : plain);
   /** A text prop's default: its Figma default, or for a promoted layer that differs per variant, that variant's text. */
-  const textInit = (t: { p: IRProperty }) => {
+  const textInit = (t: { prop: string; p: IRProperty }) => {
     const l = t.p.promotedVaries ? all.find((x) => x.part.type === 'TEXT' && x.part.refs?.characters === t.p.name && x.textByAxis) : undefined;
-    return l ? lookupExpr(l.textByAxis!, reactRef, 'string') : q(String(t.p.default));
+    const lk = l?.textByAxis ?? passedText.get(t.prop);
+    return lk ? lookupExpr(lk, reactRef, 'string') : q(String(t.p.default));
   };
   const partIn = (v: IRVariant, path: string, type?: string) => v.parts.find((p) => p.path === path && (!type || p.type === type));
   const rootStyle = defaultVariant.style;

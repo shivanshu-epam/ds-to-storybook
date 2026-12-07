@@ -24,12 +24,13 @@ import './ds-input-control';
 const meta = {
   title: "Components/Form/InputControl",
   component: 'ds-input-control',
-  args: { state: "default", disabled: false },
+  args: { state: "default", disabled: false, value: "Enter your email" },
   argTypes: {
     state: { control: 'select', options: ["default", "filled", "read-only", "error", "success", "state9"], description: "Figma: State" },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
+    value: { control: 'text', description: "Figma: Value" },
   },
-  render: (args) => html`<ds-input-control state=${args.state} ?disabled=${args.disabled}></ds-input-control>`,
+  render: (args) => html`<ds-input-control state=${args.state} ?disabled=${args.disabled} value=${args.value}></ds-input-control>`,
   parameters: {
     // Known design issues (ds-sync.config.json overrides.knownIssues), accepted only in these Figma modes:
     //   theme=dark: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
@@ -48,14 +49,14 @@ export const State: Story = {
   name: "State",
   parameters: { controls: { disable: true } },
   render: (args) => row([
-    labelled("Default", html`<ds-input-control state="default" ?disabled=${args.disabled}></ds-input-control>`),
-    labelled("Hover", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} data-force-state="hover"></ds-input-control>`),
-    labelled("Focus", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} data-force-state="focus"></ds-input-control>`),
-    labelled("Filled", html`<ds-input-control state="filled" ?disabled=${args.disabled}></ds-input-control>`),
-    labelled("Disabled", html`<ds-input-control state=${args.state} ?disabled=${true}></ds-input-control>`),
-    labelled("Read-only", html`<ds-input-control state="read-only" ?disabled=${args.disabled}></ds-input-control>`),
-    labelled("Error", html`<ds-input-control state="error" ?disabled=${args.disabled}></ds-input-control>`),
-    labelled("Success", html`<ds-input-control state="success" ?disabled=${args.disabled}></ds-input-control>`),
-    labelled("State9", html`<ds-input-control state="state9" ?disabled=${args.disabled}></ds-input-control>`),
+    labelled("Default", html`<ds-input-control state="default" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
+    labelled("Hover", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} value=${args.value} data-force-state="hover"></ds-input-control>`),
+    labelled("Focus", html`<ds-input-control state=${args.state} ?disabled=${args.disabled} value=${args.value} data-force-state="focus"></ds-input-control>`),
+    labelled("Filled", html`<ds-input-control state="filled" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
+    labelled("Disabled", html`<ds-input-control state=${args.state} ?disabled=${true} value=${args.value}></ds-input-control>`),
+    labelled("Read-only", html`<ds-input-control state="read-only" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
+    labelled("Error", html`<ds-input-control state="error" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
+    labelled("Success", html`<ds-input-control state="success" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
+    labelled("State9", html`<ds-input-control state="state9" ?disabled=${args.disabled} value=${args.value}></ds-input-control>`),
   ]),
 };

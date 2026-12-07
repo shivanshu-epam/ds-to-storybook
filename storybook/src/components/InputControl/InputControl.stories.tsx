@@ -26,6 +26,7 @@ const meta = {
   argTypes: {
     state: { control: 'select', options: ['default', 'filled', 'read-only', 'error', 'success', 'state9'], description: 'Figma: State' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
+    value: { control: 'text', description: 'Figma: Value' },
     'data-force-state': { table: { disable: true } },
   },
   parameters: {

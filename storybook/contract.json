@@ -1561,6 +1561,12 @@
           "type": "boolean",
           "default": "false",
           "figma": "State=Disabled"
+        },
+        {
+          "name": "value",
+          "type": "ReactNode",
+          "default": "'Enter your email'",
+          "figma": "Value (text)"
         }
       ],
       "figma": {

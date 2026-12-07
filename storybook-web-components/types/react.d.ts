@@ -88,8 +88,8 @@ declare module 'react' {
       'ds-dropdown-menu': El<DsDropdownMenu, { state?: "default" | "loading" | "empty"; active?: number; showSearch?: boolean; grouped?: boolean }>;
       'ds-dropdown': El<DsDropdown, { size?: "small" | "medium" | "large"; state?: "collapsed" | "expanded"; accessibleLabel?: string | undefined }>;
       'ds-viewports-form': El<DsViewportsForm, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-input-control': El<DsInputControl, { state?: "default" | "filled" | "read-only" | "error" | "success" | "state9"; disabled?: boolean }>;
-      'ds-input-field': El<DsInputField, { state?: "default" | "invalid" | "success" | "read-only"; disabled?: boolean; required?: boolean; helperMessage?: boolean; labelText?: string; valueText?: string; helperText?: string; errorText?: string; successText?: string }>;
+      'ds-input-control': El<DsInputControl, { state?: "default" | "filled" | "read-only" | "error" | "success" | "state9"; disabled?: boolean; value?: string | undefined }>;
+      'ds-input-field': El<DsInputField, { state?: "default" | "invalid" | "success" | "read-only"; disabled?: boolean; required?: boolean; helperMessage?: boolean; labelText?: string; valueText?: string | undefined; helperText?: string; errorText?: string; successText?: string }>;
       'ds-form': El<DsForm, { state?: "default" | "submitting" | "success" | "error"; disabled?: boolean }>;
       'ds-divider': El<DsDivider, { orientation?: "horizontal" | "vertical"; styleVariant?: "solid" | "dotted" | "dash"; size?: "sm" | "md"; state?: "default" | "selected"; disabled?: boolean }>;
       'ds-viewports-divider': El<DsViewportsDivider, { viewport?: "mobile" | "tablet" | "desktop" }>;

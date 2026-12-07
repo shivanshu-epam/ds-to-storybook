@@ -76,6 +76,17 @@
           "coverage": "shown"
         }
       ]
+    },
+    {
+      "figma": "Value",
+      "type": "TEXT",
+      "props": [
+        "value"
+      ],
+      "role": "content",
+      "default": "Enter your email",
+      "control": "text",
+      "coverage": "shown"
     }
   ],
   "stories": [
@@ -227,8 +238,8 @@
   ],
   "coverage": {
     "properties": {
-      "total": 1,
-      "covered": 1
+      "total": 2,
+      "covered": 2
     },
     "values": {
       "total": 9,
