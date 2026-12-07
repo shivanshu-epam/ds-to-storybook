@@ -34,6 +34,8 @@
     "references",
     "standards",
     "templates",
+    "figma-plugin",
+    "studio",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -47,7 +49,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "build": "rm -rf dist figma-plugin && tsc -p tsconfig.build.json && chmod +x dist/cli.js && cp -R ../plugin figma-plugin",
     "prepack": "npm run build",
     "ds-sync": "tsx src/cli.ts",
     "test": "vitest run",

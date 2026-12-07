@@ -14,6 +14,13 @@ describe('release', () => {
     expect(VERSION).toBe(pkg.version);
   });
 
+  it('ships the studio page and the Figma plugin', () => {
+    const pkg = JSON.parse(read('../package.json')) as { files: string[]; scripts: { build: string } };
+    expect(pkg.files).toEqual(expect.arrayContaining(['studio', 'figma-plugin']));
+    expect(pkg.scripts.build).toContain('cp -R ../plugin figma-plugin');
+    expect(read('../studio/index.html')).toContain('ds-sync <span>studio</span>');
+  });
+
   it('has a changelog entry for this version', () => {
     expect(read('../CHANGELOG.md')).toContain(`## ${VERSION}`);
   });

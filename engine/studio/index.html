@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ds-sync studio</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #16181d; --muted: #5d6470; --line: #e3e6eb; --soft: #f0f2f5;
+    --accent: #3b5bdb; --accent-text: #ffffff; --ok: #1f7a3d; --ok-bg: #e7f5ec; --warn: #8a5a00; --warn-bg: #fff4dc;
+    --bad: #b42318; --bad-bg: #fdecea; --info-bg: #eef2ff; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 10px; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a21; --text: #e8eaee; --muted: #9aa3b2; --line: #2a2f3a; --soft: #1e222b;
+      --accent: #7c93ff; --accent-text: #0f1115; --ok: #5cd08a; --ok-bg: #15291e; --warn: #f2c063; --warn-bg: #2d2412;
+      --bad: #ff8a80; --bad-bg: #321a1a; --info-bg: #1c2138; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1120px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+  .brand span { color: var(--accent); }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: transparent; }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+  .grow { flex: 1; }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+  section.card > h2 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 600; }
+  .num.done { background: var(--ok-bg); color: var(--ok); }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .stack { display: grid; gap: 10px; }
+  button, .btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 7px 12px; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover:not(:disabled), .btn:hover { background: var(--soft); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+  button.big { padding: 11px 18px; font-size: 15px; }
+  button.danger { color: var(--bad); }
+  input[type=text], input[type=password], input[type=number] { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); min-width: 0; }
+  input[type=number] { width: 90px; }
+  input.wide { flex: 1; min-width: 220px; }
+  label.opt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  label.opt:has(input:checked) { border-color: var(--accent); background: var(--info-bg); }
+  .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 26px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--info-bg); }
+  .drop strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .progress { height: 6px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 5px; }
+  details > summary { cursor: pointer; color: var(--accent); }
+  details[open] > summary { margin-bottom: 8px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  ol.steps li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; }
+  ol.steps li.running { background: var(--info-bg); }
+  ol.steps li.failed { background: var(--bad-bg); }
+  .ic { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .ic.waiting { border: 2px solid var(--line); }
+  .ic.running { border: 2px solid var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .ic.done { background: var(--ok); color: var(--panel); }
+  .ic.warning { background: var(--warn); color: var(--panel); }
+  .ic.failed { background: var(--bad); color: var(--panel); }
+  .ic.skipped, .ic.cancelled { background: var(--soft); color: var(--muted); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ic.running { animation: none; } }
+  .note { font-size: 12px; color: var(--muted); grid-column: 2 / 4; }
+  pre.log { margin: 0; background: #0d1017; color: #d6dae3; font: 12px/1.45 var(--mono); padding: 12px; border-radius: 8px; height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 4px; align-content: start; }
+  .tile .label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .tile .value { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .tile .detail { font-size: 12px; color: var(--muted); }
+  .tile.pass { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  .tile.fail { border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+  .banner { padding: 10px 12px; border-radius: 8px; background: var(--info-bg); }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .banner.ok { background: var(--ok-bg); color: var(--ok); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .set { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 8px; }
+  .set h3 { margin: 0; font-size: 14px; }
+  .changes li { margin-bottom: 4px; }
+  .kind { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--soft); color: var(--muted); margin-left: 4px; }
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text); width: min(960px, 94vw); max-height: 88vh; padding: 0; }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  dialog .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  dialog .body { padding: 4px 20px 20px; overflow: auto; }
+  .md img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  .md table { margin: 8px 0; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--panel); padding: 9px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; z-index: 10; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  .locked { opacity: .55; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">ds-sync <span>studio</span></div>
+    <span class="pill" id="project">…</span>
+    <span class="grow"></span>
+    <a class="btn hidden" id="sbLink" target="_blank" rel="noopener">Open Storybook ↗</a>
+    <span class="pill" id="version"></span>
+  </div>
+</header>
+
+<main id="app">
+  <div class="banner bad hidden" id="noToken">Open the studio from the link that <code>ds-sync studio</code> printed in the terminal: it carries this session's key.</div>
+
+  <div class="cols">
+    <!-- 1. Figma -->
+    <section class="card" id="figmaCard">
+      <h2><span class="num" id="n1">1</span> Connect Figma</h2>
+      <p class="sub">Export the design system with the ds-sync Figma plugin and drop the file here. It works on every Figma plan, variables included, with no token.</p>
+      <div id="figmaInfo" class="stack"></div>
+      <div id="newProject" class="stack hidden">
+        <div class="row" role="radiogroup" aria-label="Output">
+          <span class="muted">Generate</span>
+          <label class="opt"><input type="radio" name="targets" value="react" checked> React</label>
+          <label class="opt"><input type="radio" name="targets" value="web-components"> Web Components</label>
+          <label class="opt"><input type="radio" name="targets" value="both"> Both</label>
+        </div>
+        <div class="row"><label for="dir" class="muted">Folder</label><input type="text" id="dir" value="storybook" spellcheck="false"></div>
+      </div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload the Figma plugin export">
+        <strong id="dropTitle">Drop figma-export.zip here</strong>
+        <span class="muted">or click to choose the file</span>
+        <input type="file" id="file" accept=".zip,application/zip" class="hidden">
+      </div>
+      <div class="progress hidden" id="upProg"><div></div></div>
+      <details id="linkSetup" class="hidden">
+        <summary>Use a Figma link and token instead</summary>
+        <div class="stack">
+          <div class="row"><input type="text" id="figmaLink" class="wide" placeholder="https://www.figma.com/design/…" spellcheck="false"><button id="linkBtn">Connect</button></div>
+          <span class="small muted">Needs a Figma token (step 2). Reads Figma through its API, which is rate limited; variables need an Enterprise plan.</span>
+        </div>
+      </details>
+      <details>
+        <summary>Get the Figma plugin</summary>
+        <div class="stack small">
+          <div id="pluginPath"></div>
+          <ol style="margin:0;padding-left:18px">
+            <li>In the Figma desktop app: Plugins → Development → Import plugin from manifest…</li>
+            <li>Choose the <code>manifest.json</code> above.</li>
+            <li>Open the design system file, run <b>ds-sync export</b>, and save <code>figma-export.zip</code>.</li>
+          </ol>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. Keys -->
+    <section class="card">
+      <h2><span class="num" id="n2">2</span> Keys</h2>
+      <p class="sub">Stored in <code>.env</code> in this folder (readable only by you, never committed). The studio never shows them again.</p>
+      <div class="stack">
+        <div>
+          <div class="row" style="margin-bottom:6px"><b>Figma token</b><span class="pill" id="kFigma"></span><span class="small muted">optional with the plugin export</span></div>
+          <div class="row"><input type="password" id="figmaToken" class="wide" placeholder="figd_…" autocomplete="off" spellcheck="false"><button data-key="figmaToken">Save</button><button data-clear="figmaToken" class="danger" title="Remove the Figma token">Remove</button></div>
+        </div>
+        <div>
+          <div class="row" style="margin-bottom:6px"><b>Claude</b><span class="pill" id="kClaude"></span><span class="small muted">optional: only for AI proposals and the agent test</span></div>
+          <div class="row"><input type="password" id="anthropicKey" class="wide" placeholder="Anthropic API key (sk-ant-…), or leave empty to use your Claude Code login" autocomplete="off" spellcheck="false"><button data-key="anthropicKey">Save</button><button data-clear="anthropicKey" class="danger" title="Remove the API key">Remove</button></div>
+          <p class="small muted" id="claudeNote" style="margin:6px 0 0"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3. Build -->
+  <section class="card" id="buildCard">
+    <h2><span class="num" id="n3">3</span> Build &amp; verify</h2>
+    <p class="sub">Figma → Storybook, then every check: story tests (render, interactions, accessibility), a pixel comparison of every Figma variant, and the quality report. No AI, no cost.</p>
+    <div class="row" style="margin-bottom:14px">
+      <button class="primary big" data-job="build">Build &amp; verify</button>
+      <button data-job="generate">Generate only</button>
+      <button data-job="tests">Story tests</button>
+      <button data-job="visual">Visual check</button>
+      <button data-job="quality">Quality report</button>
+      <button data-job="storybook">Restart Storybook</button>
+      <span class="grow"></span>
+      <button class="danger hidden" id="stop">Stop</button>
+    </div>
+    <div class="cols" style="grid-template-columns: minmax(240px, 2fr) 3fr">
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="jobTitle">No job yet</b><span class="pill" id="jobStatus" style="visibility:hidden"></span></div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Log</b><label class="small muted"><input type="checkbox" id="follow" checked> Follow</label></div>
+        <pre class="log" id="log" aria-live="off"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Results -->
+  <section class="card" id="resultsCard">
+    <h2><span class="num" id="n4">4</span> Results</h2>
+    <p class="sub" id="resultsSub">Run Build &amp; verify to see how closely the Storybook matches Figma.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="row" id="links" style="margin-top:14px"></div>
+    <div class="cols" style="margin-top:14px">
+      <div id="changes"></div>
+      <div id="triage"></div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <!-- 5. AI review -->
+    <section class="card">
+      <h2><span class="num">5</span> AI proposals</h2>
+      <p class="sub">Claude proposes code names and descriptions for new components; a person accepts or rejects them. Where you change or reject a proposal, later proposals learn from it.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button data-job="interpret" id="proposeBtn">Propose names</button>
+        <span class="muted small">at most $</span><input type="number" id="interpretBudget" min="0.05" max="20" step="0.05" value="0.50" aria-label="Budget per component in US dollars"><span class="muted small">per component</span>
+      </div>
+      <div id="proposals" class="stack"></div>
+    </section>
+
+    <!-- 6. Agent test -->
+    <section class="card">
+      <h2><span class="num">6</span> Agent test</h2>
+      <p class="sub">Can an AI agent rebuild your Figma example screens with this design system? Each screen is one capped Claude call, scored on builds, on-system, looks right and accessible.</p>
+      <div class="stack">
+        <div class="row">
+          <span class="muted small">at most $</span><input type="number" id="agentBudget" min="0.05" max="20" step="0.05" value="0.50" aria-label="Budget per screen in US dollars"><span class="muted small">per screen</span>
+          <button data-job="agent-test-plan" id="planBtn">Plan (free)</button>
+        </div>
+        <div id="agentPlan"></div>
+        <label class="row small hidden" id="confirmRow"><input type="checkbox" id="confirmCap"> <span id="confirmText"></span></label>
+        <div class="row"><button class="primary hidden" id="agentRun">Run the agent test</button></div>
+        <div id="agentResult"></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="small muted" style="text-align:center">Everything runs on this computer, in <span class="mono" id="cwd"></span>. Each button runs the same <code>ds-sync</code> command you could type.</p>
+</main>
+
+<dialog id="viewer" aria-labelledby="viewerTitle">
+  <div class="head"><b id="viewerTitle"></b><button id="viewerClose" aria-label="Close">Close</button></div>
+  <div class="body md" id="viewerBody"></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// The session key: from the link ds-sync printed, kept for reloads of this tab, then removed from the address bar.
+let token = new URLSearchParams(location.hash.slice(1)).get('t') || sessionStorage.getItem('ds-sync-token') || '';
+if (token) { sessionStorage.setItem('ds-sync-token', token); history.replaceState(null, '', location.pathname); }
+// A new link pasted into this tab only changes the #part: take its key and start again.
+window.addEventListener('hashchange', () => {
+  const t = new URLSearchParams(location.hash.slice(1)).get('t');
+  if (t) { sessionStorage.setItem('ds-sync-token', t); location.replace(location.pathname); }
+});
+
+let S = null;          // last /api/state
+let job = null;        // current or last job snapshot
+let planCap = null;    // "$8.00" from the last agent test plan
+let planScreens = [];  // the screens it would rebuild
+let planHead = '';     // its summary line
+let lastJobId = 0;
+
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+async function api(path, { method = 'GET', body, raw } = {}) {
+  const headers = { 'x-ds-sync-token': token };
+  if (body !== undefined && !raw) headers['content-type'] = 'application/json';
+  const r = await fetch(path, { method, headers, body: raw ? body : body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+
+// ---------- state -> page ----------
+
+async function refresh(extra = '') {
+  try { S = await api('/api/state' + extra); } catch (e) { if (!token) return; toast(e.message); return; }
+  render();
+}
+
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleString(); } catch { return iso; } };
+const fmtSize = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`;
+
+function render() {
+  $('#version').textContent = `v${S.version}`;
+  $('#cwd').textContent = S.cwd;
+  const name = S.generated?.name || S.figma.export?.fileName || (S.config ? S.config.fileKey : 'New project');
+  $('#project').textContent = name;
+  const connected = !!S.config;
+  $('#n1').classList.toggle('done', connected);
+  $('#n2').classList.toggle('done', S.keys.figma || S.figma.source === 'export');
+  $('#n3').classList.toggle('done', !!S.quality);
+  $('#n4').classList.toggle('done', !!S.quality);
+
+  // 1. Figma
+  const ex = S.figma.export;
+  let info = '';
+  if (ex && !ex.error) {
+    info = `<dl class="facts"><dt>File</dt><dd><b>${esc(ex.fileName)}</b></dd><dt>Exported</dt><dd>${esc(fmtDate(ex.exportedAt))} · plugin ${esc(ex.plugin)} · ${esc(fmtSize(ex.size))}</dd><dt>Variables</dt><dd>${ex.variables ? 'included' : 'not in this export'}</dd><dt>Saved as</dt><dd><code>${esc(ex.file)}</code></dd></dl>`;
+  } else if (ex?.error) {
+    info = `<div class="banner bad">${esc(ex.error)}</div>`;
+  } else if (S.config) {
+    info = `<dl class="facts"><dt>Figma file</dt><dd><code>${esc(S.config.fileKey)}</code> (read through the Figma API)</dd><dt>Token</dt><dd>${S.keys.figma ? 'set' : '<b>not set</b>: add one in step 2, or upload a plugin export'}</dd></dl>`;
+  }
+  if (S.config) info += `<div class="small muted">Output: ${S.config.targets.map((t) => `${esc(t.target)} → <code>${esc(t.outDir)}/</code>`).join(', ')}</div>`;
+  $('#figmaInfo').innerHTML = info;
+  $('#newProject').classList.toggle('hidden', connected);
+  $('#linkSetup').classList.toggle('hidden', connected);
+  $('#dropTitle').textContent = ex && !ex.error ? 'Drop a newer export to update' : 'Drop figma-export.zip here';
+  $('#pluginPath').innerHTML = S.plugin
+    ? `<div class="row"><code class="grow" style="overflow-wrap:anywhere">${esc(S.plugin)}</code><button id="copyPlugin">Copy path</button></div>`
+    : 'The plugin is in the <code>plugin/</code> folder of the ds-sync repository.';
+  $('#copyPlugin')?.addEventListener('click', () => copy(S.plugin));
+
+  // 2. Keys
+  setPill('#kFigma', S.keys.figma ? ['ok', 'set'] : ['', 'not set']);
+  const claudeOk = S.keys.anthropic || S.claude;
+  setPill('#kClaude', S.keys.anthropic ? ['ok', 'API key set'] : S.claude ? ['ok', 'Claude Code login'] : S.claude === null ? ['', 'checking…'] : ['warn', 'not available']);
+  $('#claudeNote').innerHTML = S.claude === false
+    ? 'AI steps run Claude Code. Install it once: <code>npm install -g @anthropic-ai/claude-code</code>, then <a href="#" id="recheck">check again</a>.'
+    : S.keys.anthropic ? 'AI steps use this key (billed to its Anthropic account), with a spending cap on every call.' : 'AI steps use your Claude Code login, with a spending cap on every call.';
+  $('#recheck')?.addEventListener('click', (e) => { e.preventDefault(); refresh('?refresh=claude'); });
+
+  // Storybook link
+  const sb = $('#sbLink');
+  sb.classList.toggle('hidden', !S.storybook);
+  if (S.storybook) sb.href = S.storybook;
+
+  // Lock what needs earlier steps.
+  $('#buildCard').classList.toggle('locked', !connected);
+  for (const b of $$('[data-job]')) b.disabled = !connected || job?.status === 'running' || (['interpret', 'agent-test-plan'].includes(b.dataset.job) && (!S.generated || !claudeOk && b.dataset.job === 'interpret'));
+  $('#stop').classList.toggle('hidden', job?.status !== 'running');
+
+  renderResults();
+  renderProposals();
+  renderAgents();
+}
+
+function setPill(sel, [cls, text]) { const p = $(sel); p.className = `pill ${cls}`; p.textContent = text; }
+
+const GATES = { complete: 'Complete', works: 'Works', looks: 'Looks right', sourced: 'Sourced' };
+function renderResults() {
+  const q = S.quality;
+  $('#resultsSub').textContent = q ? `Checked against Figma${S.generated?.version ? ` version ${S.generated.version}` : ''}. A gate passes only when every item in it does.` : S.generated ? 'Generated. Run the checks (Build & verify) to fill these in.' : 'Run Build & verify to see how closely the Storybook matches Figma.';
+  const tiles = (q?.gates ?? []).map((g) => {
+    const m = /^(\d+)\/(\d+)\s*(.*)$/.exec(g.value || '');
+    const pct = m && +m[2] && !m[3].includes('%') ? ` (${(100 * m[1] / m[2]).toFixed(1)}%)` : '';
+    return `<div class="tile ${g.status === 'pass' ? 'pass' : 'fail'}"><div class="label"><span>${esc(GATES[g.id] || g.id)}</span><span class="pill ${g.status === 'pass' ? 'ok' : 'bad'}">${esc(g.status)}</span></div><div class="value">${esc(m ? `${m[1]}/${m[2]}` : g.value)}</div><div class="detail">${esc(m ? m[3] + pct : '')}</div></div>`;
+  });
+  $('#tiles').innerHTML = tiles.join('') || '';
+  const links = [];
+  if (S.storybook) {
+    links.push(`<a class="btn" target="_blank" rel="noopener" href="${esc(S.storybook)}/?path=/docs/introduction-quality-report--docs">Quality report page ↗</a>`);
+    links.push(`<button data-copy="${esc(S.storybook)}/mcp" title="Agents connect to this">Copy MCP URL</button>`);
+  }
+  if (S.visual) links.push(`<a class="btn" target="_blank" rel="noopener" href="/files/visual/report.html">Visual report ↗</a>`);
+  if (S.config?.reactDir && S.generated) links.push(`<span class="small muted">For agents: <code>${esc(S.config.reactDir)}/AGENTS.md</code>, <code>${esc(S.config.reactDir)}/contract.json</code></span>`);
+  if (S.generated) links.push(`<button data-job="changes">What changed in Figma?</button>`);
+  $('#links').innerHTML = links.join('');
+  for (const b of $$('#links [data-copy]')) b.onclick = () => copy(b.dataset.copy);
+  for (const b of $$('#links [data-job]')) { b.onclick = () => run(b.dataset.job); b.disabled = job?.status === 'running'; }
+
+  const c = S.changes;
+  $('#changes').innerHTML = c ? `<b>What changed in Figma</b> <span class="small muted">${esc(c.from || '…')} → ${esc(c.to)}</span>` + (c.components.length
+    ? (() => {
+      const item = (x) => `<details><summary style="color:inherit"><b>${esc(x.component)}</b>${x.kinds.map((k) => `<span class="kind">${esc(k)}</span>`).join('')}</summary><ul style="margin:0;padding-left:18px" class="muted">${x.lines.slice(0, 8).map((l) => `<li>${inlineMd(l)}</li>`).join('')}</ul></details>`;
+      const head = c.components.slice(0, 12).map(item).join('');
+      const rest = c.components.slice(12);
+      return `<div class="changes small stack" style="gap:4px;margin-top:6px">${head}${rest.length ? `<details><summary>Show ${rest.length} more</summary><div class="stack" style="gap:4px">${rest.map(item).join('')}</div></details>` : ''}</div>`;
+    })()
+    : '<p class="small muted">No changes since the last generation.</p>') : '';
+  const t = S.triage;
+  $('#triage').innerHTML = t ? `<b>May this update merge on its own?</b><div class="banner ${t.level === 'auto' ? 'ok' : t.level === 'breaking' ? 'bad' : 'warn'}" style="margin-top:6px"><b>${t.level === 'auto' ? 'Yes' : t.level === 'breaking' ? 'No: breaking change' : 'No: needs a person'}</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${t.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>` : '';
+}
+
+function renderProposals() {
+  const list = S.proposals || [];
+  const host = $('#proposals');
+  if (!S.generated) { host.innerHTML = '<p class="small muted">Generate first.</p>'; return; }
+  if (!list.length) { host.innerHTML = `<p class="small muted">No proposals waiting.${S.lessons ? ` ${S.lessons} correction(s) remembered for later proposals.` : ''}</p>`; return; }
+  host.innerHTML = `<div class="row"><input type="text" id="reviewer" placeholder="Your name (for the record)" autocomplete="name"></div>` + list.map((p, i) => `
+    <div class="set" data-set="${esc(p.set)}">
+      <div class="row"><h3>${esc(p.set)}</h3>${p.confidence != null ? `<span class="pill">confidence ${Math.round(p.confidence * 100)}%</span>` : ''}<span class="grow"></span>
+        <button class="primary" data-decide="accept" data-i="${i}">Accept</button><button data-decide="reject" data-i="${i}">Reject</button></div>
+      ${p.description ? `<div class="small">${esc(p.description)}</div>` : ''}
+      ${p.props.length ? `<table class="small"><thead><tr><th>Figma property</th><th>Code name</th><th>Description</th></tr></thead><tbody>${p.props.map((x) => `
+        <tr><td>${esc(x.figma)}${x.revision ? ' <span class="kind">revision</span>' : ''}</td>
+        <td><input type="text" value="${esc(x.name ?? '')}" data-prop="${esc(x.figma)}" data-field="name" spellcheck="false" style="width:140px" aria-label="Code name for ${esc(x.figma)}">${x.ai?.name && x.ai.name !== x.name ? `<div class="muted">AI: ${esc(x.ai.name)}</div>` : ''}</td>
+        <td>${esc(x.description ?? '')}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${p.questions.length ? `<div class="banner warn small"><b>Questions for you</b><ul style="margin:4px 0 0;padding-left:18px">${p.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
+      ${p.usage ? '<div class="small muted">Also: usage guidance proposed.</div>' : ''}
+    </div>`).join('') + `<p class="small muted">Edit a name, then Accept: the change is kept as a lesson. ${S.lessons ? `${S.lessons} lesson(s) so far.` : ''}</p>`;
+  for (const inp of $$('#proposals input[data-prop]')) inp.addEventListener('change', async () => {
+    const set = inp.closest('[data-set]').dataset.set;
+    try { await api('/api/proposal', { method: 'POST', body: { set, prop: inp.dataset.prop, [inp.dataset.field]: inp.value.trim() } }); toast('Saved. Accept to apply it.'); }
+    catch (e) { toast(e.message); }
+  });
+  for (const b of $$('#proposals [data-decide]')) b.addEventListener('click', () => {
+    const p = list[+b.dataset.i];
+    run('decisions', { action: b.dataset.decide, sets: [p.set], by: $('#reviewer')?.value.trim() || undefined });
+  });
+}
+
+function renderAgents() {
+  const a = S.agents;
+  const planBtn = $('#planBtn');
+  if (!S.generated) planBtn.title = 'Generate first';
+  const claudeOk = S.keys.anthropic || S.claude;
+  $('#confirmRow').classList.toggle('hidden', !planCap);
+  $('#agentRun').classList.toggle('hidden', !planCap);
+  $('#confirmText').textContent = planCap ? `I accept Claude charges of up to ${planCap} for this run.` : '';
+  $('#agentRun').disabled = !planCap || !$('#confirmCap').checked || !claudeOk || job?.status === 'running';
+  if (!a) { $('#agentResult').innerHTML = ''; return; }
+  // Rebuilt = written, builds, on-system, accessible and looks like Figma (rebuilt() in agenttest.ts).
+  const ok = (r) => r.written && !r.typeErrors?.length && !r.offSystem?.length && !r.a11y?.length && ['match', 'close'].includes(r.look?.verdict);
+  const modes = [...new Set((a.results || []).map((r) => r.mode))];
+  const lines = modes.map((m) => {
+    const rs = a.results.filter((r) => r.mode === m);
+    const cost = rs.reduce((n, r) => n + (r.costUsd || 0), 0);
+    return `<li><b>${rs.filter(ok).length}/${rs.length}</b> screens rebuilt ${m === 'baseline' ? 'without ds-sync\'s agent files (baseline)' : 'with this design system'} · $${cost.toFixed(2)}</li>`;
+  });
+  $('#agentResult').innerHTML = `<div class="banner"><b>Last run, ${esc(a.date || '')}</b> (${esc(a.model || '')})<ul class="small" style="margin:4px 0 0;padding-left:18px">${lines.join('')}</ul>${S.agentReport ? '<a href="#" id="openAgentReport">Open the report</a>' : ''}</div>`;
+  $('#openAgentReport')?.addEventListener('click', (e) => { e.preventDefault(); openMd('Agent test', '/files/agent-test/report.md', '/files/agent-test/'); });
+}
+
+// ---------- jobs ----------
+
+async function run(name, options = {}) {
+  try {
+    await api('/api/run', { method: 'POST', body: { job: name, options } });
+    if (name === 'agent-test-plan') planCap = null;
+  } catch (e) { toast(e.message, 6000); }
+}
+
+for (const b of $$('[data-job]')) b.addEventListener('click', () => {
+  const name = b.dataset.job;
+  if (name === 'interpret') return run(name, { budget: +$('#interpretBudget').value });
+  if (name === 'agent-test-plan') return run(name, { budget: +$('#agentBudget').value });
+  run(name);
+});
+$('#agentBudget').addEventListener('input', () => { planCap = null; $('#confirmCap').checked = false; S && renderAgents(); });
+$('#confirmCap').addEventListener('change', () => S && renderAgents());
+$('#agentRun').addEventListener('click', () => {
+  if (!$('#confirmCap').checked) return;
+  run('agent-test', { budget: +$('#agentBudget').value, confirm: true });
+  $('#confirmCap').checked = false;
+});
+$('#stop').addEventListener('click', () => api('/api/stop', { method: 'POST', body: {} }).catch((e) => toast(e.message)));
+
+const ICON = { done: '✓', warning: '!', failed: '✕', skipped: '–', cancelled: '–', waiting: '', running: '' };
+const LABEL = { running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped' };
+const dur = (a, b) => { if (!a) return ''; const s = Math.round(((b || Date.now()) - a) / 1000); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
+const JOBS = { build: 'Build & verify', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook', changes: 'What changed in Figma', review: 'Review files', interpret: 'AI proposals', decisions: 'Decision', 'agent-test-plan': 'Agent test plan', 'agent-test': 'Agent test' };
+
+function renderJob() {
+  if (!job) return;
+  $('#jobTitle').textContent = JOBS[job.name] || job.name;
+  const st = $('#jobStatus');
+  st.style.visibility = 'visible';
+  st.className = `pill ${job.status === 'done' ? 'ok' : job.status === 'failed' ? 'bad' : job.status === 'stopped' ? 'warn' : ''}`;
+  st.textContent = `${LABEL[job.status]} · ${dur(job.started, job.ended)}`;
+  $('#steps').innerHTML = job.steps.map((s) => `<li class="${esc(s.status)}"><span class="ic ${esc(s.status)}" aria-label="${esc(s.status)}">${ICON[s.status] || ''}</span><span>${esc(s.title)}</span><span class="small muted">${s.status === 'skipped' ? 'skipped' : esc(dur(s.started, s.ended))}</span>${s.note ? `<span class="note">${esc(s.note)}</span>` : ''}</li>`).join('');
+  $('#stop').classList.toggle('hidden', job.status !== 'running');
+}
+setInterval(() => job?.status === 'running' && renderJob(), 1000);
+
+const logEl = $('#log');
+let logLines = 0;
+function appendLog(line) {
+  if (logLines > 3000) { logEl.textContent = logEl.textContent.split('\n').slice(-2000).join('\n'); logLines = 2000; }
+  logEl.textContent += (logEl.textContent ? '\n' : '') + line;
+  logLines++;
+  if ($('#follow').checked) logEl.scrollTop = logEl.scrollHeight;
+  if (job?.name === 'agent-test-plan') {
+    // "Agent test: 16 screen(s) × 1 run(s), model sonnet, at most $0.50 each: at most $8.00 in all", then "  Name (id)".
+    const m = /at most (\$[\d.]+) in all/.exec(line);
+    if (m) { planCap = m[1]; planScreens = []; planHead = line.replace(/^.*?Agent test: /, ''); }
+    const screen = /^(?:· )?\s{2}(.+) \(([^)]+)\)$/.exec(line);
+    if (screen && planCap) planScreens.push(screen[1]);
+    if (m || screen) $('#agentPlan').innerHTML = `<div class="banner small"><b>Plan</b>: ${esc(planHead)}.<div class="muted" style="margin-top:4px">${planScreens.map(esc).join(' · ')}</div></div>`;
+  }
+}
+
+function connect() {
+  if (!token) return;
+  const es = new EventSource(`/api/events?t=${encodeURIComponent(token)}`);
+  es.addEventListener('job', (e) => {
+    const j = JSON.parse(e.data);
+    if (j.id !== lastJobId) { logEl.textContent = ''; logLines = 0; lastJobId = j.id; if (j.name === 'agent-test-plan') { planCap = null; $('#agentPlan').innerHTML = ''; } }
+    job = j; renderJob();
+    if (j.status !== 'running') { refresh(); if (j.status === 'done') toast(`${JOBS[j.name] || j.name}: done`); if (j.status === 'failed') toast(`${JOBS[j.name] || j.name}: a step failed (see the log)`, 6000); }
+    else if (S) render();
+  });
+  es.addEventListener('step', (e) => {
+    const s = JSON.parse(e.data);
+    if (!job) return;
+    job.steps[s.index] = { ...job.steps[s.index], ...s };
+    renderJob();
+  });
+  es.addEventListener('log', (e) => appendLog(JSON.parse(e.data)));
+  es.addEventListener('state', () => refresh());
+}
+
+// ---------- Figma connect ----------
+
+function upload(file) {
+  if (!file) return;
+  if (!/\.zip$/i.test(file.name)) return toast('Choose the .zip the ds-sync plugin saved.');
+  const q = new URLSearchParams({ targets: document.querySelector('input[name=targets]:checked').value, dir: $('#dir').value.trim() || 'storybook' });
+  const xhr = new XMLHttpRequest();
+  const bar = $('#upProg'); bar.classList.remove('hidden');
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.firstElementChild.style.width = `${(100 * e.loaded / e.total).toFixed(0)}%`; };
+  xhr.onload = () => {
+    bar.classList.add('hidden'); bar.firstElementChild.style.width = '0';
+    let d = {}; try { d = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status !== 200) return toast(d.error || `Upload failed (HTTP ${xhr.status})`, 7000);
+    toast(`Connected: ${d.fileName}${d.note ? `. ${d.note}` : ''}`, 6000);
+    refresh();
+  };
+  xhr.onerror = () => { bar.classList.add('hidden'); toast('Upload failed.'); };
+  xhr.open('POST', `/api/export?${q}`);
+  xhr.setRequestHeader('x-ds-sync-token', token);
+  xhr.setRequestHeader('content-type', 'application/zip');
+  xhr.send(file);
+}
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#file').click());
+drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#file').addEventListener('change', (e) => { upload(e.target.files[0]); e.target.value = ''; });
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files[0]); });
+
+$('#linkBtn').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/setup', { method: 'POST', body: { figmaLink: $('#figmaLink').value.trim(), targets: document.querySelector('input[name=targets]:checked').value, dir: $('#dir').value.trim() || 'storybook' } });
+    toast(`Connected: ${d.fileName}`); refresh();
+  } catch (e) { toast(e.message, 7000); }
+});
+
+for (const b of $$('[data-key]')) b.addEventListener('click', async () => {
+  const input = $(`#${b.dataset.key}`);
+  const v = input.value.trim();
+  if (!v) return toast('Paste the key first.');
+  try { await api('/api/keys', { method: 'POST', body: { [b.dataset.key]: v } }); input.value = ''; toast('Saved to .env'); refresh(); } catch (e) { toast(e.message); }
+});
+for (const b of $$('[data-clear]')) b.addEventListener('click', async () => {
+  try { await api('/api/keys', { method: 'POST', body: { [b.dataset.clear]: '' } }); toast('Removed from .env'); refresh(); } catch (e) { toast(e.message); }
+});
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast(text, 8000); }
+}
+
+// ---------- markdown viewer (escapes everything, then formats) ----------
+
+function inlineMd(s, base = '') {
+  return esc(s)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, u) => `<img alt="${alt}" src="${/^(https?:|\/)/.test(u) ? u : base + u}">`)
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|[^):\s]+)\)/g, (_, t, u) => `<a href="${/^(https?:|\/)/.test(u) ? u : base + u}" target="_blank" rel="noopener">${t}</a>`)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+}
+
+function md(src, base) {
+  const inline = (s) => inlineMd(s, base);
+  const out = []; const lines = src.split(/\r?\n/); let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre class="log" style="height:auto">${esc(buf.join('\n'))}</pre>`); continue; }
+    const h = /^(#{1,4})\s+(.*)$/.exec(l);
+    if (h) { out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`); i++; continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const body = rows.filter((r, n) => !(n === 1 && /^\|[\s:|-]+\|?$/.test(r)));
+      out.push(`<table><thead><tr>${cells(body[0]).map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, '')); out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^<\/?details|^<summary/.test(l)) { i++; continue; }
+    if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+    i++;
+  }
+  return out.join('\n');
+}
+
+async function openMd(title, url, base) {
+  try {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    $('#viewerTitle').textContent = title;
+    $('#viewerBody').innerHTML = md(await r.text(), base);
+    $('#viewer').showModal();
+  } catch (e) { toast(`Could not open the report: ${e.message}`); }
+}
+$('#viewerClose').addEventListener('click', () => $('#viewer').close());
+
+// ---------- start ----------
+if (!token) { $('#noToken').classList.remove('hidden'); for (const el of $$('section.card')) el.classList.add('locked'); }
+else { refresh().then(connect); setTimeout(() => S?.claude === null && refresh(), 2500); }
+</script>
+</body>
+</html>

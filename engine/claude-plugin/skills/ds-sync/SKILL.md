@@ -11,6 +11,7 @@ ds-sync does the work; this skill runs it and handles what needs a person's judg
 
 - Node 22 or newer: `node --version`.
 - The CLI: `npx @shivanshu.mathur/ds-sync` (the npm package; `npx @shivanshu.mathur/ds-sync --version` checks it). If the project pins a version (a `@shivanshu.mathur/ds-sync` dev dependency, or `DS_SYNC_VERSION` in `.github/workflows/ds-sync.yml`), use that version: `npx @shivanshu.mathur/ds-sync@<version>`. If npm cannot reach the registry, build it from the repository instead (`git clone https://github.com/shivanshu-epam/ds-to-storybook.git ~/.ds-sync-tool`, then `cd ~/.ds-sync-tool/engine && npm ci && npm run build`) and use `node ~/.ds-sync-tool/engine/dist/cli.js` wherever this skill says `ds-sync`.
+- If the user would rather click than type, `ds-sync studio` opens the same steps in their browser (upload the Figma plugin export, Build & verify, results, AI proposals). Suggest it, and let them run it: it keeps running until Ctrl-C.
 - A Figma personal access token with `file_content:read`. Ask the user to put it in `.env` as `FIGMA_TOKEN=...` themselves. Do not ask them to paste it into the chat. If they already did, use it, write it only to `.env`, and recommend rotating it.
 
 ## 2. Set up (once per project)

@@ -36,12 +36,17 @@ import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
 import { runAgentTest, type AgentTestSummary } from './agenttest/agenttest.ts';
+import { startStudio } from './studio/server.ts';
+import { freePort } from './studio/jobs.ts';
 
 const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma design system
 
 Usage: npx @shivanshu.mathur/ds-sync <command> [options]
 
 Commands:
+  studio [folder]  Open ds-sync in your browser: upload the Figma plugin export, add keys, build and verify with
+            live progress, read the results, review AI proposals. The project folder defaults to this one
+            (--port <n>, default 4600; --no-open). Local only.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
   extract   Read Figma (REST) into out/figma-ir.json        (needs FIGMA_TOKEN)
   spec      Build out/specs/*.spec.yaml from the IR
@@ -90,6 +95,7 @@ Options:
   interpret: --only <A,B>  --all  --building-blocks  --concurrency <n>  --model <id>  --budget <usd per call>
   agent-test: --url <storybook url>  --dir <React Storybook folder>  --only <screens>  --model <id>  --budget <usd per screen>
             --baseline (also run without AGENTS.md, contract.json and MCP)  --concurrency <n>  --dry-run
+  studio: --port <n>  --no-open
   init:  --figma <link>  --target react|web-components|both  --dir <folder>  --variables <file>  --ci  --yes
   --refresh         Ignore the Figma response cache
   --help            Show this help
@@ -215,6 +221,8 @@ async function main() {
       'dry-run': { type: 'boolean', default: false },
       before: { type: 'string' },
       checks: { type: 'string' },
+      port: { type: 'string' },
+      'no-open': { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
       source: { type: 'string' },
       version: { type: 'boolean', short: 'v', default: false },
@@ -233,6 +241,20 @@ async function main() {
   if (command === 'init') {
     await runInit({ ...(values.figma ? { figma: values.figma } : {}), ...(values.target ? { target: values.target } : {}), ...(values.dir ? { dir: values.dir } : {}), ...(values.variables ? { variables: values.variables } : {}), yes: values.yes!, ci: values.ci!, log });
     return;
+  }
+  if (command === 'studio') {
+    // Works in an empty folder: the page sets the project up.
+    const port = values.port ? Number(values.port) : await freePort(4600);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port must be a port number.');
+    // The project folder: the one named (created when it does not exist yet), else this one.
+    const folder = resolve(positionals[1] ?? '.');
+    mkdirSync(folder, { recursive: true });
+    const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log });
+    process.stdout.write(`ds-sync studio ${VERSION}\n\n  Open: ${studio.url}\n\n  Folder: ${folder}\n  Stop: Ctrl-C (also stops the Storybook it started)\n`);
+    const quit = () => { void studio.close().finally(() => process.exit(0)); };
+    process.once('SIGINT', quit);
+    process.once('SIGTERM', quit);
+    await new Promise(() => {});
   }
   if (!existsSync(values.config!)) throw new Error(`${values.config} not found. Run "npx @shivanshu.mathur/ds-sync init" first.`);
   const config = loadConfig(values.config!);

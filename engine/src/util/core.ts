@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 
@@ -55,6 +55,22 @@ export function loadDotEnv(path: string): void {
     const [, key, raw] = m;
     if (key && process.env[key] === undefined) process.env[key] = raw?.replace(/^['"]|['"]$/g, '') ?? '';
   }
+}
+
+/**
+ * Sets KEY=value in a .env file: replaces the line that sets it, or appends one, keeping every other line. The file
+ * is readable by its owner only. An empty value removes the line.
+ */
+export function setEnvValue(path: string, key: string, value: string): void {
+  if (!/^[A-Z0-9_]+$/.test(key)) throw new Error(`Not an environment variable name: ${key}`);
+  if (/[\r\n]/.test(value)) throw new Error(`${key}: the value cannot contain a line break.`);
+  const lines = existsSync(path) ? readFileSync(path, 'utf8').split(/\r?\n/) : [];
+  if (lines.at(-1) === '') lines.pop();
+  const kept = lines.filter((l) => !new RegExp(`^\\s*${key}\\s*=`).test(l));
+  if (value) kept.push(`${key}=${value}`);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, kept.length ? `${kept.join('\n')}\n` : '', { mode: 0o600 });
+  chmodSync(path, 0o600);
 }
 
 /** "Has leading icon#12:3" -> "Has leading icon" (Figma suffixes non-variant property names with an id). */
