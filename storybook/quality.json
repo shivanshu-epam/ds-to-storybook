@@ -21,16 +21,12 @@
     {
       "id": "works",
       "title": "Works",
-      "status": "fail",
-      "value": "630/633 story tests",
+      "status": "pass",
+      "value": "633/633 story tests",
       "details": [
         "Every story renders and runs its interactions, and axe checks accessibility, once per Figma mode."
       ],
-      "open": [
-        "DatePicker › Optional parts: axe: color-contrast",
-        "ViewportsDatePicker › Default: axe: color-contrast",
-        "ViewportsDatePicker › Viewport: axe: color-contrast"
-      ]
+      "open": []
     },
     {
       "id": "looks",

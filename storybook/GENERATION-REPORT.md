@@ -63,7 +63,7 @@ Details are in `token-map.json`.
 
 ## Scorecards
 
-One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 127 ✓, 85 ⚠, 3 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
+One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 128 ✓, 84 ⚠, 3 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
 
 | Component | Visual fidelity | Variants | Properties | Nested consistency | Interaction | Tokens | Accessibility | Documentation | Open decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a 
 | RadioGroup | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ✓ |
 | DropdownTrigger | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | DropdownMenu | ✗ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
-| Dropdown | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
+| Dropdown | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 | InputControl | ⚠ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | InputField | ✗ | ✓ | ✓ | ✓ | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | Form | ✗ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
@@ -3381,8 +3381,7 @@ Figma: Date Picker (660:4998)
 
 **Gaps:**
 
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
-- Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
+- Known design issue (accessibility checks report instead of failing): Calendar: days outside the month are grey #a0a3a9 on white, 2.52:1 (needs 4.5:1). Found when the calendar first rendered (Figma version 2428732843115385083); accepted until the designers adjust the colour. Dark theme: grey #6b7280 text on #030712 is 4.16:1; project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); theme=dark: Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -8271,8 +8270,7 @@ Figma: Viewports / Date Picker (1898:2113)
 
 **Gaps:**
 
-- Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DatePicker: Dark theme: grey #6b7280 text on #030712 is 4.16:1
+- Known design issue (accessibility checks report instead of failing): project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); theme=dark: Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DatePicker: Calendar: days outside the month are grey #a0a3a9 on white, 2.52:1 (needs 4.5:1). Found when the calendar first rendered (Figma version 2428732843115385083); accepted until the designers adjust the colour. Dark theme: grey #6b7280 text on #030712 is 4.16:1
 
 <details><summary>Which Figma axes each style depends on</summary>
 
