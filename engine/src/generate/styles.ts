@@ -185,8 +185,13 @@ function nodeDeclarations(role: RoleDef, found: Found, variant: IRVariant, r: To
     pinned.w = along(pin.h, s.x ?? 0, s.width, parent?.width, 'left', 'right', 'width');
     pinned.h = along(pin.v, s.y ?? 0, s.height, parent?.height, 'top', 'bottom', 'height');
   }
-  const fixedW = s.sizingH === 'FIXED' || (!s.sizingH && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
-  const fixedH = s.sizingV === 'FIXED' || (!s.sizingV && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
+  // A frame that hugs its contents, whose visible children all fill it along that axis, has nothing to hug: Figma keeps
+  // its last size (a date field 280px wide around a text that fills it). In CSS it would shrink to the text.
+  const own = role.role === 'root' ? '' : found.part?.path;
+  const kids = s.layoutMode && own !== undefined ? variant.parts.filter((p) => p.parent === own && !p.hidden && !p.style.absolute) : [];
+  const hugsNothing = (axis: 'sizingH' | 'sizingV') => s[axis] === 'HUG' && kids.length > 0 && kids.every((k) => k.style[axis] === 'FILL');
+  const fixedW = s.sizingH === 'FIXED' || hugsNothing('sizingH') || (!s.sizingH && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
+  const fixedH = s.sizingV === 'FIXED' || hugsNothing('sizingV') || (!s.sizingV && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
   if (s.sizingH === 'FILL' && inFlow) {
     if (parentRow) out.flex = '1 1 0';
     else out['align-self'] = 'stretch';
@@ -313,7 +318,18 @@ function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenR
   if (s.layoutMode) out['flex-direction'] = s.layoutMode === 'VERTICAL' ? 'column' : 'row';
   if (role.fixedSize && s.width) out.width = px(s.width);
   if (role.fixedSize && s.height) out.height = px(s.height);
+  // A component whose Figma frame has a fixed width or height keeps it (a checkbox field 320px wide): without it the
+  // root shrinks to its content.
+  if (role.role === 'root' && !role.fixedSize && s.layoutMode) {
+    if (s.sizingH === 'FIXED' && s.width) out.width = px(s.width);
+    if (s.sizingV === 'FIXED' && s.height) out.height = px(s.height);
+  }
   if (role.minHeight && s.height) out['min-height'] = px(s.height);
+  // Figma's auto-layout size limits (a header at least 40px tall, whatever its text).
+  if (s.minWidth) out['min-width'] = px(s.minWidth);
+  if (s.maxWidth) out['max-width'] = px(s.maxWidth);
+  if (s.minHeight) out['min-height'] = px(s.minHeight);
+  if (s.maxHeight) out['max-height'] = px(s.maxHeight);
   out.opacity = s.opacity !== undefined ? String(s.opacity) : '1';
   return out;
 }

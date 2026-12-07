@@ -82,6 +82,7 @@ export function styleOf(node: FigmaNode, resolve: Resolver, parent?: FigmaNode):
   }
   if (node.layoutSizingHorizontal) style.sizingH = node.layoutSizingHorizontal;
   if (node.layoutSizingVertical) style.sizingV = node.layoutSizingVertical;
+  for (const k of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const) if (typeof node[k] === 'number' && node[k]! > 0) style[k] = round(node[k]!);
   if (node.layoutMode && node.layoutMode !== 'NONE') {
     if (node.primaryAxisAlignItems) style.primaryAlign = node.primaryAxisAlignItems;
     if (node.counterAxisAlignItems) style.counterAlign = node.counterAxisAlignItems;

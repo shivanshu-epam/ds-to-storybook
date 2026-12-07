@@ -39,16 +39,19 @@
 }
 
 .root:where([data-size="sm"]) {
+  height: 32px;
   min-height: 32px;
   padding: 0 var(--space-inline-md) 0 var(--space-inline-md);
 }
 
 .root:where([data-size="md"]) {
+  height: 40px;
   min-height: 40px;
   padding: 0 var(--space-inline-lg) 0 var(--space-inline-lg);
 }
 
 .root:where([data-size="lg"]) {
+  height: 48px;
   min-height: 48px;
   padding: 0 var(--space-inline-xl) 0 var(--space-inline-xl);
 }

@@ -33,7 +33,7 @@
   gap: var(--space-inline-lg);
   opacity: 1;
   overflow: hidden;
-  padding: var(--space-stack-lg) var(--space-stack-sm) var(--space-inline-lg) var(--space-stack-sm);
+  padding: var(--space-stack-lg) var(--space-stack-lg) var(--space-inline-lg) var(--space-stack-lg);
 }
 
 .root .headerTextCol {
@@ -82,7 +82,7 @@
   gap: var(--space-inline-lg);
   opacity: 1;
   overflow: hidden;
-  padding: 0 var(--space-stack-sm) var(--space-stack-lg) var(--space-stack-sm);
+  padding: 0 var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
 }
 
 .root .dividerBottom {
@@ -107,7 +107,7 @@
   justify-content: flex-end;
   opacity: 1;
   overflow: hidden;
-  padding: 0 var(--space-stack-sm) var(--space-stack-lg) var(--space-stack-sm);
+  padding: 0 var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
 }
 
 .root .primaryButton {

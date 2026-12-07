@@ -10,7 +10,7 @@ import type { IRVariant } from '../src/ir/types.ts';
 const tokens = loadTokens({
   variables: {
     'primitives.color': [['blue/600', 'C', { a: '#4f46e5', b: '#ff7a00' }, 'var(--color-blue-600)']],
-    'primitives.dimension': [['size/4', 'F', 16, 'var(--size-4)']],
+    'primitives.dimension': [['size/4', 'F', 16, 'var(--size-4)'], ['size/8', 'F', 32, 'var(--size-8)']],
     'semantic.color': [
       ['interactive/bg/primary/default', 'C', { light: '@primitives.color:blue/600', dark: '@primitives.color:blue/600' }, 'var(--interactive-bg-primary-default)'],
       ['border/interactive/focus', 'C', { light: '@primitives.color:blue/600', dark: '@primitives.color:blue/600' }, 'var(--border-interactive-focus)'],
@@ -41,6 +41,8 @@ describe('tokens', () => {
     expect(r.css('16px', 'v:pad', ['inline', 'space'])).toBe('var(--space-inline-lg)');
     // One Figma variable keeps its first token everywhere.
     expect(r.css('16px', 'v:pad', ['stack', 'space'])).toBe('var(--space-inline-lg)');
+    // …for that value: a variable with modes that Figma resolves to 32px elsewhere renders 32px there, not its 16px token.
+    expect(r.css('32px', 'v:pad', ['stack', 'space'])).toBe('var(--size-8)');
     // Raw in Figma stays raw; bound but unmatched stays raw and is reported.
     expect(r.css('#123456', null, ['bg'])).toBe('#123456');
     expect(r.css('#abcdef', 'v:x', ['bg'])).toBe('#abcdef');
@@ -193,5 +195,30 @@ describe('variants that share their values', () => {
     expect(out.dependencies['root.background']![0]).toBe('Variant');
     expect(out.css).toContain('#222222');
     expect(out.dependencies['root.background']!.at(-1)).toMatch(/variant overrides?$/);
+  });
+});
+
+describe('sizes Figma resolves that CSS would not', () => {
+  const r = new TokenResolver(tokens);
+  const one = (style: IRVariant['style'], parts: IRVariant['parts'], roles: StyleModel['roles']) =>
+    generateStyles([{ nodeId: '1', name: 'A=B', values: { A: 'B' }, style, parts }], { axes: [], stateAxes: [], roles }, r).css;
+  const base = { fills: [], strokes: [] };
+
+  it('keeps the width of a hugging frame whose children all fill it', () => {
+    const style = { ...base, layoutMode: 'VERTICAL', sizingH: 'HUG', sizingV: 'HUG', width: 280, height: 40 } as IRVariant['style'];
+    const row = { path: 'row', parent: '', name: 'row', type: 'FRAME', style: { ...base, sizingH: 'FILL', width: 280 } } as IRVariant['parts'][number];
+    const css = one(style, [row], [{ role: 'root', kind: 'node', find: (x) => ({ style: x.style }) }]);
+    expect(css).toMatch(/width: 280px/);
+    // A child that hugs gives the frame its width: nothing to fix.
+    expect(one(style, [{ ...row, style: { ...row.style, sizingH: 'HUG' } }], [{ role: 'root', kind: 'node', find: (x) => ({ style: x.style }) }])).not.toMatch(/width: 280px/);
+  });
+
+  it('keeps a fixed root size in the role-based templates, and Figma\'s min and max sizes', () => {
+    const style = { ...base, layoutMode: 'VERTICAL', sizingH: 'FIXED', sizingV: 'HUG', width: 320, height: 48, minHeight: 40, maxWidth: 480 } as IRVariant['style'];
+    const css = one(style, [], [{ role: 'root', kind: 'box', find: (x) => ({ style: x.style }) }]);
+    expect(css).toMatch(/width: 320px/);
+    expect(css).toMatch(/min-height: 40px/);
+    expect(css).toMatch(/max-width: 480px/);
+    expect(css).not.toMatch(/\bheight: 48px/);
   });
 });

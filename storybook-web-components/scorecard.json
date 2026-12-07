@@ -262,7 +262,7 @@
         {
           "name": "Visual fidelity",
           "status": "warn",
-          "value": "80/116 designed variants match Figma (worst 4.1%)"
+          "value": "100/116 designed variants match Figma (worst 3.3%)"
         },
         {
           "name": "Variants",
@@ -681,8 +681,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "8/30 designed variants match Figma (worst 22.2%)"
+          "status": "warn",
+          "value": "24/30 designed variants match Figma (worst 3.2%)"
         },
         {
           "name": "Variants",
@@ -2301,8 +2301,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "0/21 designed variants match Figma (worst 10.7%)"
+          "status": "warn",
+          "value": "17/21 designed variants match Figma (worst 2.4%)"
         },
         {
           "name": "Variants",

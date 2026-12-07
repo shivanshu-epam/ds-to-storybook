@@ -110,7 +110,7 @@
   width: 32px;
 }
 
-.control:where(:has(> .input:disabled)) .box {
+.control:where(:has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--surface-bg-subtle);
   box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
 }
@@ -237,7 +237,7 @@
   box-shadow: inset 0 0 0 1px var(--interactive-bg-primary-default);
 }
 
-.control:where(:has(> .input:checked):has(> .input:disabled)) .box {
+.control:where(:has(> .input:checked):has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--interactive-bg-primary-disabled);
   box-shadow: inset 0 0 0 1px var(--interactive-bg-primary-disabled);
 }
@@ -252,12 +252,12 @@
   box-shadow: inset 0 0 0 1px var(--interactive-bg-primary-default);
 }
 
-.control:where(:has(> .input:indeterminate):has(> .input:disabled)) .box {
+.control:where(:has(> .input:indeterminate):has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--interactive-bg-primary-disabled);
   box-shadow: inset 0 0 0 1px var(--interactive-bg-primary-disabled);
 }
 
-.control:where([data-invalid]:has(> .input:disabled)) .box {
+.control:where([data-invalid]:has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--surface-bg-subtle);
   box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
 }
@@ -272,7 +272,7 @@
   box-shadow: inset 0 0 0 1px var(--border-interactive-error);
 }
 
-.control:where([data-invalid]:has(> .input:checked):has(> .input:disabled)) .box {
+.control:where([data-invalid]:has(> .input:checked):has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--interactive-bg-danger-disabled);
   box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
 }
@@ -287,7 +287,7 @@
   box-shadow: inset 0 0 0 1px var(--border-interactive-error);
 }
 
-.control:where([data-invalid]:has(> .input:indeterminate):has(> .input:disabled)) .box {
+.control:where([data-invalid]:has(> .input:indeterminate):has(> .input:is(:disabled, [aria-readonly]))) .box {
   background: var(--interactive-bg-danger-disabled);
   box-shadow: inset 0 0 0 1px var(--border-interactive-disabled);
 }
@@ -332,7 +332,7 @@
   color: var(--icon-on-brand);
 }
 
-.control:where(:has(> .input:checked):has(> .input:disabled)) .mark {
+.control:where(:has(> .input:checked):has(> .input:is(:disabled, [aria-readonly]))) .mark {
   color: var(--icon-subtle);
 }
 
@@ -344,7 +344,7 @@
   color: var(--icon-on-brand);
 }
 
-.control:where(:has(> .input:indeterminate):has(> .input:disabled)) .mark {
+.control:where(:has(> .input:indeterminate):has(> .input:is(:disabled, [aria-readonly]))) .mark {
   color: var(--icon-subtle);
 }
 
@@ -356,7 +356,7 @@
   color: var(--icon-on-brand);
 }
 
-.control:where([data-invalid]:has(> .input:checked):has(> .input:disabled)) .mark {
+.control:where([data-invalid]:has(> .input:checked):has(> .input:is(:disabled, [aria-readonly]))) .mark {
   color: var(--icon-subtle);
 }
 
@@ -368,7 +368,7 @@
   color: var(--icon-on-brand);
 }
 
-.control:where([data-invalid]:has(> .input:indeterminate):has(> .input:disabled)) .mark {
+.control:where([data-invalid]:has(> .input:indeterminate):has(> .input:is(:disabled, [aria-readonly]))) .mark {
   color: var(--icon-subtle);
 }
 
@@ -395,6 +395,7 @@
   flex-direction: column;
   gap: 8px;
   opacity: 1;
+  width: 320px;
 }
 
 .field .heading {
@@ -526,6 +527,14 @@
   box-shadow: none;
   display: flex;
   opacity: 1;
+}
+
+.group:where([data-orientation="vertical"]) {
+  width: 320px;
+}
+
+.group:where([data-orientation="horizontal"]) {
+  width: 560px;
 }
 
 .group:where([data-orientation="vertical"]) .items {
