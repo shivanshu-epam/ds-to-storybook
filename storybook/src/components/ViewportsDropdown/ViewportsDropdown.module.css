@@ -140,3 +140,15 @@
 .root:where([data-viewport="tablet"]) .dropdownDesktop {
   display: none;
 }
+
+.root .liveDropdownTrigger > *, .root .liveDropdownTrigger ::part(root) {
+  width: 100%;
+}
+
+.root .liveDropdownMenu > *, .root .liveDropdownMenu ::part(root) {
+  width: 100%;
+}
+
+.root .liveDropdown > *, .root .liveDropdown ::part(root) {
+  width: 100%;
+}

@@ -17,7 +17,7 @@ export function ViewportsDialog({ viewport = 'mobile', className, ...rest }: Vie
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-viewport={viewport} {...rest}>
       <span className={styles.dialogMobile} data-layer="dialogMobile">{"dialog / Mobile"}</span>
       <div className={styles.responsiveContent} data-layer="responsiveContent">
-        <span className={styles.liveDialog} data-layer="liveDialog"><Dialog /></span>
+        <span className={styles.liveDialog} data-layer="liveDialog"><Dialog defaultOpen modal={false} /></span>
       </div>
       <span className={styles.dialogTablet} data-layer="dialogTablet">{"dialog / Tablet"}</span>
       <span className={styles.dialogDesktop} data-layer="dialogDesktop">{"dialog / Desktop"}</span>

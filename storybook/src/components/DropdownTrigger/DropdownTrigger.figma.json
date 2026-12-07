@@ -39,6 +39,12 @@
       "figma": "Clearable (boolean)",
       "type": "boolean",
       "default": "false"
+    },
+    {
+      "prop": "value",
+      "figma": "Value (text)",
+      "type": "ReactNode",
+      "default": "'Select an option'"
     }
   ],
   "notes": [

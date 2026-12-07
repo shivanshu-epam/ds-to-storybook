@@ -139,3 +139,11 @@
 .root:where([data-viewport="tablet"]) .radioDesktop {
   display: none;
 }
+
+.root .liveRadioField > *, .root .liveRadioField ::part(root) {
+  width: 100%;
+}
+
+.root .liveRadioGroup > *, .root .liveRadioGroup ::part(root) {
+  width: 100%;
+}

@@ -199,7 +199,8 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     let el: string;
     if (p.type === 'TEXT') {
       const t = textFor(p.refs?.characters);
-      el = `<span ${c}>\${${t ? `this.${t}` : wcText(l, js(p.text ?? ''))}}</span>`;
+      const varies = t && texts.find((x) => x.prop === t)?.p.promotedVaries && l.textByAxis;
+      el = `<span ${c}>\${${t ? (varies ? `this.${t} ?? ${wcText(l, js(p.text ?? ''))}` : `this.${t}`) : wcText(l, js(p.text ?? ''))}}</span>`;
     } else if (p.type === 'INSTANCE') {
       const ic = p.instanceOf ? ctx.icons.get(p.instanceOf) : undefined;
       const nested = !isIcon(p) && p.instanceComponentId ? instance(p) : undefined;
@@ -212,7 +213,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
         const props = nested.props
           .map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}`
             : x.prop === 'aria-label' ? (nested.kind === 'switch' || nested.kind === 'radio' || nested.kind === 'button' || nested.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`)
-            : x.prop === 'defaultChecked' ? '?checked=${true}'
+            : x.prop === 'defaultChecked' ? '?checked=${true}' : x.prop === 'defaultOpen' ? '?open=${true}'
             : `.${wcProp(x.prop)}=\${${wcVal(x)}}`))
           .join(' ');
         el = `<span ${c}><${ntag}${props ? ' ' + props : ''}>${nested.text !== undefined ? `\${${wcText(l, js(nested.text))}}` : ''}${slottedIcons(nested)}</${ntag}></span>`;
@@ -223,7 +224,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
         for (const copy of l.copies ?? []) {
           const n = instance(copy);
           if (!n) continue;
-          const cp = n.props.map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}` : x.prop === 'aria-label' ? (n.kind === 'switch' || n.kind === 'radio' || n.kind === 'button' || n.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`) : x.prop === 'defaultChecked' ? '?checked=${true}' : `.${wcProp(x.prop)}=\${${wcVal(x)}}`)).join(' ');
+          const cp = n.props.map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}` : x.prop === 'aria-label' ? (n.kind === 'switch' || n.kind === 'radio' || n.kind === 'button' || n.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`) : x.prop === 'defaultChecked' ? '?checked=${true}' : x.prop === 'defaultOpen' ? '?open=${true}' : `.${wcProp(x.prop)}=\${${wcVal(x)}}`)).join(' ');
           const one = `<span ${c}><${ntag}${cp ? ' ' + cp : ''}>${n.text !== undefined ? `\${${wcText(l, js(n.text))}}` : ''}${slottedIcons(n)}</${ntag}></span>`;
           const b = boolFor(copy.refs?.visible);
           el += `\n${indent}${b ? `\${this.${b} ? html\`${one}\` : nothing}` : one}`;
@@ -308,7 +309,9 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     ...(lc && !lc.labelPath ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name. Default ${js(lc.defaultLabel ?? name)}.` }] : []),
     ...(cb ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name when no label is shown. Default ${js(cb.defaultLabel)}.` }] : []),
     ...booleans.map((b) => ({ prop: b.prop, type: 'boolean', init: String(String(b.p.default) === 'true'), decl: `{ type: Boolean, attribute: ${js(attrFor(b.prop))} }` })),
-    ...texts.map((t) => ({ prop: t.prop, type: 'string', init: js(String(t.p.default)), decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }` })),
+    ...texts.map((t) => (t.p.promotedVaries
+      ? { prop: t.prop, type: 'string | undefined', init: 'undefined', decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }`, doc: 'Not set: the text Figma shows in the current variant.' }
+      : { prop: t.prop, type: 'string', init: js(String(t.p.default)), decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }` })),
     ...exposed.map((e) => ({ prop: e.prop, type: `${e.axis ? axisType(e.axis, js) : e.type}${e.derived ? ' | undefined' : ''}`, init: e.derived ? 'undefined' : (e.axis ? axisDefault({ ...e.axis, defaultValue: String(e.default) }, js) : js(e.default)), decl: `{ type: ${e.type === 'boolean' ? 'Boolean' : 'String'}, attribute: ${js(attrFor(e.prop))} }` })),
   ];
   const dataAttrs = [

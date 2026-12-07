@@ -210,6 +210,8 @@ function collectParts(node: FigmaNode, resolve: Resolver, prefix: string, out: I
     }
     // Hidden layers are kept: they are usually optional parts toggled by a boolean property.
     if (child.visible === false || hiddenAncestor) part.hidden = true;
+    // Visible itself, inside a hidden layer: it shows whenever that layer does (a calendar's header, inside a panel a boolean shows).
+    if (child.visible !== false && hiddenAncestor) part.hiddenByAncestor = true;
     if (child.type === 'TEXT' && child.characters !== undefined) part.text = child.characters;
     if (OUTLINED.has(child.type)) part.nodeId = child.id;
     if (child.type === 'INSTANCE' && child.componentId) {
@@ -221,6 +223,8 @@ function collectParts(node: FigmaNode, resolve: Resolver, prefix: string, out: I
       if (inner) part.innerColor = inner;
       const innerText = firstText(child);
       if (innerText) part.innerText = innerText;
+      const texts = textsInside(child);
+      if (Object.keys(texts).length) part.innerTexts = texts;
       const props = Object.entries(child.componentProperties ?? {}).filter(([, v]) => v.type === 'BOOLEAN' || v.type === 'TEXT');
       if (props.length) part.instanceProps = Object.fromEntries(props.map(([k, v]) => [stripPropertyId(k), v.value]));
       const icons = (child.children ?? [])
@@ -269,6 +273,17 @@ function exposedInside(node: FigmaNode, prefix: string, componentNames: Record<s
       continue;
     }
     out.push(...exposedInside(child, path, componentNames, hidden));
+  }
+  return out;
+}
+
+/** Visible text layers inside an instance, keyed by their path within it (the same path as in the component). */
+function textsInside(node: FigmaNode, prefix = '', out: Record<string, string> = {}): Record<string, string> {
+  for (const c of node.children ?? []) {
+    if (c.visible === false) continue;
+    const path = prefix ? `${prefix}/${c.name}` : c.name;
+    if (c.type === 'TEXT' && c.characters !== undefined) out[path] = c.characters;
+    else textsInside(c, path, out);
   }
   return out;
 }

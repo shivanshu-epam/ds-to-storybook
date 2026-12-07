@@ -13,6 +13,7 @@ export class DsDropdownTrigger extends LitElement {
     expanded: { type: Boolean, reflect: true, attribute: "expanded" },
     disabled: { type: Boolean, reflect: true },
     clearable: { type: Boolean, attribute: "clearable" },
+    value: { type: String, attribute: "value" },
     forceState: { type: String, attribute: 'data-force-state' },
   };
 
@@ -26,6 +27,8 @@ export class DsDropdownTrigger extends LitElement {
   declare disabled: boolean;
   /** Figma: Clearable */
   declare clearable: boolean;
+  /** Figma: Value */
+  declare value: string;
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
   declare forceState: string | undefined;
 
@@ -36,11 +39,12 @@ export class DsDropdownTrigger extends LitElement {
     this.expanded = false;
     this.disabled = false;
     this.clearable = false;
+    this.value = "Select an option";
   }
 
   override render() {
     return html`<div class="root" part="root" data-size=${this.size} data-state=${this.state} data-expanded=${this.expanded ? 'true' : 'false'} ?data-disabled=${this.disabled} aria-disabled=${this.disabled ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
-        <span class="value" part="value">${"Select an option"}</span>
+        <span class="value" part="value">${this.value}</span>
         ${this.clearable ? html`<span class="clearIcon" part="clearIcon" aria-hidden="true">${icon("actionClose16")}</span>` : nothing}
         <span class="chevron" part="chevron" aria-hidden="true">${icon("navChevronDown16")}</span>
       </div>`;

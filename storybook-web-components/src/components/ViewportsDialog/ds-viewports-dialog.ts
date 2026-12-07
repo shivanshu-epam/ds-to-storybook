@@ -26,7 +26,7 @@ export class DsViewportsDialog extends LitElement {
     return html`<div class="root" part="root" data-viewport=${this.viewport} data-force-state=${this.forceState ?? nothing}>
         <span class="dialogMobile" part="dialogMobile">${"dialog / Mobile"}</span>
         <div class="responsiveContent" part="responsiveContent">
-          <span class="liveDialog" part="liveDialog"><ds-dialog></ds-dialog></span>
+          <span class="liveDialog" part="liveDialog"><ds-dialog ?open=${true} .modal=${false}></ds-dialog></span>
         </div>
         <span class="dialogTablet" part="dialogTablet">${"dialog / Tablet"}</span>
         <span class="dialogDesktop" part="dialogDesktop">${"dialog / Desktop"}</span>

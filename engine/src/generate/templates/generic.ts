@@ -427,7 +427,7 @@ export interface GenericCore {
 export interface RegistryEntry {
   component: string;
   importPath: string;
-  kind: 'action' | 'generic' | 'switch' | 'radio' | 'radio-field' | 'radio-group' | 'input' | 'dialog' | 'disclosure' | 'button' | 'link' | 'combobox';
+  kind: 'action' | 'generic' | 'switch' | 'radio' | 'radio-field' | 'radio-group' | 'input' | 'dialog' | 'disclosure' | 'button' | 'link' | 'combobox' | 'checkbox';
   set: IRComponentSet;
   /** Discovery template (kind folds some together): decides whether the component has slots. */
   template?: string;
@@ -719,7 +719,38 @@ export function humanize(layer: string): string {
 
 /** JSX attributes for one placed instance: its variant, plus the boolean and text overrides set on it in Figma. */
 /** parent: the template of the component placing the instance (a radio field labels its own radio control). */
+/**
+ * A placed checkbox field (the checkbox template's component): its Figma Type and State become the
+ * component's own props, its value text the label, and its shown label text the heading above it.
+ */
+function checkboxRef(entry: RegistryEntry, part: IRPart): InstanceRef {
+  const variant = entry.set.variants.find((v) => v.nodeId === part.instanceComponentId);
+  const over = part.instanceProps ?? {};
+  const prop = (re: RegExp) => entry.set.properties.find((p) => re.test(p.name));
+  const read = (re: RegExp) => { const p = prop(re); return p ? (over[p.name] ?? p.default) : undefined; };
+  const props: InstanceRef['props'] = [];
+  const notes: string[] = [];
+  // The field draws its box at the size of the control it places (the component's own default may be another).
+  const size = /Size=([^,]+)/.exec(variant?.parts.find((p) => p.type === 'INSTANCE' && /control/i.test(p.path))?.instanceOf ?? '')?.[1];
+  if (size) props.push({ prop: 'size', kind: 'string', value: kebab(size.trim()) });
+  const label = read(/^value$/i);
+  if (typeof label === 'string' && label) props.push({ prop: 'label', kind: 'string', value: label });
+  const heading = read(/^label$/i);
+  if (read(/has.?label/i) === true && typeof heading === 'string' && heading) props.push({ prop: 'heading', kind: 'string', value: heading });
+  const type = (variant?.values.Type ?? '').toLowerCase();
+  if (type.includes('indeterminate')) props.push({ prop: 'indeterminate', kind: 'boolean', value: true });
+  else if (type.includes('selected') && !type.includes('unselected')) props.push({ prop: 'defaultChecked', kind: 'boolean', value: true });
+  const state = (variant?.values.State ?? '').toLowerCase();
+  if (/disabled/.test(state)) props.push({ prop: 'disabled', kind: 'boolean', value: true });
+  else if (/read/.test(state)) props.push({ prop: 'readOnly', kind: 'boolean', value: true });
+  else if (/invalid|error/.test(state)) props.push({ prop: 'invalid', kind: 'boolean', value: true });
+  else if (/warning|focus/.test(state)) notes.push(`Nested ${entry.component} "${part.path}" is placed in its ${variant?.values.State} state, which needs a message or interaction: it renders in its default state.`);
+  if (read(/has.?(description|helper)/i) === true) notes.push(`Nested ${entry.component} "${part.path}" shows a description or helper text that is not set.`);
+  return { component: entry.component, importPath: entry.importPath, kind: entry.kind, attrs: reactAttrs(props), props, usesIcon: false, notes };
+}
+
 export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<string, IconAsset>, lookup?: EntryLookup, parent?: string): InstanceRef {
+  if (entry.kind === 'checkbox') return checkboxRef(entry, part);
   const plan = propPlan(entry.set);
   const variant = entry.set.variants.find((v) => v.nodeId === part.instanceComponentId);
   const sw = entry.kind === 'switch' || entry.kind === 'radio' ? switchAxis(plan.axes) : undefined;
@@ -743,6 +774,8 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
     props.push({ prop: 'aria-label', kind: 'string', value: label });
     notes.push(`Nested ${entry.component} "${part.path}" is named "${label}" from its Figma layer name; confirm the wording.`);
   }
+  // A dialog placed in a design (a sheet showing it at each viewport) is drawn open in the page, not as a closed modal.
+  if (entry.kind === 'dialog') props.push({ prop: 'defaultOpen', kind: 'boolean', value: true }, { prop: 'modal', kind: 'boolean', value: false });
   let usesIcon = false;
   let text: string | undefined;
   if (entry.kind === 'action') {
@@ -777,7 +810,10 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
         const asset = shown ? icons.get(swapped ?? t.icon ?? '') : undefined;
         if (shown === t.default && !(shown && swapped && swapped !== t.icon)) continue;
         if (shown && !asset) { notes.push(`Nested ${entry.component} "${part.path}" shows its "${t.swap}" slot, which holds no known icon: the slot content is not set.`); continue; }
-        props.push({ prop: b.prop, kind: 'toggle', value: shown, slot: t.slotProp, ...(asset ? { icon: asset.name } : {}), ...(asset && t.size ? { size: t.size } : {}) });
+        // A swapped-in icon has its own size (a 16 px check in a slot whose default content is 20 px).
+        const own = asset && swapped && swapped !== t.icon ? /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(asset.svg) : null;
+        const size: [number, number] | undefined = own ? [Number(own[1]), Number(own[2])] : t.size;
+        props.push({ prop: b.prop, kind: 'toggle', value: shown, slot: t.slotProp, ...(asset ? { icon: asset.name } : {}), ...(asset && size ? { size } : {}) });
         if (asset) usesIcon = true;
         continue;
       }
@@ -785,7 +821,8 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
     }
     for (const t of plan.texts) {
       const v = over[t.p.name];
-      if (typeof v === 'string' && v !== String(t.p.default)) props.push({ prop: t.prop, kind: 'string', value: v });
+      // A promoted text that differs per variant is only set where the placement changes it (see promote.ts).
+      if (typeof v === 'string' && (t.p.promotedVaries || v !== String(t.p.default))) props.push({ prop: t.prop, kind: 'string', value: v });
     }
     // Configuration of the component's exposed nested instances (Accordion -> item -> Leading=Icon).
     for (const { cp, read } of placedApi(entry, lookup).filter((x) => x.cp.exposed)) {
@@ -1264,7 +1301,9 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   };
   // Unbound text (or a nested component's label) that Figma changes per variant becomes a lookup.
   for (const l of all) {
-    const isText = l.part.type === 'TEXT' && !l.part.refs?.characters;
+    // A promoted text prop whose sample differs per variant defaults to the same lookup (see promote.ts).
+    const promotedVaries = Boolean(l.part.refs?.characters && set.properties.find((x) => x.name === l.part.refs!.characters)?.promotedVaries);
+    const isText = l.part.type === 'TEXT' && (!l.part.refs?.characters || promotedVaries);
     const isLabel = l.part.type === 'INSTANCE' && l.part.innerText !== undefined;
     if (!isText && !isLabel) continue;
     const textOf = (v: IRVariant) => { const p = v.parts.find((x) => x.path === l.path && x.type === l.part.type && !x.hidden); return p ? (isText ? p.text : p.innerText) : undefined; };
@@ -1302,11 +1341,14 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     const p0 = l.part;
     if (p0.type !== 'INSTANCE' || isIcon(p0) || !p0.instanceComponentId || !opts.lookup) continue;
     const entry = opts.lookup(p0.instanceComponentId);
-    if (!entry || !GENERIC_LIKE.has(entry.kind) || entry.set === set) continue;
+    if (!entry || entry.set === set) continue;
+    // The nested component's own disabled state, when this component's props put it there (Dialog's Loading disables its buttons).
+    const disabledAxis = propPlan(entry.set).axes.find((a) => a.kind === 'state' && a.values.some((x) => x.role === 'disabled'));
+    if (!GENERIC_LIKE.has(entry.kind) && !disabledAxis) continue;
     // A nested disclosure keeps its own state: Figma's expanded value is its initial state, not a fixed one.
     const nestedOpen = entry.kind === 'disclosure' ? disclosureLayers(entry.set, propPlan(entry.set).axes)?.axis.prop : undefined;
-    const api = placedApi(entry, opts.lookup);
-    if (!api.length) continue;
+    const api = GENERIC_LIKE.has(entry.kind) ? placedApi(entry, opts.lookup) : [];
+    if (!api.length && !disabledAxis) continue;
     nestedCheck.layers++;
     const placed = [p0, ...(l.copies ?? [])];
     const inVariant = (v: IRVariant) => {
@@ -1351,6 +1393,25 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
           nestedCheck.checked++;
           if (got === t) nestedCheck.matched++;
           else nestedCheck.mismatches.push({ layer: l.path, ...(placed.length > 1 ? { copy: k + 1 } : {}), variant: v.name, prop: cp.prop, code: got, figma: t });
+        }
+      }
+      if (disabledAxis && !names.has('disabled')) {
+        const isDisabled = (x: IRPart) => {
+          const nv = entry.set.variants.find((w) => w.nodeId === x.instanceComponentId);
+          return disabledAxis.values.find((y) => y.figma === nv?.values[disabledAxis.figma])?.role === 'disabled';
+        };
+        const rows = baseVariants.flatMap((v) => { const x = inVariant(v)[k]; return x ? [[v, JSON.stringify(isDisabled(x))] as const] : []; });
+        const lk = new Set(rows.map(([, t]) => t)).size > 1 ? lookupBy(rows, 'false') : undefined;
+        if (lk) {
+          const at = props.findIndex((x) => x.prop === 'disabled');
+          if (at >= 0) props.splice(at, 1);
+          props.push({ prop: 'disabled', kind: 'expr', value: 'false', expr: (r) => lookupValueExpr(lk, r, 'boolean'), from: [lk.prop, ...(lk.override ? [lk.override.prop] : [])] });
+        }
+        for (const [v, t] of rows) {
+          const got = lk ? lookupValue(lk, v) : JSON.stringify(isDisabled(part));
+          nestedCheck.checked++;
+          if (got === t) nestedCheck.matched++;
+          else nestedCheck.mismatches.push({ layer: l.path, ...(placed.length > 1 ? { copy: k + 1 } : {}), variant: v.name, prop: 'disabled', code: got, figma: t });
         }
       }
       nestedProps.set(part, nestedOpen ? props.map((x) => (x.prop === nestedOpen && x.kind === 'boolean' ? { ...x, prop: 'defaultExpanded' } : x)) : props);
@@ -1449,6 +1510,11 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   /** JSX expression for a layer's text: the Figma text, or a lookup when a variant property changes it. */
   const reactRef = (p: string) => (p === '$checked' ? 'on' : p);
   const textExpr = (l: LayerInfo, plain: string) => (l.textByAxis ? lookupExpr(l.textByAxis, reactRef, 'string') : plain);
+  /** A text prop's default: its Figma default, or for a promoted layer that differs per variant, that variant's text. */
+  const textInit = (t: { p: IRProperty }) => {
+    const l = t.p.promotedVaries ? all.find((x) => x.part.type === 'TEXT' && x.part.refs?.characters === t.p.name && x.textByAxis) : undefined;
+    return l ? lookupExpr(l.textByAxis!, reactRef, 'string') : q(String(t.p.default));
+  };
   const partIn = (v: IRVariant, path: string, type?: string) => v.parts.find((p) => p.path === path && (!type || p.type === type));
   const rootStyle = defaultVariant.style;
   const rootDisplay = rootStyle.layoutMode ? (rootStyle.sizingH === 'HUG' ? 'inline-flex' : 'flex') : 'inline-block';
@@ -1500,6 +1566,31 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     }
     return out;
   }
+  /**
+   * Nested components in the layout that Figma stretches or resizes (an input field set to fill a form): the component's
+   * own root keeps its designed size, so along each such axis it fills the box the layout gives it instead.
+   */
+  function resizedFill(): string {
+    const rules: string[] = [];
+    for (const l of all) {
+      if (l.part.type !== 'INSTANCE' || isIcon(l.part) || !l.part.instanceComponentId || !inst(l.part)) continue;
+      const axes = { width: false, height: false };
+      for (const v of set!.variants) {
+        const p = partIn(v, l.path);
+        const parent = l.parent ? partIn(v, l.parent)?.style : v.style;
+        if (!p || p.hidden || p.style.absolute || !parent?.layoutMode || !p.instanceComponentId) continue;
+        const own = opts.lookup?.(p.instanceComponentId)?.set.variants.find((x) => x.nodeId === p.instanceComponentId)?.style;
+        if (!own) continue;
+        const resized = (sizing: string | undefined, placed: number | undefined, designed: number | undefined) =>
+          sizing === 'FILL' || (sizing === 'FIXED' && placed !== undefined && designed !== undefined && Math.abs(placed - designed) > 0.5);
+        if (resized(p.style.sizingH, p.style.width, own.width)) axes.width = true;
+        if (resized(p.style.sizingV, p.style.height, own.height)) axes.height = true;
+      }
+      const decl = (['width', 'height'] as const).filter((a) => axes[a]).map((a) => `  ${a}: 100%;`);
+      if (decl.length) rules.push(`\n.root .${l.role} > *, .root .${l.role} ::part(root) {\n${decl.join('\n')}\n}\n`);
+    }
+    return rules.join('');
+  }
   /** Nested components placed over the layout (a focus ring): Figma stretches them with constraints, so they fill their box. */
   function overlayFill(): string {
     const over = all.filter((l) => l.part.type === 'INSTANCE' && !isIcon(l.part) && l.part.instanceComponentId && inst(l.part) && set!.variants.some((v) => {
@@ -1520,6 +1611,8 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
         kind: 'node',
         display,
         ...(nestedComponent ? { layoutOnly: true } : {}),
+        // An instance of a component that is not generated renders as an empty box: it keeps its Figma size, so the layout around it does.
+        ...(l.part.type === 'INSTANCE' && !isIcon(l.part) && !nestedComponent && !l.slot ? { fixedSize: true } : {}),
         ...(SHAPES.has(l.part.type) && all.some((c) => c.parent === l.path && c.part.type === 'INSTANCE') ? { shapeGroup: true } : {}),
         ...(isIcon(l.part) && SHAPES.has(byPath.get(l.parent)?.part.type ?? '') ? { inheritColor: true } : {}),
         ...(reordered.has(l.parent) ? { order: (v: IRVariant) => { const i = siblingOrder(v, l.parent).indexOf(l.path); return i < 0 ? undefined : i; } } : {}),
@@ -1821,7 +1914,7 @@ ${indent}/>`;
     ...(hasDisabled ? ['disabled = false'] : []),
     ...booleans.map((b) => (b === trig?.bool ? `${b.prop}: ${b.prop}Prop` : `${b.prop} = ${String(b.p.default) === 'true'}`)),
     ...(trig ? [`defaultExpanded = ${trig.defaultOpen}`, 'onExpandedChange'] : []),
-    ...texts.map((t) => `${t.prop} = ${q(String(t.p.default))}`),
+    ...texts.map((t) => `${t.prop} = ${textInit(t)}`),
     ...exposedProps.map((e) => (e.derived ? e.prop : `${e.prop} = ${(e.axis ? axisLiteral(e.axis, String(e.default), q) : typeof e.default === 'boolean' ? String(e.default) : q(String(e.default)))}`)),
     ...slotList.map((x) => x.prop),
     ...repeatList.map((r) => r.prop),
@@ -1932,7 +2025,7 @@ ${body}
       ...(d.footer ? ['  /** Action buttons. Default: the Figma buttons (no actions). */\n  footer?: ReactNode;'] : []),
       ...propLines.filter((x) => !x.includes('disabled?: boolean;')),
     ];
-    const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${q(String(t.p.default))}`), 'open', 'defaultOpen = false', 'modal = true', 'onOpenChange', ...(d.body ? ['children'] : []), ...(d.footer ? ['footer'] : []), 'className', 'onClose', 'onKeyDown', '...rest'];
+    const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${textInit(t)}`), 'open', 'defaultOpen = false', 'modal = true', 'onOpenChange', ...(d.body ? ['children'] : []), ...(d.footer ? ['footer'] : []), 'className', 'onClose', 'onKeyDown', '...rest'];
     return `// Generated by ds-sync (dialog template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
 // Visuals come from Figma. Behaviour: WAI-ARIA dialog pattern on a native <dialog> (showModal).
 import { useEffect, useId, useRef, useState, type DialogHTMLAttributes, type ReactNode } from 'react';
@@ -2003,7 +2096,7 @@ ${body}
       ...(ip.clear ? ['  /** Called after the clear button empties the input. */\n  onClear?: () => void;'] : []),
       `  /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */\n  'data-force-state'?: string;`,
     ];
-    const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), 'disabled = false', ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${q(String(t.p.default))}`), 'invalid: invalidProp', ...(ip.clear ? ['onClear'] : []), 'id', 'className', 'style', 'value', 'defaultValue', 'maxLength', 'onChange', "'aria-describedby': ariaDescribedBy", "'data-force-state': forceState", '...rest'];
+    const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), 'disabled = false', ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${textInit(t)}`), 'invalid: invalidProp', ...(ip.clear ? ['onClear'] : []), 'id', 'className', 'style', 'value', 'defaultValue', 'maxLength', 'onChange', "'aria-describedby': ariaDescribedBy", "'data-force-state': forceState", '...rest'];
     return `// Generated by ds-sync (input template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
 // Visuals come from Figma. Behaviour: a native <input> with its <label>, description and validity.
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
@@ -2045,7 +2138,7 @@ ${body.replace(/\{\.\.\.rest\}/, '{...rest}\n' + '          value={value}\n     
     const iconImports = `${usesIcon ? `import { Icon } from '../../icons/Icon';\n` : ''}${all.some((l) => l.iconByAxis) ? `import type { IconName } from '../../icons/icons';\n` : ''}${[...imports].join('\n')}${imports.size ? '\n' : ''}`;
     const axisProps = propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`));
     const dataOfAxes = propAxes.map((a) => (responsive.has(a) ? `data-${a.attr}={${a.prop} ?? 'responsive'}` : `data-${a.attr}={${axisData(a, a.prop)}}`));
-    const extraProps = [...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${q(String(t.p.default))}`)];
+    const extraProps = [...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${textInit(t)}`)];
     const own = [...propAxes.map((a) => a.prop), 'disabled', ...booleans.map((b) => b.prop), ...texts.map((t) => t.prop)];
     const lines = propLines.filter((x) => !x.includes('disabled?: boolean;'));
     if (r.kind === 'control') {
@@ -2225,7 +2318,7 @@ ${typeAxis?.options.includes('side-drawer') ? `.root:modal[data-${typeAxis.attr}
 ${input.clear ? `:where(.${input.clear}) { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; cursor: pointer; }\n` : ''}` : ''}${radio?.kind === 'field' && labelLayer ? `
 .root:not([data-disabled]) label { cursor: pointer; }
 ` : ''}
-${styles.css}${overlayFill()}`;
+${styles.css}${resizedFill()}${overlayFill()}`;
 
   // Stories
   // Internal Figma properties (a decision): kept at their Figma default, not shown as API in stories or controls.

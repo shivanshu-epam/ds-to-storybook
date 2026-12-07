@@ -129,6 +129,17 @@
           "coverage": "shown"
         }
       ]
+    },
+    {
+      "figma": "Value",
+      "type": "TEXT",
+      "props": [
+        "value"
+      ],
+      "role": "content",
+      "default": "Select an option",
+      "control": "text",
+      "coverage": "shown"
     }
   ],
   "stories": [
@@ -284,8 +295,8 @@
   ],
   "coverage": {
     "properties": {
-      "total": 4,
-      "covered": 4
+      "total": 5,
+      "covered": 5
     },
     "values": {
       "total": 11,

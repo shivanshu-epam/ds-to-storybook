@@ -85,6 +85,10 @@ export interface IRPart {
   innerColor?: IRValue<string>;
   /** First text inside an instance (e.g. a nested button's label override). */
   innerText?: string;
+  /** Hidden only because a layer around it is: it shows whenever that layer does. */
+  hiddenByAncestor?: boolean;
+  /** Visible text inside the instance, by layer path within it (overrides included). */
+  innerTexts?: Record<string, string>;
   /** Boolean and text property values set on this instance (overrides of the main component's defaults). */
   instanceProps?: Record<string, string | boolean>;
   /** Visible icon instances directly inside this instance (e.g. a nested button's leading icon). */
@@ -142,6 +146,13 @@ export interface IRProperty {
   type: 'VARIANT' | 'BOOLEAN' | 'TEXT' | 'INSTANCE_SWAP';
   default: string | boolean;
   options?: string[];
+  /**
+   * Not a Figma property: a fixed text layer (this path) that other components change where they place this one,
+   * so code makes it a text prop (ds-sync adds it before generating).
+   */
+  promotedFrom?: string;
+  /** A promoted layer whose sample text differs per variant: not set, the prop shows the variant's own text. */
+  promotedVaries?: boolean;
 }
 
 export interface IRDocBlock {

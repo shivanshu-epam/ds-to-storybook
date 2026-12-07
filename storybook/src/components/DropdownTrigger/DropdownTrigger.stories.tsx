@@ -30,6 +30,7 @@ const meta = {
     expanded: { control: 'boolean', description: 'Figma: Expanded' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
     clearable: { control: 'boolean', description: 'Figma: Clearable' },
+    value: { control: 'text', description: 'Figma: Value' },
     'data-force-state': { table: { disable: true } },
   },
   parameters: {

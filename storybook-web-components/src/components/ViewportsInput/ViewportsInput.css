@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .inputDesktop {
   display: none;
 }
+
+.root .liveInput > *, .root .liveInput ::part(root) {
+  width: 100%;
+}

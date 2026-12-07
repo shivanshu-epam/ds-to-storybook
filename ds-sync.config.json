@@ -50,9 +50,7 @@
         "Checkbox": {
           "theme=dark": "Dark theme: grey #6b7280 text on #030712 is 4.16:1"
         },
-        "DatePicker": {
-          "theme=dark": "Dark theme: grey #6b7280 text on #030712 is 4.16:1"
-        },
+        "DatePicker": "Calendar: days outside the month are grey #a0a3a9 on white, 2.52:1 (needs 4.5:1). Found when the calendar first rendered (Figma version 2428732843115385083); accepted until the designers adjust the colour. Dark theme: grey #6b7280 text on #030712 is 4.16:1",
         "Dialog": {
           "project=project-b": "Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1)",
           "theme=dark": "Dark theme: grey #6b7280 text on #111827 is 3.66:1"

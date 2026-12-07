@@ -112,6 +112,51 @@
   padding: var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
 }
 
+.root:where([data-viewport="mobile"]) .liveSmall {
+  height: 84px;
+  width: 334px;
+}
+
+.root:where([data-viewport="tablet"]) .liveSmall {
+  height: 70px;
+  width: 672px;
+}
+
+.root:where([data-viewport="desktop"]) .liveSmall {
+  height: 78px;
+  width: 1232px;
+}
+
+.root:where([data-viewport="mobile"]) .liveMedium {
+  height: 96px;
+  width: 334px;
+}
+
+.root:where([data-viewport="tablet"]) .liveMedium {
+  height: 82px;
+  width: 672px;
+}
+
+.root:where([data-viewport="desktop"]) .liveMedium {
+  height: 90px;
+  width: 1232px;
+}
+
+.root:where([data-viewport="mobile"]) .liveLarge {
+  height: 108px;
+  width: 334px;
+}
+
+.root:where([data-viewport="tablet"]) .liveLarge {
+  height: 94px;
+  width: 672px;
+}
+
+.root:where([data-viewport="desktop"]) .liveLarge {
+  height: 104px;
+  width: 1232px;
+}
+
 .root:where([data-viewport="tablet"]) .accordionTablet {
   align-self: stretch;
   color: var(--interactive-fg-secondary-hover);

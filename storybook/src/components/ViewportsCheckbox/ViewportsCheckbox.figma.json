@@ -21,7 +21,6 @@
   "notes": [
     "Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.",
     "Layer \"responsive-content/Live / CheckboxControl\" is an instance of \"Size=Sm, Type=Unselected, State=Default\", which is not generated here; rendered as an empty box.",
-    "Layer \"responsive-content/Live / CheckboxField\" is an instance of \"Type=Unselected, State=Default\", which is not generated here; rendered as an empty box.",
     "Layer \"responsive-content/Live / CheckboxGroup\" is an instance of \"State=Default, Orientation=Vertical\", which is not generated here; rendered as an empty box."
   ],
   "tabs": [

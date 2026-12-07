@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .datePickerDesktop {
   display: none;
 }
+
+.root .liveDatePicker > *, .root .liveDatePicker ::part(root) {
+  width: 100%;
+}

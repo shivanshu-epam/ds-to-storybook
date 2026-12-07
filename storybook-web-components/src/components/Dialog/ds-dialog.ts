@@ -124,8 +124,8 @@ export class DsDialog extends LitElement {
           </slot></div>
         ${this.scrollableContent ? html`<span class="dividerBottom" aria-hidden="true"></span>` : nothing}
         <div class="footer"><slot name="footer">
-            ${this.hasSecondaryAction ? html`<span class="secondaryButton"><ds-button .variant=${"secondary"} .size=${"md"}>${"Cancel"}</ds-button></span>` : nothing}
-            <span class="primaryButton"><ds-button .size=${"md"}>${(String(this.state) === "loading" ? "Loading…" : (({"alert":"Got it","form":"Save changes","full-screen":"Create project","side-drawer":"Save"} as Record<string, string>)[String(this.type)] ?? "Confirm"))}</ds-button></span>
+            ${this.hasSecondaryAction ? html`<span class="secondaryButton"><ds-button .variant=${"secondary"} .size=${"md"} .disabled=${(({ "loading": true } as Record<string, boolean>)[String(this.state)] ?? false)}>${"Cancel"}</ds-button></span>` : nothing}
+            <span class="primaryButton"><ds-button .size=${"md"} .disabled=${(({ "loading": true } as Record<string, boolean>)[String(this.state)] ?? false)}>${(String(this.state) === "loading" ? "Loading…" : (({"alert":"Got it","form":"Save changes","full-screen":"Create project","side-drawer":"Save"} as Record<string, string>)[String(this.type)] ?? "Confirm"))}</ds-button></span>
           </slot></div>
       </dialog>`;
   }
