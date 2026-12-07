@@ -35,6 +35,12 @@
       "default": "false"
     },
     {
+      "prop": "headline",
+      "figma": "Headline (text)",
+      "type": "ReactNode",
+      "default": "'List item'"
+    },
+    {
       "prop": "leadingControl",
       "figma": "leading-control (instance swap) + has-leading-control (boolean)",
       "note": "Slot with its visibility toggle: content shows it, null hides it; not set: hidden.",

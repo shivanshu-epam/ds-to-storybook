@@ -6,7 +6,7 @@ import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/icons';
 import styles from './ListItem.module.css';
 
-export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'type' | 'state' | 'size' | 'disabled' | 'leadingControl' | 'trailingControl'> {
+export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'type' | 'state' | 'size' | 'disabled' | 'headline' | 'leadingControl' | 'trailingControl'> {
   /** Figma: Type. Default default. */
   type?: 'default' | 'menu' | 'file' | 'setting';
   /** Figma: State. Default default. */
@@ -15,6 +15,8 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   size?: 'sm' | 'md' | 'lg';
   /** Figma: State=Disabled. */
   disabled?: boolean;
+  /** Figma: Headline (text). */
+  headline?: ReactNode;
   /** Content for the "leading-control" slot, shown by Figma's "has-leading-control" boolean: pass content to show it, null to hide it. Not set: hidden, as in Figma. */
   leadingControl?: ReactNode;
   /** Content for the "trailing-control" slot, shown by Figma's "has-trailing-control" boolean: pass content to show it, null to hide it. Not set: hidden, as in Figma. */
@@ -23,7 +25,7 @@ export interface ListItemProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   'data-force-state'?: string;
 }
 
-export function ListItem({ type = 'default', state = 'default', size = 'sm', disabled = false, leadingControl, trailingControl, className, ...rest }: ListItemProps) {
+export function ListItem({ type = 'default', state = 'default', size = 'sm', disabled = false, headline = (({"menu":"Menu item","file":"Document.pdf","setting":"Notifications"} as Record<string, string>)[String(type)] ?? "List item"), leadingControl, trailingControl, className, ...rest }: ListItemProps) {
   return (
     <div className={[styles.root, className].filter(Boolean).join(' ')} data-type={type} data-state={state} data-size={size} data-disabled={disabled ? '' : undefined} aria-disabled={disabled || undefined} {...rest}>
       <div className={styles.interactionWrapper} data-layer="interactionWrapper">
@@ -33,7 +35,7 @@ export function ListItem({ type = 'default', state = 'default', size = 'sm', dis
               <span className={styles.leadingControl} data-layer="leadingControl">{leadingControl ?? null}</span>
             )}
             <div className={styles.textColumn} data-layer="textColumn">
-              <span className={styles.headline} data-layer="headline">{(({"menu":"Menu item","file":"Document.pdf","setting":"Notifications"} as Record<string, string>)[String(type)] ?? "List item")}</span>
+              <span className={styles.headline} data-layer="headline">{headline}</span>
               <span className={styles.supportingText} data-layer="supportingText">{(({"setting":"Manage alert preferences"} as Record<string, string>)[String(type)] ?? "2.4 MB · Edited 2d ago")}</span>
             </div>
             {(trailingControl != null && trailingControl !== false) && (

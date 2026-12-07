@@ -132,9 +132,9 @@ export function Dialog({ type = 'confirmation', size = 'small', state = 'open', 
         {footer ?? (
           <>
             {hasSecondaryAction && (
-              <span className={styles.secondaryButton} data-layer="secondaryButton"><Button variant="secondary" size="md" children="Cancel" /></span>
+              <span className={styles.secondaryButton} data-layer="secondaryButton"><Button variant="secondary" size="md" disabled={(({ "loading": true } as Record<string, boolean>)[String(state)] ?? false)} children="Cancel" /></span>
             )}
-            <span className={styles.primaryButton} data-layer="primaryButton"><Button size="md" children={(String(state) === "loading" ? "Loading…" : (({"alert":"Got it","form":"Save changes","full-screen":"Create project","side-drawer":"Save"} as Record<string, string>)[String(type)] ?? "Confirm"))} /></span>
+            <span className={styles.primaryButton} data-layer="primaryButton"><Button size="md" disabled={(({ "loading": true } as Record<string, boolean>)[String(state)] ?? false)} children={(String(state) === "loading" ? "Loading…" : (({"alert":"Got it","form":"Save changes","full-screen":"Create project","side-drawer":"Save"} as Record<string, string>)[String(type)] ?? "Confirm"))} /></span>
           </>
         )}
       </div>

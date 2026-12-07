@@ -25,7 +25,6 @@
   ],
   "notes": [
     "Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.",
-    "Layer \"_fields/_field-terms\" is an instance of \"Type=Unselected, State=Default\", which is not generated here; rendered as an empty box.",
     "Layer \"_status-banner\" is an instance of \"Sentiment=Success, Size=Sm, Density=Compact\", which is not generated here; rendered as an empty box."
   ],
   "tabs": [

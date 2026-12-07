@@ -194,3 +194,7 @@
 .root:where([data-state="loading"]) .emptyText {
   display: none;
 }
+
+.root .option > *, .root .option ::part(root) {
+  width: 100%;
+}

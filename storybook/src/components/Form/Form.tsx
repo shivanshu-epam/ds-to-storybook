@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'react';
 
 import { InputField } from '../InputField/InputField';
 import { DropdownTrigger } from '../DropdownTrigger/DropdownTrigger';
+import { Checkbox } from '../Checkbox/Checkbox';
 import { Button } from '../Button/Button';
 import styles from './Form.module.css';
 
@@ -25,9 +26,9 @@ export function Form({ state = 'default', disabled = false, className, ...rest }
         <span className={styles.fieldEmail} data-layer="fieldEmail"><InputField required /></span>
         <div className={styles.fieldCountry} data-layer="fieldCountry">
           <span className={styles.label} data-layer="label">{"Country"}</span>
-          <span className={styles.control} data-layer="control"><DropdownTrigger size="medium" /></span>
+          <span className={styles.control} data-layer="control"><DropdownTrigger size="medium" value="United States" /></span>
         </div>
-        <span className={styles.fieldTerms} data-layer="fieldTerms" aria-hidden="true" />
+        <span className={styles.fieldTerms} data-layer="fieldTerms"><Checkbox size="md" label="I agree to the terms and conditions" heading="Label" /></span>
       </div>
       <div className={styles.actions} data-layer="actions">
         <span className={styles.secondaryButton} data-layer="secondaryButton"><Button variant="secondary" size="md" children="Cancel" /></span>

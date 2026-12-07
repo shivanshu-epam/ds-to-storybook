@@ -63,7 +63,7 @@ Details are in `token-map.json`.
 
 ## Scorecards
 
-One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 119 ✓, 84 ⚠, 6 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
+One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a look, ✗ fails, – not applicable or not measured. No overall score: each measure is gated on its own. Public components: 27; 127 ✓, 85 ⚠, 3 ✗. Full detail in `scorecard.json`; building blocks are in the file, not this table.
 
 | Component | Visual fidelity | Variants | Properties | Nested consistency | Interaction | Tokens | Accessibility | Documentation | Open decisions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,25 +73,25 @@ One line per fidelity measure (docs/fidelity/QUALITY.md); ✓ pass, ⚠ needs a 
 | Badge | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
 | BreadcrumbItem | ⚠ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
 | Separator | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| Accordion | ⚠ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| Accordion | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
 | NavControl | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
 | PaginationDot | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ✓ | ✓ |
 | AutoplayToggle | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ✓ | ⚠ | ✓ |
 | AvatarIdentity | ✓ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
 | AvatarGlyph | ✓ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
-| Alert | ✗ | ✓ | ✓ | – | – | ✓ | ⚠ | ⚠ | ⚠ |
-| Dialog | ✗ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
+| Alert | ✓ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
+| Dialog | ⚠ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
 | RadioControl | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ✓ | ⚠ | ✓ |
-| RadioField | ⚠ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
-| RadioGroup | ✗ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| RadioField | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ✓ |
+| RadioGroup | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ✓ |
 | DropdownTrigger | ✓ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | DropdownMenu | ✗ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ⚠ |
 | Dropdown | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 | InputControl | ⚠ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
-| InputField | ✗ | ✓ | ✓ | – | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
+| InputField | ✗ | ✓ | ✓ | ✓ | ⚠ | ✓ | ⚠ | ⚠ | ⚠ |
 | Form | ✗ | ✓ | ✓ | ✓ | – | ✓ | ⚠ | ⚠ | ⚠ |
 | Divider | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ⚠ | ✓ |
-| DatePicker | ⚠ | ✓ | ✓ | – | – | ⚠ | ⚠ | ⚠ | ⚠ |
+| DatePicker | ⚠ | ✓ | ✓ | ✓ | – | ⚠ | ⚠ | ⚠ | ⚠ |
 | Switch | ✓ | ✓ | ✓ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 | Input | ✓ | ✓ | ⚠ | – | ✓ | ✓ | ⚠ | ⚠ | ⚠ |
 
@@ -129,24 +129,35 @@ Applied: 0 property name(s) and 0 description(s) in 27 set(s).
 
 For each nested component and each parent variant in its base state, the props the generated parent gives the nested component, compared with the Figma instance (its variant, booleans, texts and exposed nested instances).
 
-Overall: 196/196 values match (100%).
+Overall: 401/401 values match (100%).
 
 | Component | Nested layers | Match | Not compared (state variants) |
 | --- | --- | --- | --- |
-| ViewportsListItem | 1 | 6/6 | 0 |
+| ViewportsButton | 1 | 3/3 | 0 |
+| ViewportsListItem | 1 | 12/12 | 0 |
+| ViewportsCheckbox | 1 | 3/3 | 0 |
 | ViewportsBadge | 1 | 21/21 | 0 |
-| ViewportsBreadcrumb | 2 | 12/12 | 0 |
-| ViewportsCarousel | 2 | 6/6 | 0 |
+| ViewportsBreadcrumb | 2 | 15/15 | 0 |
+| ViewportsCarousel | 2 | 9/9 | 0 |
 | AvatarIdentity | 1 | 3/3 | 5 |
-| ViewportsAvatar | 2 | 24/24 | 0 |
+| ViewportsAvatar | 2 | 27/27 | 0 |
+| Alert | 2 | 40/40 | 0 |
 | ViewportsAlert | 1 | 9/9 | 0 |
-| ViewportsDropdown | 2 | 18/18 | 0 |
-| DropdownMenu | 1 | 8/8 | 0 |
-| Dropdown | 2 | 36/36 | 0 |
-| ViewportsForm | 1 | 21/21 | 0 |
-| Form | 3 | 17/17 | 4 |
-| ViewportsDivider | 1 | 9/9 | 0 |
-| ViewportsDatePicker | 1 | 6/6 | 0 |
+| Dialog | 2 | 54/54 | 0 |
+| RadioField | 1 | 2/2 | 12 |
+| RadioGroup | 1 | 24/24 | 0 |
+| ViewportsRadio | 2 | 6/6 | 0 |
+| ViewportsDropdown | 2 | 24/24 | 0 |
+| DropdownMenu | 1 | 16/16 | 0 |
+| Dropdown | 2 | 48/48 | 0 |
+| ViewportsForm | 3 | 30/30 | 0 |
+| InputField | 1 | 1/1 | 5 |
+| Form | 6 | 24/24 | 4 |
+| ViewportsDivider | 1 | 12/12 | 0 |
+| DatePicker | 3 | 3/3 | 18 |
+| ViewportsDatePicker | 1 | 9/9 | 0 |
+| ViewportsSwitch | 1 | 3/3 | 0 |
+| ViewportsInput | 1 | 3/3 | 0 |
 
 ## Button
 
@@ -306,6 +317,7 @@ Figma: ListItem (520:3110)
 | State (variant) | `state` | States: Default → default, Hover → :hover (CSS), Pressed → :pressed (CSS), Focus → :focus (CSS), Disabled → disabled, Selected → state="selected", Activated → state="activated", Dragged → state="dragged", Skeleton → state="skeleton" |
 | Size (variant) | `size` |  |
 | State=Disabled | `disabled` |  |
+| Headline (text) | `headline` |  |
 | leading-control (instance swap) + has-leading-control (boolean) | `leadingControl` | Slot with its visibility toggle: content shows it, null hides it; not set: hidden. |
 | trailing-control (instance swap) + has-trailing-control (boolean) | `trailingControl` | Slot with its visibility toggle: content shows it, null hides it; not set: hidden. |
 
@@ -313,6 +325,7 @@ Figma: ListItem (520:3110)
 
 - Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.
 - A focus style exists in Figma, but the generic element is not focusable; it shows only when forced (data-force-state="focus") until behaviour is specified.
+- Figma has no text property for the "_interaction-wrapper/_visual-container/_content-container/_text-column/headline" layer, but other components change its text where they place ListItem: it is a text prop ("Headline", default "List item"). Binding the layer to a text property in Figma makes this official.
 
 **Gaps:**
 
@@ -730,8 +743,8 @@ Figma: Viewports / checkbox (1895:4368)
 **Gaps:**
 
 - Layer "responsive-content/Live / CheckboxControl" is an instance of "Size=Sm, Type=Unselected, State=Default", which is not generated here; rendered as an empty box.
-- Layer "responsive-content/Live / CheckboxField" is an instance of "Type=Unselected, State=Default", which is not generated here; rendered as an empty box.
 - Layer "responsive-content/Live / CheckboxGroup" is an instance of "State=Default, Orientation=Vertical", which is not generated here; rendered as an empty box.
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -771,16 +784,12 @@ Figma: Viewports / checkbox (1895:4368)
 - `liveCheckboxControl.box-shadow`: none (same in every variant)
 - `liveCheckboxControl.display`: none (same in every variant)
 - `liveCheckboxControl.flex-shrink`: none (same in every variant)
+- `liveCheckboxControl.height`: none (same in every variant)
 - `liveCheckboxControl.opacity`: none (same in every variant)
+- `liveCheckboxControl.width`: none (same in every variant)
 - `liveCheckboxField.align-self`: none (same in every variant)
-- `liveCheckboxField.background`: none (same in every variant)
-- `liveCheckboxField.box-shadow`: none (same in every variant)
 - `liveCheckboxField.display`: none (same in every variant)
-- `liveCheckboxField.flex-direction`: none (same in every variant)
 - `liveCheckboxField.flex-shrink`: none (same in every variant)
-- `liveCheckboxField.flex-wrap`: none (same in every variant)
-- `liveCheckboxField.gap`: none (same in every variant)
-- `liveCheckboxField.opacity`: none (same in every variant)
 - `liveCheckboxGroup.align-self`: none (same in every variant)
 - `liveCheckboxGroup.background`: none (same in every variant)
 - `liveCheckboxGroup.box-shadow`: none (same in every variant)
@@ -789,7 +798,9 @@ Figma: Viewports / checkbox (1895:4368)
 - `liveCheckboxGroup.flex-shrink`: none (same in every variant)
 - `liveCheckboxGroup.flex-wrap`: none (same in every variant)
 - `liveCheckboxGroup.gap`: none (same in every variant)
+- `liveCheckboxGroup.height`: Viewport
 - `liveCheckboxGroup.opacity`: none (same in every variant)
+- `liveCheckboxGroup.width`: Viewport
 - `checkboxTablet.align-self`: Viewport
 - `checkboxTablet.color`: Viewport
 - `checkboxTablet.display`: Viewport
@@ -1251,7 +1262,9 @@ Figma: Viewports / accordion (1896:1280)
 - `liveSmall.flex-direction`: none (same in every variant)
 - `liveSmall.flex-shrink`: none (same in every variant)
 - `liveSmall.flex-wrap`: none (same in every variant)
+- `liveSmall.height`: Viewport
 - `liveSmall.opacity`: none (same in every variant)
+- `liveSmall.width`: Viewport
 - `liveMedium.align-self`: none (same in every variant)
 - `liveMedium.background`: none (same in every variant)
 - `liveMedium.box-shadow`: none (same in every variant)
@@ -1259,7 +1272,9 @@ Figma: Viewports / accordion (1896:1280)
 - `liveMedium.flex-direction`: none (same in every variant)
 - `liveMedium.flex-shrink`: none (same in every variant)
 - `liveMedium.flex-wrap`: none (same in every variant)
+- `liveMedium.height`: Viewport
 - `liveMedium.opacity`: none (same in every variant)
+- `liveMedium.width`: Viewport
 - `liveLarge.align-self`: none (same in every variant)
 - `liveLarge.background`: none (same in every variant)
 - `liveLarge.box-shadow`: none (same in every variant)
@@ -1267,7 +1282,9 @@ Figma: Viewports / accordion (1896:1280)
 - `liveLarge.flex-direction`: none (same in every variant)
 - `liveLarge.flex-shrink`: none (same in every variant)
 - `liveLarge.flex-wrap`: none (same in every variant)
+- `liveLarge.height`: Viewport
 - `liveLarge.opacity`: none (same in every variant)
+- `liveLarge.width`: Viewport
 - `accordionTablet.align-self`: Viewport
 - `accordionTablet.color`: Viewport
 - `accordionTablet.display`: Viewport
@@ -2604,12 +2621,14 @@ Figma: DropdownTrigger (396:1799)
 | Expanded (variant) | `expanded` |  |
 | State=Disabled | `disabled` |  |
 | Clearable (boolean) | `clearable` |  |
+| Value (text) | `value` |  |
 
 **Not from Figma (archetype defaults or decisions):**
 
 - Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.
 - The Figma set has 21 of 36 possible variant combinations; other combinations use the nearest defined styles.
 - A focus style exists in Figma, but the generic element is not focusable; it shows only when forced (data-force-state="focus") until behaviour is specified.
+- Figma has no text property for the "_value" layer, but other components change its text where they place DropdownTrigger: it is a text prop ("Value", default "Select an option"). Binding the layer to a text property in Figma makes this official.
 
 **Gaps:**
 
@@ -2833,7 +2852,7 @@ Figma: Viewports / Form (1898:622)
 **Gaps:**
 
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Form: Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -3103,10 +3122,9 @@ Figma: Form (435:8)
 
 **Gaps:**
 
-- Layer "_fields/_field-terms" is an instance of "Type=Unselected, State=Default", which is not generated here; rendered as an empty box.
 - Layer "_status-banner" is an instance of "Sentiment=Success, Size=Sm, Density=Compact", which is not generated here; rendered as an empty box.
 - Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)
-- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
+- Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)
 
 <details><summary>Which Figma axes each style depends on</summary>
 
@@ -3173,14 +3191,8 @@ Figma: Form (435:8)
 - `control.display`: none (same in every variant)
 - `control.flex-shrink`: none (same in every variant)
 - `fieldTerms.align-self`: none (same in every variant)
-- `fieldTerms.background`: none (same in every variant)
-- `fieldTerms.box-shadow`: none (same in every variant)
 - `fieldTerms.display`: none (same in every variant)
-- `fieldTerms.flex-direction`: none (same in every variant)
 - `fieldTerms.flex-shrink`: none (same in every variant)
-- `fieldTerms.flex-wrap`: none (same in every variant)
-- `fieldTerms.gap`: none (same in every variant)
-- `fieldTerms.opacity`: none (same in every variant)
 - `actions.align-items`: none (same in every variant)
 - `actions.align-self`: none (same in every variant)
 - `actions.background`: none (same in every variant)
@@ -3207,9 +3219,11 @@ Figma: Form (435:8)
 - `statusBanner.flex-shrink`: State
 - `statusBanner.flex-wrap`: State
 - `statusBanner.gap`: State
+- `statusBanner.height`: State
 - `statusBanner.opacity`: State
 - `statusBanner.order`: State
 - `statusBanner.padding`: State
+- `statusBanner.width`: State
 
 </details>
 

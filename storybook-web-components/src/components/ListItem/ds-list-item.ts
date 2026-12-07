@@ -14,6 +14,7 @@ export class DsListItem extends LitElement {
     disabled: { type: Boolean, reflect: true },
     hasLeadingControl: { type: Boolean, attribute: "has-leading-control" },
     hasTrailingControl: { type: Boolean, attribute: "has-trailing-control" },
+    headline: { type: String, attribute: "headline" },
     forceState: { type: String, attribute: 'data-force-state' },
   };
 
@@ -29,6 +30,8 @@ export class DsListItem extends LitElement {
   declare hasLeadingControl: boolean;
   /** Figma: has-trailing-control */
   declare hasTrailingControl: boolean;
+  /** Not set: the text Figma shows in the current variant. */
+  declare headline: string | undefined;
   /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */
   declare forceState: string | undefined;
 
@@ -63,6 +66,7 @@ export class DsListItem extends LitElement {
     this.disabled = false;
     this.hasLeadingControl = false;
     this.hasTrailingControl = false;
+    this.headline = undefined;
   }
 
   override render() {
@@ -72,7 +76,7 @@ export class DsListItem extends LitElement {
             <div class="contentContainer" part="contentContainer">
               ${this.leadingControlShown ? html`<span class="leadingControl" part="leadingControl"><slot name="leading-control"></slot></span>` : nothing}
               <div class="textColumn" part="textColumn">
-                <span class="headline" part="headline">${(({"menu":"Menu item","file":"Document.pdf","setting":"Notifications"} as Record<string, string>)[String(this.type)] ?? "List item")}</span>
+                <span class="headline" part="headline">${this.headline ?? (({"menu":"Menu item","file":"Document.pdf","setting":"Notifications"} as Record<string, string>)[String(this.type)] ?? "List item")}</span>
                 <span class="supportingText" part="supportingText">${(({"setting":"Manage alert preferences"} as Record<string, string>)[String(this.type)] ?? "2.4 MB · Edited 2d ago")}</span>
               </div>
               ${this.trailingControlShown ? html`<span class="trailingControl" part="trailingControl"><slot name="trailing-control"></slot></span>` : nothing}

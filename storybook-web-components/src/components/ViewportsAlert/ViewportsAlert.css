@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .alertDesktop {
   display: none;
 }
+
+.root .liveAlert > *, .root .liveAlert ::part(root) {
+  width: 100%;
+}

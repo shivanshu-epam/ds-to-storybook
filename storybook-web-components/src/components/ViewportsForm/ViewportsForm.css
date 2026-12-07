@@ -140,3 +140,15 @@
 .root:where([data-viewport="tablet"]) .formDesktop {
   display: none;
 }
+
+.root .liveInputControl > *, .root .liveInputControl ::part(root) {
+  width: 100%;
+}
+
+.root .liveInputField > *, .root .liveInputField ::part(root) {
+  width: 100%;
+}
+
+.root .liveForm > *, .root .liveForm ::part(root) {
+  width: 100%;
+}

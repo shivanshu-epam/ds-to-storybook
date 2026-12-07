@@ -2,6 +2,7 @@
 // Visuals come from Figma. Behaviour (keyboard, focus, ARIA role) is not specified in Figma and is not generated.
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 
+import '../Checkbox/ds-checkbox';
 import css from './ViewportsCheckbox.css?inline';
 
 export class DsViewportsCheckbox extends LitElement {
@@ -26,7 +27,7 @@ export class DsViewportsCheckbox extends LitElement {
         <span class="checkboxMobile" part="checkboxMobile">${"checkbox / Mobile"}</span>
         <div class="responsiveContent" part="responsiveContent">
           <span class="liveCheckboxControl" part="liveCheckboxControl" aria-hidden="true"></span>
-          <span class="liveCheckboxField" part="liveCheckboxField" aria-hidden="true"></span>
+          <span class="liveCheckboxField" part="liveCheckboxField"><ds-checkbox .size=${"md"} .label=${"Checkbox label"} .heading=${"Label"}></ds-checkbox></span>
           <span class="liveCheckboxGroup" part="liveCheckboxGroup" aria-hidden="true"></span>
         </div>
         <span class="checkboxTablet" part="checkboxTablet">${"checkbox / Tablet"}</span>

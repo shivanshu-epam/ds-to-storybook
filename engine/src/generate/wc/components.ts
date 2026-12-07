@@ -199,7 +199,8 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     let el: string;
     if (p.type === 'TEXT') {
       const t = textFor(p.refs?.characters);
-      el = `<span ${c}>\${${t ? `this.${t}` : wcText(l, js(p.text ?? ''))}}</span>`;
+      const varies = t && texts.find((x) => x.prop === t)?.p.promotedVaries && l.textByAxis;
+      el = `<span ${c}>\${${t ? (varies ? `this.${t} ?? ${wcText(l, js(p.text ?? ''))}` : `this.${t}`) : wcText(l, js(p.text ?? ''))}}</span>`;
     } else if (p.type === 'INSTANCE') {
       const ic = p.instanceOf ? ctx.icons.get(p.instanceOf) : undefined;
       const nested = !isIcon(p) && p.instanceComponentId ? instance(p) : undefined;
@@ -308,7 +309,9 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     ...(lc && !lc.labelPath ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name. Default ${js(lc.defaultLabel ?? name)}.` }] : []),
     ...(cb ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name when no label is shown. Default ${js(cb.defaultLabel)}.` }] : []),
     ...booleans.map((b) => ({ prop: b.prop, type: 'boolean', init: String(String(b.p.default) === 'true'), decl: `{ type: Boolean, attribute: ${js(attrFor(b.prop))} }` })),
-    ...texts.map((t) => ({ prop: t.prop, type: 'string', init: js(String(t.p.default)), decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }` })),
+    ...texts.map((t) => (t.p.promotedVaries
+      ? { prop: t.prop, type: 'string | undefined', init: 'undefined', decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }`, doc: 'Not set: the text Figma shows in the current variant.' }
+      : { prop: t.prop, type: 'string', init: js(String(t.p.default)), decl: `{ type: String, attribute: ${js(attrFor(t.prop))} }` })),
     ...exposed.map((e) => ({ prop: e.prop, type: `${e.axis ? axisType(e.axis, js) : e.type}${e.derived ? ' | undefined' : ''}`, init: e.derived ? 'undefined' : (e.axis ? axisDefault({ ...e.axis, defaultValue: String(e.default) }, js) : js(e.default)), decl: `{ type: ${e.type === 'boolean' ? 'Boolean' : 'String'}, attribute: ${js(attrFor(e.prop))} }` })),
   ];
   const dataAttrs = [

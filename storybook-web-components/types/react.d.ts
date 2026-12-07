@@ -55,7 +55,7 @@ declare module 'react' {
     interface IntrinsicElements {
       'ds-button': El<DsButton, { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" | "lg"; disabled?: boolean; type?: 'button' | 'submit' | 'reset'; leadingIcon?: string | undefined; trailingIcon?: string | undefined; label?: string | undefined; accessibleExpanded?: string | undefined }>;
       'ds-viewports-button': El<DsViewportsButton, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-list-item': El<DsListItem, { type?: "default" | "menu" | "file" | "setting"; state?: "default" | "selected" | "activated" | "dragged" | "skeleton"; size?: "sm" | "md" | "lg"; disabled?: boolean; hasLeadingControl?: boolean; hasTrailingControl?: boolean }>;
+      'ds-list-item': El<DsListItem, { type?: "default" | "menu" | "file" | "setting"; state?: "default" | "selected" | "activated" | "dragged" | "skeleton"; size?: "sm" | "md" | "lg"; disabled?: boolean; hasLeadingControl?: boolean; hasTrailingControl?: boolean; headline?: string | undefined }>;
       'ds-viewports-list-item': El<DsViewportsListItem, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-checkbox': El<DsCheckbox, { size?: "sm" | "md" | "lg"; label?: string; heading?: string; checked?: boolean; indeterminate?: boolean; error?: string; invalid?: boolean; warning?: string; readOnly?: boolean; disabled?: boolean; name?: string; value?: string; accessibleLabel?: string }>;
       'ds-checkbox-group': El<DsCheckboxGroup, { legend?: string; orientation?: string; error?: string; warning?: string; readOnly?: boolean; disabled?: boolean }>;
@@ -84,7 +84,7 @@ declare module 'react' {
       'ds-radio-group': El<DsRadioGroup, { label?: string | undefined; name?: string | undefined; value?: string | undefined; state?: "invalid" | "warning" | "default" | "read-only"; horizontal?: boolean; disabled?: boolean }>;
       'ds-viewports-radio': El<DsViewportsRadio, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-viewports-dropdown': El<DsViewportsDropdown, { viewport?: "mobile" | "tablet" | "desktop" }>;
-      'ds-dropdown-trigger': El<DsDropdownTrigger, { size?: "small" | "medium" | "large"; state?: "default" | "error" | "read-only"; expanded?: boolean; disabled?: boolean; clearable?: boolean }>;
+      'ds-dropdown-trigger': El<DsDropdownTrigger, { size?: "small" | "medium" | "large"; state?: "default" | "error" | "read-only"; expanded?: boolean; disabled?: boolean; clearable?: boolean; value?: string }>;
       'ds-dropdown-menu': El<DsDropdownMenu, { state?: "default" | "loading" | "empty"; active?: number; showSearch?: boolean; grouped?: boolean }>;
       'ds-dropdown': El<DsDropdown, { size?: "small" | "medium" | "large"; state?: "collapsed" | "expanded"; accessibleLabel?: string | undefined }>;
       'ds-viewports-form': El<DsViewportsForm, { viewport?: "mobile" | "tablet" | "desktop" }>;

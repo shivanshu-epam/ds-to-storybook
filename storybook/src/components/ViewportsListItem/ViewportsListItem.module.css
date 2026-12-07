@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .listItemDesktop {
   display: none;
 }
+
+.root .liveListItem > *, .root .liveListItem ::part(root) {
+  width: 100%;
+}

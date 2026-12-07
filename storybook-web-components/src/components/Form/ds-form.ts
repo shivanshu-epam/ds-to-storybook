@@ -4,6 +4,7 @@ import { LitElement, html, nothing, unsafeCSS } from 'lit';
 
 import '../InputField/ds-input-field';
 import '../DropdownTrigger/ds-dropdown-trigger';
+import '../Checkbox/ds-checkbox';
 import '../Button/ds-button';
 import css from './Form.css?inline';
 
@@ -36,9 +37,9 @@ export class DsForm extends LitElement {
           <span class="fieldEmail" part="fieldEmail"><ds-input-field .required=${true}></ds-input-field></span>
           <div class="fieldCountry" part="fieldCountry">
             <span class="label" part="label">${"Country"}</span>
-            <span class="control" part="control"><ds-dropdown-trigger .size=${"medium"}></ds-dropdown-trigger></span>
+            <span class="control" part="control"><ds-dropdown-trigger .size=${"medium"} .value=${"United States"}></ds-dropdown-trigger></span>
           </div>
-          <span class="fieldTerms" part="fieldTerms" aria-hidden="true"></span>
+          <span class="fieldTerms" part="fieldTerms"><ds-checkbox .size=${"md"} .label=${"I agree to the terms and conditions"} .heading=${"Label"}></ds-checkbox></span>
         </div>
         <div class="actions" part="actions">
           <span class="secondaryButton" part="secondaryButton"><ds-button .variant=${"secondary"} .size=${"md"}>${"Cancel"}</ds-button></span>

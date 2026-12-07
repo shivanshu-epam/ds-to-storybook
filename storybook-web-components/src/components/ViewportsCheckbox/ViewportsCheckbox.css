@@ -29,19 +29,15 @@
   box-shadow: none;
   display: block;
   flex-shrink: 1;
+  height: 16px;
   opacity: 1;
+  width: 16px;
 }
 
 .root .liveCheckboxField {
   align-self: stretch;
-  background: transparent;
-  box-shadow: none;
   display: flex;
-  flex-direction: column;
   flex-shrink: 1;
-  flex-wrap: nowrap;
-  gap: 8px;
-  opacity: 1;
 }
 
 .root .liveCheckboxGroup {
@@ -111,6 +107,21 @@
   padding: var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg) var(--space-stack-lg);
 }
 
+.root:where([data-viewport="mobile"]) .liveCheckboxGroup {
+  height: 126px;
+  width: 334px;
+}
+
+.root:where([data-viewport="tablet"]) .liveCheckboxGroup {
+  height: 126px;
+  width: 672px;
+}
+
+.root:where([data-viewport="desktop"]) .liveCheckboxGroup {
+  height: 128px;
+  width: 1232px;
+}
+
 .root:where([data-viewport="tablet"]) .checkboxTablet {
   align-self: stretch;
   color: var(--interactive-fg-secondary-hover);
@@ -153,4 +164,8 @@
 
 .root:where([data-viewport="tablet"]) .checkboxDesktop {
   display: none;
+}
+
+.root .liveCheckboxField > *, .root .liveCheckboxField ::part(root) {
+  width: 100%;
 }

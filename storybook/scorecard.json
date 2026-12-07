@@ -77,8 +77,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 3.2%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 1.9%)"
         },
         {
           "name": "Variants",
@@ -92,8 +92,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "3/3 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -148,7 +148,7 @@
         {
           "name": "Properties",
           "status": "pass",
-          "value": "6/6 Figma properties mapped"
+          "value": "7/7 Figma properties mapped"
         },
         {
           "name": "Nested consistency",
@@ -173,7 +173,7 @@
         {
           "name": "Documentation",
           "status": "warn",
-          "value": "description; 0/6 props described"
+          "value": "description; 0/7 props described"
         },
         {
           "name": "Open decisions",
@@ -197,8 +197,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 0.9%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.2%)"
         },
         {
           "name": "Variants",
@@ -213,7 +213,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "6/6 nested values match Figma (1 nested layers)"
+          "value": "12/12 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -322,7 +322,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 2.0%)"
+          "value": "0/3 designed variants match Figma (worst 2.1%)"
         },
         {
           "name": "Variants",
@@ -336,13 +336,13 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "3/3 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
-          "status": "n/a",
-          "value": "visuals only (display component)"
+          "status": "pass",
+          "value": "behaviour comes from a nested component (WAI-ARIA checkbox)"
         },
         {
           "name": "Tokens",
@@ -351,8 +351,8 @@
         },
         {
           "name": "Accessibility",
-          "status": "pass",
-          "value": "axe in every Figma mode"
+          "status": "warn",
+          "value": "axe in every Figma mode; 1 accepted known issue"
         },
         {
           "name": "Documentation",
@@ -441,8 +441,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.7%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.0%)"
         },
         {
           "name": "Variants",
@@ -621,8 +621,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.3%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.1%)"
         },
         {
           "name": "Variants",
@@ -637,7 +637,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "12/12 nested values match Figma (2 nested layers)"
+          "value": "15/15 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -681,8 +681,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "24/30 designed variants match Figma (worst 3.2%)"
+          "status": "pass",
+          "value": "30/30 designed variants match Figma (worst 1.0%)"
         },
         {
           "name": "Variants",
@@ -742,7 +742,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 3.1%)"
+          "value": "0/3 designed variants match Figma (worst 3.3%)"
         },
         {
           "name": "Variants",
@@ -981,8 +981,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.4%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.0%)"
         },
         {
           "name": "Variants",
@@ -997,7 +997,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "6/6 nested values match Figma (2 nested layers)"
+          "value": "9/9 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1161,8 +1161,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.9%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.0%)"
         },
         {
           "name": "Variants",
@@ -1177,7 +1177,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "24/24 nested values match Figma (2 nested layers)"
+          "value": "27/27 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1221,8 +1221,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "0/40 designed variants match Figma (worst 3.8%)"
+          "status": "pass",
+          "value": "40/40 designed variants match Figma (worst 1.8%)"
         },
         {
           "name": "Variants",
@@ -1236,8 +1236,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "40/40 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1281,8 +1281,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 2.6%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 1.2%)"
         },
         {
           "name": "Variants",
@@ -1341,8 +1341,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "13/30 designed variants match Figma (worst 5.8%)"
+          "status": "warn",
+          "value": "15/30 designed variants match Figma (worst 5.9%)"
         },
         {
           "name": "Variants",
@@ -1356,8 +1356,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "54/54 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1402,7 +1402,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 5.3%)"
+          "value": "0/3 designed variants match Figma (worst 4.8%)"
         },
         {
           "name": "Variants",
@@ -1536,8 +1536,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "2/2 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1581,8 +1581,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "0/8 designed variants match Figma (worst 3.8%)"
+          "status": "warn",
+          "value": "4/8 designed variants match Figma (worst 2.6%)"
         },
         {
           "name": "Variants",
@@ -1596,8 +1596,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "24/24 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1642,7 +1642,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 0.9%)"
+          "value": "1/3 designed variants match Figma (worst 0.7%)"
         },
         {
           "name": "Variants",
@@ -1656,8 +1656,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "6/6 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1702,7 +1702,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 3.0%)"
+          "value": "0/3 designed variants match Figma (worst 2.8%)"
         },
         {
           "name": "Variants",
@@ -1717,7 +1717,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "18/18 nested values match Figma (2 nested layers)"
+          "value": "24/24 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1772,7 +1772,7 @@
         {
           "name": "Properties",
           "status": "pass",
-          "value": "5/5 Figma properties mapped"
+          "value": "6/6 Figma properties mapped"
         },
         {
           "name": "Nested consistency",
@@ -1797,7 +1797,7 @@
         {
           "name": "Documentation",
           "status": "warn",
-          "value": "description; 0/5 props described"
+          "value": "description; 0/6 props described"
         },
         {
           "name": "Open decisions",
@@ -1822,7 +1822,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 8.2%)"
+          "value": "0/3 designed variants match Figma (worst 8.0%)"
         },
         {
           "name": "Variants",
@@ -1837,7 +1837,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "8/8 nested values match Figma (1 nested layers)"
+          "value": "16/16 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1882,7 +1882,7 @@
         {
           "name": "Visual fidelity",
           "status": "warn",
-          "value": "3/6 designed variants match Figma (worst 2.0%)"
+          "value": "3/6 designed variants match Figma (worst 1.9%)"
         },
         {
           "name": "Variants",
@@ -1897,7 +1897,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "36/36 nested values match Figma (2 nested layers)"
+          "value": "48/48 nested values match Figma (2 nested layers)"
         },
         {
           "name": "Interaction",
@@ -1942,7 +1942,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 5.3%)"
+          "value": "0/3 designed variants match Figma (worst 5.2%)"
         },
         {
           "name": "Variants",
@@ -1957,7 +1957,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "21/21 nested values match Figma (1 nested layers)"
+          "value": "30/30 nested values match Figma (3 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2076,8 +2076,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "1/1 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2122,7 +2122,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/5 designed variants match Figma (worst 7.5%)"
+          "value": "2/5 designed variants match Figma (worst 3.7%)"
         },
         {
           "name": "Variants",
@@ -2137,7 +2137,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "17/17 nested values match Figma (3 nested layers)"
+          "value": "24/24 nested values match Figma (6 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2162,7 +2162,7 @@
         {
           "name": "Open decisions",
           "status": "warn",
-          "value": "0 open questions; 4 generator notes"
+          "value": "0 open questions; 3 generator notes"
         }
       ]
     },
@@ -2241,8 +2241,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 2.1%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 1.6%)"
         },
         {
           "name": "Variants",
@@ -2257,7 +2257,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "9/9 nested values match Figma (1 nested layers)"
+          "value": "12/12 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2316,8 +2316,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "3/3 nested values match Figma (3 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2362,7 +2362,7 @@
         {
           "name": "Visual fidelity",
           "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 2.6%)"
+          "value": "0/3 designed variants match Figma (worst 2.5%)"
         },
         {
           "name": "Variants",
@@ -2377,7 +2377,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "6/6 nested values match Figma (1 nested layers)"
+          "value": "9/9 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2481,8 +2481,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.6%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.0%)"
         },
         {
           "name": "Variants",
@@ -2496,8 +2496,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "3/3 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",
@@ -2601,8 +2601,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 2.0%)"
+          "status": "pass",
+          "value": "3/3 designed variants match Figma (worst 0.7%)"
         },
         {
           "name": "Variants",
@@ -2616,8 +2616,8 @@
         },
         {
           "name": "Nested consistency",
-          "status": "n/a",
-          "value": "no nested components"
+          "status": "pass",
+          "value": "3/3 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",

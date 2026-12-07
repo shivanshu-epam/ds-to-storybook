@@ -2,6 +2,7 @@
 // Visuals come from Figma. Behaviour (keyboard, focus, ARIA role) is not specified in Figma and is not generated.
 import type { HTMLAttributes } from 'react';
 
+import { Checkbox } from '../Checkbox/Checkbox';
 import styles from './ViewportsCheckbox.module.css';
 
 export interface ViewportsCheckboxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'viewport'> {
@@ -17,7 +18,7 @@ export function ViewportsCheckbox({ viewport = 'mobile', className, ...rest }: V
       <span className={styles.checkboxMobile} data-layer="checkboxMobile">{"checkbox / Mobile"}</span>
       <div className={styles.responsiveContent} data-layer="responsiveContent">
         <span className={styles.liveCheckboxControl} data-layer="liveCheckboxControl" aria-hidden="true" />
-        <span className={styles.liveCheckboxField} data-layer="liveCheckboxField" aria-hidden="true" />
+        <span className={styles.liveCheckboxField} data-layer="liveCheckboxField"><Checkbox size="md" label="Checkbox label" heading="Label" /></span>
         <span className={styles.liveCheckboxGroup} data-layer="liveCheckboxGroup" aria-hidden="true" />
       </div>
       <span className={styles.checkboxTablet} data-layer="checkboxTablet">{"checkbox / Tablet"}</span>

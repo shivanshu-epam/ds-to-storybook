@@ -169,3 +169,7 @@
   opacity: 1;
   white-space: normal;
 }
+
+.root .control > *, .root .control ::part(root) {
+  width: 100%;
+}

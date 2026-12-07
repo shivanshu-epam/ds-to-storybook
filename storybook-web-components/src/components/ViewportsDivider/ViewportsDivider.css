@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .dividerDesktop {
   display: none;
 }
+
+.root .liveDivider > *, .root .liveDivider ::part(root) {
+  width: 100%;
+}

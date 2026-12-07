@@ -88,14 +88,8 @@
 
 .root .fieldTerms {
   align-self: stretch;
-  background: transparent;
-  box-shadow: none;
   display: flex;
-  flex-direction: column;
   flex-shrink: 1;
-  flex-wrap: nowrap;
-  gap: 8px;
-  opacity: 1;
 }
 
 .root .actions {
@@ -181,9 +175,11 @@
   flex-shrink: 1;
   flex-wrap: nowrap;
   gap: var(--space-inline-sm);
+  height: 58px;
   opacity: 1;
   order: 0;
   padding: var(--space-stack-xs) var(--space-stack-xs) var(--space-stack-xs) var(--space-stack-xs);
+  width: 372px;
 }
 
 .root:where([data-state="error"]) .statusBanner {
@@ -196,7 +192,25 @@
   flex-shrink: 1;
   flex-wrap: nowrap;
   gap: var(--space-inline-sm);
+  height: 58px;
   opacity: 1;
   order: 0;
   padding: var(--space-stack-xs) var(--space-stack-xs) var(--space-stack-xs) var(--space-stack-xs);
+  width: 372px;
+}
+
+.root .fieldName > *, .root .fieldName ::part(root) {
+  width: 100%;
+}
+
+.root .fieldEmail > *, .root .fieldEmail ::part(root) {
+  width: 100%;
+}
+
+.root .control > *, .root .control ::part(root) {
+  width: 100%;
+}
+
+.root .fieldTerms > *, .root .fieldTerms ::part(root) {
+  width: 100%;
 }

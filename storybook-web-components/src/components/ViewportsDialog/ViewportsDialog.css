@@ -128,3 +128,7 @@
 .root:where([data-viewport="tablet"]) .dialogDesktop {
   display: none;
 }
+
+.root .liveDialog > *, .root .liveDialog ::part(root) {
+  width: 100%;
+}

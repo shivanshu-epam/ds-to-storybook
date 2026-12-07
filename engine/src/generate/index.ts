@@ -32,6 +32,7 @@ import { checkboxTemplate } from './templates/checkbox.ts';
 import { genericTemplate, instanceRef, propPlan, setBreakpoints, type RegistryEntry } from './templates/generic.ts';
 import type { Overrides } from '../discover/discover.ts';
 import type { ComponentReport, GeneratedFile, TemplateContext, TemplateResult } from './templates/common.ts';
+import { promoteOverriddenText } from './promote.ts';
 import { exportFromRest, loadTokens, setFontStacks, TokenResolver, tokensCss, tokensDtcg, tokensTs } from './tokens.ts';
 import { tagFor, wcAccordion, wcAction, wcCheckbox, wcGeneric, type WcResult } from './wc/components.ts';
 import { wcProjectFiles } from './wc/project.ts';
@@ -319,9 +320,22 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
   await exportShapes(renderer, ir, usedTargets, log);
   const iconMap = new Map(icons.map((i) => [i.figmaName, i]));
 
+  // Fixed text that other components change where they place a component becomes a text prop (see promote.ts).
+  const promotable = new Set(plan.filter((c) => c.template === 'generic' || c.template === 'combobox').map((c) => c.sets.main));
+  for (const p of promoteOverriddenText([...setsById.values()], (set) => promotable.has(set.targetId))) {
+    log(`${p.set.name}: text layer "${p.layer}" is a "${p.property}" prop (other components change it: ${p.examples.map((x) => JSON.stringify(x)).join(', ')})`);
+  }
+
   // Nested instances: a variant node id of a generated set -> the component that renders it.
   const registry = new Map<string, RegistryEntry>();
   for (const c of plan) {
+    // A checkbox is placed as its field (label and box); its other sets are its own building blocks.
+    const field = c.template === 'checkbox' ? setsById.get(c.sets.field ?? '') : undefined;
+    if (field) {
+      const entry: RegistryEntry = { component: c.name, importPath: `../${c.name}/${c.name}`, kind: 'checkbox', set: field, template: c.template };
+      for (const v of field.variants) registry.set(v.nodeId, entry);
+      continue;
+    }
     if (c.template === 'checkbox' || c.template === 'accordion') continue;
     const set = setsById.get(c.sets.main ?? '');
     if (!set) continue;
@@ -374,6 +388,9 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
           lookup: lookupEntry,
         })
       : SPECIALISED[c.template](ctx, c.name);
+    for (const set of Object.values(ctx.sets)) for (const p of set.properties.filter((x) => x.promotedFrom)) {
+      result.report.assumptions.push(`Figma has no text property for the "${p.promotedFrom}" layer, but other components change its text where they place ${c.name}: it is a text prop ("${p.name}", default "${p.default}"). Binding the layer to a text property in Figma makes this official.`);
+    }
     const issue = issueOf(c.name, Object.values(ctx.sets));
     if (issue) {
       // Accepted design issue: axe still runs and reports, but does not fail the story tests (in the listed modes).
@@ -481,7 +498,10 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const core = result.core as GenericCore | undefined;
       const comp = compositions.get(c.name) ?? [];
       const exposed = (core?.exposed ?? []).map((e) => ({ prop: e.prop, layer: e.exposed!.name, figma: e.figma, component: e.exposed!.entry.component }));
-      const issue = issueOf(c.name, Object.values(ctx.sets));
+      for (const set of Object.values(ctx.sets)) for (const p of set.properties.filter((x) => x.promotedFrom)) {
+      result.report.assumptions.push(`Figma has no text property for the "${p.promotedFrom}" layer, but other components change its text where they place ${c.name}: it is a text prop ("${p.name}", default "${p.default}"). Binding the layer to a text property in Figma makes this official.`);
+    }
+    const issue = issueOf(c.name, Object.values(ctx.sets));
       const docsInput: Parameters<typeof docsPage>[0] = {
         name: c.name, title, framework,
         tier: c.template === 'accordion' || comp.length || exposed.length ? 3 : c.template === 'generic' ? 1 : 2,
@@ -674,7 +694,10 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         } else if (c.template === 'action') r = wcAction(ctx, c.name, result.core as ActionCore, o);
         else if (c.template === 'checkbox') r = wcCheckbox(ctx, c.name, result.core as CheckboxCore, o);
         else r = wcAccordion(ctx, c.name, result.core as AccordionCore, o);
-        const issue = issueOf(c.name, Object.values(ctx.sets));
+        for (const set of Object.values(ctx.sets)) for (const p of set.properties.filter((x) => x.promotedFrom)) {
+      result.report.assumptions.push(`Figma has no text property for the "${p.promotedFrom}" layer, but other components change its text where they place ${c.name}: it is a text prop ("${p.name}", default "${p.default}"). Binding the layer to a text property in Figma makes this official.`);
+    }
+    const issue = issueOf(c.name, Object.values(ctx.sets));
         if (issue) for (const f of r.files) if (f.path.endsWith('.stories.ts')) f.content = acceptKnownIssue(f.content, issue);
         wc.push({ name: c.name, r });
         outFiles.push(...r.files);

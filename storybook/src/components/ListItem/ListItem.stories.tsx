@@ -28,6 +28,7 @@ const meta = {
     state: { control: 'inline-radio', options: ['default', 'selected', 'activated', 'dragged', 'skeleton'], description: 'Figma: State' },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'], description: 'Figma: Size' },
     disabled: { control: 'boolean', description: 'Figma: State=Disabled' },
+    headline: { control: 'text', description: 'Figma: Headline' },
     leadingControl: { control: false, description: 'Figma: leading-control (instance swap)' },
     trailingControl: { control: false, description: 'Figma: trailing-control (instance swap)' },
     'data-force-state': { table: { disable: true } },

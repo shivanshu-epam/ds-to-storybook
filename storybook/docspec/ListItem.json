@@ -182,6 +182,17 @@
           "coverage": "shown"
         }
       ]
+    },
+    {
+      "figma": "Headline",
+      "type": "TEXT",
+      "props": [
+        "headline"
+      ],
+      "role": "content",
+      "default": "List item",
+      "control": "text",
+      "coverage": "shown"
     }
   ],
   "stories": [
@@ -353,8 +364,8 @@
   "related": [],
   "coverage": {
     "properties": {
-      "total": 7,
-      "covered": 7
+      "total": 8,
+      "covered": 8
     },
     "values": {
       "total": 16,

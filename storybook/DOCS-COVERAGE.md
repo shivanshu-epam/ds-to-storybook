@@ -3,7 +3,7 @@
 Every component the Figma file defines, checked against its generated stories and docs page (Component Doc Spec v1, one JSON per component in `docspec/`).
 
 - Components: 44; every Figma item in Storybook: 43/44
-- Figma properties in Storybook: 133/134
+- Figma properties in Storybook: 135/136
 - Property values: 284 shown in a story, 13 reachable through a control or by interaction, 0 missing
 - Designed variants rendered: 828/828
 - Required docs sections present: 290/291
@@ -12,7 +12,7 @@ Every component the Figma file defines, checked against its generated stories an
 | --- | --- | --- | --- | --- | --- | --- |
 | Button | Button | 6/6 | 5 / 7 / 0 | 60/60 | 7/7 | yes |
 | ViewportsButton | Button | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| ListItem | List | 7/7 | 16 / 0 / 0 | 108/108 | 7/7 | yes |
+| ListItem | List | 8/8 | 16 / 0 / 0 | 108/108 | 7/7 | yes |
 | ViewportsListItem | List | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
 | Checkbox | Checkbox | 11/12 | 23 / 6 / 0 | 116/116 | 7/7 | no |
 | ViewportsCheckbox | Checkbox | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
@@ -39,7 +39,7 @@ Every component the Figma file defines, checked against its generated stories an
 | RadioGroup | Radio | 2/2 | 6 / 0 / 0 | 8/8 | 7/7 | yes |
 | ViewportsRadio | Radio | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
 | ViewportsDropdown | Select | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| DropdownTrigger | Select | 4/4 | 11 / 0 / 0 | 21/21 | 7/7 | yes |
+| DropdownTrigger | Select | 5/5 | 11 / 0 / 0 | 21/21 | 7/7 | yes |
 | DropdownMenu | Menu | 3/3 | 3 / 0 / 0 | 3/3 | 7/7 | yes |
 | Dropdown | Menu | 2/2 | 5 / 0 / 0 | 6/6 | 7/7 | yes |
 | ViewportsForm | Component (generic) | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
