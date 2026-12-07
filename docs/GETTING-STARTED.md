@@ -202,6 +202,29 @@ Every weekday the workflow asks Figma for the file version (one API call) and st
 
 Review and merge it like any other pull request. You can also start it by hand: **Actions → ds-sync → Run workflow**.
 
+### How much it does on its own
+
+Each pull request starts with a triage (`ds-sync triage`): **Merged on its own**, **Needs a person**, or **Needs a person: breaking change**, with the reasons. The triage also compares the components' API (`contract.json`) before and after the update, and lists what would break code that uses them: a component, prop or value removed, a prop renamed, a new required prop. The labels follow it: `ds-sync:auto`, `ds-sync:needs-review`, `breaking-change`.
+
+By default **nothing merges on its own**. To let safe updates through, list the kinds of change you trust in `ds-sync.config.json`:
+
+```json
+"sync": { "autoMerge": { "kinds": ["styles", "content", "docs"] } }
+```
+
+An update then merges by itself only when:
+- every change in it is one of those kinds;
+- nothing breaks the API;
+- the typecheck, story tests and visual check pass;
+- Looks right is not lower than before;
+- no AI proposal is waiting.
+
+Your branch rules still apply. If they need a review, the pull request waits and says so.
+
+### AI for new components (optional)
+
+With `"sync": { "interpret": true }` and an `ANTHROPIC_API_KEY` repository secret, the workflow asks Claude to propose code names and descriptions, but only for components that have no accepted decision yet. Each call is capped by `sync.interpretBudget` (USD, default 0.5). The proposals come in the same pull request as `ds-sync.decisions.json` entries with the status "proposed". A person accepts them (`ds-sync decisions accept`); until then, the update waits for review.
+
 ## 8. Use the components in an app
 
 **With AI coding agents.** Each generated React Storybook is ready for agents (Claude Code, Cursor, Copilot):

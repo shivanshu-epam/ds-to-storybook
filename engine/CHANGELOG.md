@@ -17,6 +17,19 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 - **The quality report** shows the last result for information. It is not a gate, because the test costs money.
 - **Cost:** it runs only when asked, never inside `generate` or CI, with a spending cap per screen (`--budget`, default $0.50). `--dry-run` lists the screens and the total cap first. Configure it with `agentTest` (`screens`, `model`, `budget`) in `ds-sync.config.json`.
 
+### Sync that decides how much it may do on its own
+
+- **New `ds-sync triage`:** says whether a Figma update may merge on its own. The sync workflow runs it on every update and puts the answer at the top of the pull request: **Merged on its own**, **Needs a person**, or **Needs a person: breaking change**, with the reasons and labels (`ds-sync:auto`, `ds-sync:needs-review`, `breaking-change`).
+- **Breaking API changes:** the components' API (`contract.json`) is compared before and after. A component, prop or value removed, a prop renamed (the same Figma property under a new code name), or a new required prop is listed as breaking. Added components, props and values are listed as additive.
+- **Nothing merges on its own by default.** A team lists the kinds it trusts in `sync.autoMerge.kinds` (for example `["styles", "content", "docs"]`). Such an update merges only when:
+  - nothing breaks;
+  - the typecheck, story tests, visual check and docs check pass;
+  - Looks right is not lower than before;
+  - no AI proposal is waiting.
+  Branch rules still apply.
+- **AI only for what's new (optional):** with `sync.interpret` and an `ANTHROPIC_API_KEY` secret, the workflow asks Claude for code names and descriptions of components without an accepted decision. Each call is capped (`sync.interpretBudget`), and the answers arrive in the pull request as proposals for a person to accept.
+- **Quality report in the workflow:** it now writes the quality report too, so each update's accuracy is compared with the last one.
+
 ### Sizes as Figma resolves them
 
 Found by the visual check's causes, and fixed in the generator, so every design system gets them:

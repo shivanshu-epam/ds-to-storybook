@@ -68,6 +68,18 @@ export interface Config {
     /** Spending cap per screen and run, in USD (default 0.5). */
     budget?: number;
   };
+  /** The scheduled sync workflow (.github/workflows/ds-sync.yml). */
+  sync?: {
+    /** Figma updates that may merge without a person (ds-sync triage). Empty (the default): every update waits for review. */
+    autoMerge?: {
+      /** Change kinds that are safe on their own, e.g. ["styles", "content", "docs"]. Breaking API changes never are. */
+      kinds?: ('added' | 'removed' | 'api' | 'variants' | 'styles' | 'content' | 'docs')[];
+    };
+    /** Ask Claude for names and descriptions of new or changed components (needs ANTHROPIC_API_KEY); a person accepts them. */
+    interpret?: boolean;
+    /** Spending cap per component for that, in USD (default 0.5). */
+    interpretBudget?: number;
+  };
 }
 
 export interface LoadedConfig extends Config {

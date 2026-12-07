@@ -10,6 +10,7 @@ import { generateStorybook, type PlannedComponent } from './generate/index.ts';
 import { runInit } from './init.ts';
 import { runVisual, verdict } from './visual/visual.ts';
 import { changeImages, changesMarkdown, diffIR, type ChangeSet } from './changes/changes.ts';
+import { triage, triageMarkdown } from './changes/triage.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -52,6 +53,8 @@ Commands:
             unless "generate.components" is set in the config)
   status    Is Figma newer than the generated output? (one API call; for CI)
   changes   What changed in Figma since a version → out/changes.md (+ .json); generate writes it too
+  triage    May this Figma update merge on its own? From the change summary, the API change (contract.json against
+            --before <folder>), the checks (--checks success|failure) and the quality report → out/triage.md (for CI)
   visual    Compare every Figma variant with the generated Storybook, pixel by pixel
             → out/visual/report.html (needs a running React Storybook: --url)
   review    Write the interpretation work list: one evidence file per component → out/review/
@@ -210,6 +213,8 @@ async function main() {
       refresh: { type: 'boolean', default: false },
       baseline: { type: 'boolean', default: false },
       'dry-run': { type: 'boolean', default: false },
+      before: { type: 'string' },
+      checks: { type: 'string' },
       help: { type: 'boolean', default: false },
       source: { type: 'string' },
       version: { type: 'boolean', short: 'v', default: false },
@@ -274,6 +279,29 @@ async function main() {
       const labels = exists(changesFile) ? (JSON.parse(readFileSync(changesFile, 'utf8')) as ChangeSet).labels : [];
       const summary = join(p.out, 'changes.md');
       process.stdout.write(`dirs=${dirs.join(' ')}\nreact_dir=${react}\nlabels=${labels.join(',')}\nsummary=${exists(summary) ? summary : ''}\npaths<<EOF\n${dirs.map((d) => `${d}/**`).join('\n')}\nEOF\n`);
+      break;
+    }
+    case 'triage': {
+      // For CI: how much this Figma update may do on its own (see changes/triage.ts). Prints level= and labels=.
+      const g = config.generate;
+      const react = g?.targets?.find((t) => t.target === 'react')?.outDir ?? (g && (g.target ?? 'react') === 'react' ? g.outDir : undefined);
+      const dir = resolve(config.baseDir, values.dir ?? react ?? 'storybook');
+      const read = <T,>(f: string | undefined): T | undefined => (f && exists(f) ? (JSON.parse(readFileSync(f, 'utf8')) as T) : undefined);
+      if (!exists(join(dir, 'contract.json'))) throw new Error(`No contract.json in ${dir}. Run "ds-sync generate" first.`);
+      if (values.checks && !['success', 'failure'].includes(values.checks)) throw new Error('--checks must be success or failure.');
+      const decisions = loadDecisions(resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE));
+      const t = triage({
+        ...(read<ChangeSet>(join(p.out, 'changes.json')) ? { changes: read<ChangeSet>(join(p.out, 'changes.json'))! } : {}),
+        contract: { before: read(values.before && join(values.before, 'contract.json')), after: read(join(dir, 'contract.json'))! },
+        quality: { before: read(values.before && join(values.before, 'quality.json')), after: read(join(dir, 'quality.json')) },
+        ...(values.checks ? { checks: values.checks as 'success' | 'failure' } : {}),
+        autoKinds: config.sync?.autoMerge?.kinds ?? [],
+        proposals: decisions ? Object.entries(decisions.sets).filter(([, d]) => hasProposals(d)).map(([n]) => n) : [],
+      });
+      writeText(join(p.out, 'triage.md'), triageMarkdown(t));
+      writeJson(join(p.out, 'triage.json'), t);
+      log(`Triage: ${t.level}. ${t.reasons.join(' ')}`);
+      process.stdout.write(`level=${t.level}\nlabels=${t.labels.join(',')}\n`);
       break;
     }
     case 'status': {
