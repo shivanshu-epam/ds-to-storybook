@@ -121,6 +121,28 @@ jobs:
           fi
           git reset -q
 
+      # Optional AI: code names and descriptions for new or changed components, as proposals a person accepts (they are
+      # never applied on their own). Only components without a current decision are asked, each with a spending cap.
+      # Needs "sync": { "interpret": true } in ds-sync.config.json and an ANTHROPIC_API_KEY repository secret.
+      - name: Propose names for new components (AI, optional)
+        id: interpret
+        if: steps.changes.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DS_SYNC_CLAUDE_ARGS: --bare
+        run: |
+          on=$(node -e "const c=require('./ds-sync.config.json');process.stdout.write(String(Boolean(c.sync&&c.sync.interpret)))")
+          budget=$(node -e "const c=require('./ds-sync.config.json');process.stdout.write(String((c.sync&&c.sync.interpretBudget)||0.5))")
+          if [ "$on" != "true" ]; then echo "AI proposals are off (sync.interpret in ds-sync.config.json)."; exit 0; fi
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::notice title=ds-sync::sync.interpret is on, but the ANTHROPIC_API_KEY secret is missing: no AI proposals."; exit 0; fi
+          npm install --global --no-audit --no-fund @anthropic-ai/claude-code
+          ds-sync review
+          ds-sync interpret --budget "$budget"
+          if ! git diff --quiet -- ds-sync.decisions.json 2>/dev/null || [ -n "$(git ls-files --others -- ds-sync.decisions.json)" ]; then
+            echo "paths=ds-sync.decisions.json" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Test the generated Storybooks
         id: test
         if: steps.changes.outputs.changed == 'true'
@@ -175,6 +197,30 @@ jobs:
         continue-on-error: true
         run: ds-sync docs check | tee "$RUNNER_TEMP/docs.txt"
 
+      # The four accuracy gates, from the results above (QUALITY.md and the Storybook's first page).
+      - name: Quality report
+        if: steps.changes.outputs.changed == 'true' && steps.out.outputs.react_dir != ''
+        continue-on-error: true
+        run: |
+          dir="${{ steps.out.outputs.react_dir }}"
+          tests="$RUNNER_TEMP/tests-$(basename "$dir").json"
+          ds-sync quality --dir "$dir" $( [ -f "$tests" ] && echo --tests "$tests" )
+
+      # How much this update may do on its own: merge (only kinds listed in sync.autoMerge.kinds, nothing breaking,
+      # every check passing, accuracy not lower), wait for a person, or flag a breaking API change. Default: wait.
+      - name: Triage
+        id: triage
+        if: steps.changes.outputs.changed == 'true' && steps.out.outputs.react_dir != ''
+        run: |
+          dir="${{ steps.out.outputs.react_dir }}"
+          # The API and the quality report as they are on the default branch, before this update.
+          mkdir -p "$RUNNER_TEMP/before"
+          git show "HEAD:$dir/contract.json" > "$RUNNER_TEMP/before/contract.json" 2>/dev/null || rm -f "$RUNNER_TEMP/before/contract.json"
+          git show "HEAD:$dir/quality.json" > "$RUNNER_TEMP/before/quality.json" 2>/dev/null || rm -f "$RUNNER_TEMP/before/quality.json"
+          checks=success
+          for o in "${{ steps.test.outcome }}" "${{ steps.visual.outcome }}" "${{ steps.docs.outcome }}"; do [ "$o" = "success" ] || checks=failure; done
+          ds-sync triage --dir "$dir" --before "$RUNNER_TEMP/before" --checks "$checks" >> "$GITHUB_OUTPUT"
+
       - name: Keep the change images and visual report
         if: steps.changes.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
@@ -185,6 +231,7 @@ jobs:
             .ds-sync/visual/
             .ds-sync/changes.md
             .ds-sync/audit.md
+            .ds-sync/triage.md
             .ds-sync/docs-check.md
           if-no-files-found: ignore
 
@@ -194,6 +241,7 @@ jobs:
           {
             if [ -n "${{ steps.out.outputs.summary }}" ]; then cat "${{ steps.out.outputs.summary }}"; else echo "Regenerated from Figma by ds-sync."; fi
             echo
+            if [ -f .ds-sync/triage.md ]; then cat .ds-sync/triage.md; echo; fi
             echo "## Checks"
             echo
             echo "- Story tests (every Figma mode): **${{ steps.test.outcome }}**"
@@ -205,6 +253,7 @@ jobs:
           } > "$RUNNER_TEMP/pr-body.md"
 
       - name: Open a pull request
+        id: pr
         if: steps.changes.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
@@ -212,10 +261,25 @@ jobs:
           commit-message: 'ds-sync: update Storybook from Figma'
           title: 'ds-sync: update Storybook from Figma'
           body-path: ${{ runner.temp }}/pr-body.md
-          labels: ${{ steps.out.outputs.labels }}
+          labels: ${{ steps.out.outputs.labels }},${{ steps.triage.outputs.labels }}
           delete-branch: true
-          # Only the generated Storybook belongs in this pull request.
-          add-paths: ${{ steps.out.outputs.paths }}
+          # Only the generated Storybook belongs in this pull request (and AI proposals, waiting for a person).
+          add-paths: |
+            ${{ steps.out.outputs.paths }}
+            ${{ steps.interpret.outputs.paths }}
+
+      # Only when triage found the update safe. The repository's branch rules still apply: if they need a review,
+      # the pull request waits for one.
+      - name: Merge a safe update
+        if: steps.triage.outputs.level == 'auto' && steps.pr.outputs.pull-request-number != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n="${{ steps.pr.outputs.pull-request-number }}"
+          if ! gh pr merge "$n" --squash --delete-branch; then
+            gh pr comment "$n" --body "ds-sync found this update safe to merge on its own, but the repository's branch rules need a review first."
+          fi
 
       # Remember a version-only Figma update, so the next runs stop after the version check.
       - name: Remember this Figma version

@@ -10,6 +10,7 @@ import { generateStorybook, type PlannedComponent } from './generate/index.ts';
 import { runInit } from './init.ts';
 import { runVisual, verdict } from './visual/visual.ts';
 import { changeImages, changesMarkdown, diffIR, type ChangeSet } from './changes/changes.ts';
+import { triage, triageMarkdown } from './changes/triage.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -23,7 +24,7 @@ import { extractIR } from './ir/extract.ts';
 import { loadIR, paths, stepAnalyze, stepExtract, stepReport, stepSpecs } from './pipeline.ts';
 import { loadDotEnv, writeJson, writeText } from './util/core.ts';
 import { baselineOf, checkMarkdown, checkSpecs, loadSpecs, type Baseline, type CheckResult } from './docspec/check.ts';
-import { decide, hasProposals, activeDecisions, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel } from './decisions/decisions.ts';
+import { addLessons, decide, hasProposals, activeDecisions, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel, type Lesson } from './decisions/decisions.ts';
 import { buildReview, writeReview } from './review/review.ts';
 import { lintDocs, lintMarkdown } from './docs/lint.ts';
 import { VERSION } from './version.ts';
@@ -34,6 +35,7 @@ import { recordCodeMap, sortedDecisions, writeCodeMap, type CodeMapEvidence, typ
 import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './quality/quality.ts';
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
+import { runAgentTest, type AgentTestSummary } from './agenttest/agenttest.ts';
 
 const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma design system
 
@@ -51,6 +53,8 @@ Commands:
             unless "generate.components" is set in the config)
   status    Is Figma newer than the generated output? (one API call; for CI)
   changes   What changed in Figma since a version → out/changes.md (+ .json); generate writes it too
+  triage    May this Figma update merge on its own? From the change summary, the API change (contract.json against
+            --before <folder>), the checks (--checks success|failure) and the quality report → out/triage.md (for CI)
   visual    Compare every Figma variant with the generated Storybook, pixel by pixel
             → out/visual/report.html (needs a running React Storybook: --url)
   review    Write the interpretation work list: one evidence file per component → out/review/
@@ -64,6 +68,9 @@ Commands:
   decisions validate | accept | reject: check ds-sync.decisions.json against Figma, or change
             the status of entries (--only A,B; --by <name>). Accepting is a person's call.
   eval      Compare the generated API with a reference library: --reference <components folder>
+  agent-test  Can an AI agent rebuild the Figma example screens with this design system? Claude rebuilds each
+            screen as a story; scored on builds, on-system, looks right, accessible → out/agent-test/report.md
+            (costs money: one capped Claude call per screen; --dry-run lists screens and the cap first)
   docs lint Check every generated docs page against the documentation standard → out/docs-lint.md
   docs check  Fail on documentation gaps not in the reviewed baseline (--update-baseline, --strict) → out/docs-check.md
             (--dir <generated project>; --strict fails on any error)
@@ -81,6 +88,8 @@ Options:
   visual: --url <storybook url> (default http://localhost:6006)  --dir <React Storybook folder>  --only <A,B>
   generate, eval: --decisions accepted|proposed|none (default accepted)
   interpret: --only <A,B>  --all  --building-blocks  --concurrency <n>  --model <id>  --budget <usd per call>
+  agent-test: --url <storybook url>  --dir <React Storybook folder>  --only <screens>  --model <id>  --budget <usd per screen>
+            --baseline (also run without AGENTS.md, contract.json and MCP)  --concurrency <n>  --dry-run
   init:  --figma <link>  --target react|web-components|both  --dir <folder>  --variables <file>  --ci  --yes
   --refresh         Ignore the Figma response cache
   --help            Show this help
@@ -202,6 +211,10 @@ async function main() {
       yes: { type: 'boolean', default: false },
       ci: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
+      baseline: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
+      before: { type: 'string' },
+      checks: { type: 'string' },
       help: { type: 'boolean', default: false },
       source: { type: 'string' },
       version: { type: 'boolean', short: 'v', default: false },
@@ -266,6 +279,29 @@ async function main() {
       const labels = exists(changesFile) ? (JSON.parse(readFileSync(changesFile, 'utf8')) as ChangeSet).labels : [];
       const summary = join(p.out, 'changes.md');
       process.stdout.write(`dirs=${dirs.join(' ')}\nreact_dir=${react}\nlabels=${labels.join(',')}\nsummary=${exists(summary) ? summary : ''}\npaths<<EOF\n${dirs.map((d) => `${d}/**`).join('\n')}\nEOF\n`);
+      break;
+    }
+    case 'triage': {
+      // For CI: how much this Figma update may do on its own (see changes/triage.ts). Prints level= and labels=.
+      const g = config.generate;
+      const react = g?.targets?.find((t) => t.target === 'react')?.outDir ?? (g && (g.target ?? 'react') === 'react' ? g.outDir : undefined);
+      const dir = resolve(config.baseDir, values.dir ?? react ?? 'storybook');
+      const read = <T,>(f: string | undefined): T | undefined => (f && exists(f) ? (JSON.parse(readFileSync(f, 'utf8')) as T) : undefined);
+      if (!exists(join(dir, 'contract.json'))) throw new Error(`No contract.json in ${dir}. Run "ds-sync generate" first.`);
+      if (values.checks && !['success', 'failure'].includes(values.checks)) throw new Error('--checks must be success or failure.');
+      const decisions = loadDecisions(resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE));
+      const t = triage({
+        ...(read<ChangeSet>(join(p.out, 'changes.json')) ? { changes: read<ChangeSet>(join(p.out, 'changes.json'))! } : {}),
+        contract: { before: read(values.before && join(values.before, 'contract.json')), after: read(join(dir, 'contract.json'))! },
+        quality: { before: read(values.before && join(values.before, 'quality.json')), after: read(join(dir, 'quality.json')) },
+        ...(values.checks ? { checks: values.checks as 'success' | 'failure' } : {}),
+        autoKinds: config.sync?.autoMerge?.kinds ?? [],
+        proposals: decisions ? Object.entries(decisions.sets).filter(([, d]) => hasProposals(d)).map(([n]) => n) : [],
+      });
+      writeText(join(p.out, 'triage.md'), triageMarkdown(t));
+      writeJson(join(p.out, 'triage.json'), t);
+      log(`Triage: ${t.level}. ${t.reasons.join(' ')}`);
+      process.stdout.write(`level=${t.level}\nlabels=${t.labels.join(',')}\n`);
       break;
     }
     case 'status': {
@@ -370,6 +406,8 @@ async function main() {
       const visualFile = join(p.out, 'visual', 'summary.json');
       const visualRun = exists(visualFile) ? (JSON.parse(readFileSync(visualFile, 'utf8')) as QualityInput['visual']) : undefined;
       const decisions = loadDecisions(resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE));
+      const agentsFile = join(p.out, 'agent-test', 'summary.json');
+      const agents = exists(agentsFile) ? (JSON.parse(readFileSync(agentsFile, 'utf8')) as AgentTestSummary) : undefined;
       let failing = 0;
       for (const d of dirs) {
         const dir = resolve(config.baseDir, d);
@@ -386,6 +424,7 @@ async function main() {
           // The visual check runs on the generated React Storybook only.
           ...(visualRun && exists(join(dir, 'visual-manifest.json')) ? { visual: visualRun } : {}),
           ...(decisions ? { decisions } : {}),
+          ...(agents && exists(join(dir, 'contract.json')) ? { agents } : {}),
           sets: specs.flatMap((sp) => sp.figma.sets.map((st) => st.name)),
         };
         const gates = qualityGates(input);
@@ -444,14 +483,18 @@ async function main() {
       } else if (action === 'accept' || action === 'reject') {
         if (!values.only) throw new Error('Name the sets: --only "<Figma set>,<Figma set>" (or --only all).');
         const names = values.only === 'all' ? Object.keys(file.sets).filter((n) => hasProposals(file.sets[n]!)) : values.only.split(',').map((x) => x.trim());
+        const date = new Date().toISOString().slice(0, 10);
+        const lessons: Lesson[] = [];
         for (const n of names) {
           const d = file.sets[n];
           if (!d) { log(`Not in the file: ${n}`); continue; }
-          decide(d, action);
+          // Where the person changed or rejected what the AI proposed, later proposals learn from it.
+          lessons.push(...decide(d, action, { set: n, ...(values.by ? { by: values.by } : {}), date }));
           if (values.by) d.by = `${d.by ? `${d.by}; ` : ''}${action}ed by ${values.by}`;
         }
+        addLessons(file, lessons);
         writeText(decisionsPath, JSON.stringify(file, null, 2) + '\n');
-        log(`Decisions: ${names.length} set(s) ${action}ed.`);
+        log(`Decisions: ${names.length} set(s) ${action}ed.${lessons.length ? ` ${lessons.length} correction(s) of AI proposals kept as lessons for later proposals.` : ''}`);
       } else throw new Error(`Unknown decisions action "${action}" (validate, accept, reject).`);
       break;
     }
@@ -595,6 +638,27 @@ async function main() {
       const names = Object.fromEntries(d.proposals.flatMap((x) => Object.values(x.sets).map((id) => [id, x.name])));
       if (since === after.version) log(`Figma is still at version ${since}: nothing changed.`);
       await writeChanges(client, config, since, after, names);
+      break;
+    }
+    case 'agent-test': {
+      const g = config.generate;
+      const react = g?.targets?.find((t) => t.target === 'react')?.outDir ?? (g && (g.target ?? 'react') === 'react' ? g.outDir : undefined);
+      const dir = resolve(config.baseDir, values.dir ?? react ?? 'storybook');
+      const { discovery } = lastRun(p.out);
+      const dry = values['dry-run']!;
+      if (!dry && !(await claudeAvailable())) throw new Error('Claude Code (the "claude" command) is not available. Install it to run the agent test.');
+      const at = config.agentTest ?? {};
+      await runAgentTest({
+        dir, url: values.url ?? 'http://localhost:6006', outDir: join(p.out, 'agent-test'), discovery, log, dryRun: dry,
+        source: dry ? { images: async () => ({ images: {} }), fetchBinary: async () => Buffer.alloc(0) } : figmaClient(),
+        ...(at.screens ? { screens: at.screens } : {}),
+        ...(values.only ? { only: values.only.split(',').map((x) => x.trim()) } : {}),
+        ...(values.model ?? at.model ? { model: values.model ?? at.model! } : {}),
+        ...(values.budget ?? at.budget ? { budget: Number(values.budget ?? at.budget) } : {}),
+        ...(values.concurrency ? { concurrency: Number(values.concurrency) } : {}),
+        baseline: values.baseline!,
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
       break;
     }
     case 'visual': {

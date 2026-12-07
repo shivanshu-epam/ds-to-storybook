@@ -59,6 +59,27 @@ export interface Config {
   components?: ComponentTarget[];
   /** Scenario 2: generate a fresh Storybook project from Figma. */
   generate?: GenerateConfig;
+  /** ds-sync agent-test: can an AI agent rebuild the design system's example screens with it? Runs only on demand. */
+  agentTest?: {
+    /** Figma frames to rebuild (node ids or names). Default: the example frames named "Example ..." or "Examples ...". */
+    screens?: string[];
+    /** Claude model (default sonnet). */
+    model?: string;
+    /** Spending cap per screen and run, in USD (default 0.5). */
+    budget?: number;
+  };
+  /** The scheduled sync workflow (.github/workflows/ds-sync.yml). */
+  sync?: {
+    /** Figma updates that may merge without a person (ds-sync triage). Empty (the default): every update waits for review. */
+    autoMerge?: {
+      /** Change kinds that are safe on their own, e.g. ["styles", "content", "docs"]. Breaking API changes never are. */
+      kinds?: ('added' | 'removed' | 'api' | 'variants' | 'styles' | 'content' | 'docs')[];
+    };
+    /** Ask Claude for names and descriptions of new or changed components (needs ANTHROPIC_API_KEY); a person accepts them. */
+    interpret?: boolean;
+    /** Spending cap per component for that, in USD (default 0.5). */
+    interpretBudget?: number;
+  };
 }
 
 export interface LoadedConfig extends Config {

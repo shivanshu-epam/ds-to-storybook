@@ -93,6 +93,8 @@ Each React Storybook is ready for AI coding agents:
 - `contract.json`;
 - Storybook's MCP server at `http://localhost:6006/mcp` while it runs.
 
+`ds-sync agent-test` measures that: Claude rebuilds the design system's Figma example screens with it, scored on builds, on-system, looks right and accessible. It costs money, so run it only when the user asks. Run `--dry-run` first, tell them the screens and the total cap it prints, and wait for their yes.
+
 Point the team's app at them (section 8 of docs/GETTING-STARTED.md).
 
 **Scorecards.** Every generated component has one (`scorecard.json`, its docs page, `GENERATION-REPORT.md`). After tests, run `ds-sync audit --tests <vitest json>` and report per measure, never as one number. A ✗ in Interaction or Accessibility is a test failure (use diagnose-fidelity); a ✗ in Documentation usually means no description in Figma (interpret + review-decisions can fill it).

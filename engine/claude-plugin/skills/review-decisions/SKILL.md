@@ -13,7 +13,7 @@ Proposals change the generated API: a renamed prop is a breaking change for anyo
 3. Show a few sets at a time, as a table: Figma property → proposed name → description → confidence → evidence in a few words. Put each set's questions under its table.
 4. For each set the user decides on:
    - **Accept as is**: `ds-sync decisions accept --only "<Figma set>" --by "<their name>"`. For an accepted set this accepts its revisions; rejecting them keeps the accepted names.
-   - **Edit**: change the entry in the file as they say, then accept it.
+   - **Edit**: change the entry in the file as they say, then accept it. ds-sync keeps each change from what the AI proposed as a lesson (`lessons` in the file), and later proposals follow it, so tell them their correction is remembered.
    - **Reject**: `ds-sync decisions reject --only "<Figma set>" --by "<their name>"`. Rejected entries are kept, so the next interpret run does not propose them again.
    Never accept on your own judgement, and never use `--only all` unless the user asked for exactly that.
 5. When they are done, regenerate (`ds-sync generate`) and point out what changed for consumers: renamed props are breaking for existing code.

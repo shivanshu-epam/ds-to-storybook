@@ -4,6 +4,38 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### Agent build test
+
+- **New `ds-sync agent-test`:** can an AI coding agent build real screens with the generated design system? The design system's own Figma example screens ("Example / ..." frames) are the test set. For each one, Claude runs headless in the React Storybook with the screen's Figma render, and writes one story that rebuilds it. It may read anything, write only that story, and use only the Storybook's MCP server.
+- **Each screen is scored on its own:**
+  - builds (the project typechecks with the story, so an invented prop or value fails);
+  - on-system (only the design system's components, no other libraries, raw colours or inline styles);
+  - looks right (compared with Figma's render, as the visual check does);
+  - accessible (axe).
+  The report is `.ds-sync/agent-test/report.md`.
+- **`--baseline`** runs the same screens without `AGENTS.md`, `contract.json` and the MCP server, to show what the agent-ready output adds.
+- **The quality report** shows the last result for information. It is not a gate, because the test costs money.
+- **Cost:** it runs only when asked, never inside `generate` or CI, with a spending cap per screen (`--budget`, default $0.50). `--dry-run` lists the screens and the total cap first. Configure it with `agentTest` (`screens`, `model`, `budget`) in `ds-sync.config.json`.
+
+### Sync that decides how much it may do on its own
+
+- **New `ds-sync triage`:** says whether a Figma update may merge on its own. The sync workflow runs it on every update and puts the answer at the top of the pull request: **Merged on its own**, **Needs a person**, or **Needs a person: breaking change**, with the reasons and labels (`ds-sync:auto`, `ds-sync:needs-review`, `breaking-change`).
+- **Breaking API changes:** the components' API (`contract.json`) is compared before and after. A component, prop or value removed, a prop renamed (the same Figma property under a new code name), or a new required prop is listed as breaking. Added components, props and values are listed as additive.
+- **Nothing merges on its own by default.** A team lists the kinds it trusts in `sync.autoMerge.kinds` (for example `["styles", "content", "docs"]`). Such an update merges only when:
+  - nothing breaks;
+  - the typecheck, story tests, visual check and docs check pass;
+  - Looks right is not lower than before;
+  - no AI proposal is waiting.
+  Branch rules still apply.
+- **AI only for what's new (optional):** with `sync.interpret` and an `ANTHROPIC_API_KEY` secret, the workflow asks Claude for code names and descriptions of components without an accepted decision. Each call is capped (`sync.interpretBudget`), and the answers arrive in the pull request as proposals for a person to accept.
+- **Quality report in the workflow:** it now writes the quality report too, so each update's accuracy is compared with the last one.
+
+### Learning from reviews
+
+- **Corrections become lessons.** When a person edits an AI proposal before accepting it (another name, a shorter description) or rejects it, `ds-sync decisions accept` / `reject` keeps the correction in `lessons` in `ds-sync.decisions.json`, with who made it and when. For this, proposals keep the AI's original wording (`ai`) until a person decides.
+- **Later proposals follow them.** `ds-sync review` puts the relevant lessons in each review file: corrections to properties with the same Figma name first, then the most recent, up to 20. The `interpret-component` skill follows the conventions they show and never proposes again what a person rejected. It costs nothing extra: no AI calls, a few lines of evidence.
+- The file keeps the 200 most recent lessons, without repeats. Existing decisions files stay valid. The schema and `ds-sync decisions validate` know the new fields.
+
 ### Sizes as Figma resolves them
 
 Found by the visual check's causes, and fixed in the generator, so every design system gets them:
