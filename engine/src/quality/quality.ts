@@ -8,6 +8,7 @@
 //
 // It reads, never recomputes: doc specs (generate), a Vitest JSON report (npx vitest run --reporter=json), the visual
 // check's summary (ds-sync visual), the docs gate's baseline, and the decisions file.
+import { rebuilt, type AgentTestSummary } from '../agenttest/agenttest.ts';
 import type { CheckResult } from '../docspec/check.ts';
 import type { DocSpec } from '../docspec/types.ts';
 import type { DecisionsFile } from '../decisions/decisions.ts';
@@ -37,6 +38,18 @@ export interface QualityInput {
   decisions?: DecisionsFile;
   /** Component set names in this Storybook (decisions are counted for these only). */
   sets?: string[];
+  /** The last agent build test (ds-sync agent-test): shown for information, not a gate, as it costs money to run. */
+  agents?: AgentTestSummary;
+}
+
+/** One line per run of the last agent build test, or nothing. */
+export function agentLines(a: AgentTestSummary | undefined): string[] {
+  if (!a?.results.length) return [];
+  const modes = [...new Set(a.results.map((r) => r.mode))];
+  return modes.map((m) => {
+    const rs = a.results.filter((r) => r.mode === m);
+    return `${m === 'agent-ready' ? 'With this Storybook' : 'Baseline (source code only)'}: an agent (${a.model}) rebuilt ${rs.filter(rebuilt).length} of ${rs.length} Figma example screens correctly (builds, on-system, accessible, within 10% of Figma), ${a.date}, Figma version ${a.version}.`;
+  });
 }
 
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 1000) / 10}%` : '—');
@@ -139,6 +152,7 @@ export function qualityMarkdown(x: QualityInput, gates: Gate[]): string {
     ...gates.map((g) => `| ${g.title} | ${ICON[g.status]} ${g.status} | ${g.value} |`),
     '',
     ...gates.flatMap((g) => [`## ${ICON[g.status]} ${g.title}`, '', ...g.details.map((d) => `- ${d}`), ...(g.open.length ? ['', 'Open:', '', ...g.open.map((o) => `- ${o}`)] : []), '']),
+    ...(agentLines(x.agents).length ? ['## Agents (for information, not a gate)', '', ...agentLines(x.agents).map((l) => `- ${l}`), '- Details: `.ds-sync/agent-test/report.md` (run `ds-sync agent-test`; it costs money, so it runs only when asked).', ''] : []),
   ].join('\n');
 }
 
@@ -168,5 +182,5 @@ ${gates.map((g) => `## ${g.title}
 
 <ul>${g.details.map((d) => `<li>${s(d)}</li>`).join('')}</ul>
 ${g.open.length ? `\n<p><strong>Open</strong></p>\n\n<ul>${g.open.map((o) => `<li>${s(o)}</li>`).join('')}</ul>\n` : ''}`).join('\n')}
-`;
+${agentLines(x.agents).length ? `\n## Agents (for information, not a gate)\n\n<ul>${agentLines(x.agents).map((l) => `<li>${s(l)}</li>`).join('')}</ul>\n` : ''}`;
 }

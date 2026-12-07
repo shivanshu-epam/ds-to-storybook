@@ -34,6 +34,7 @@ import { recordCodeMap, sortedDecisions, writeCodeMap, type CodeMapEvidence, typ
 import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './quality/quality.ts';
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
+import { runAgentTest, type AgentTestSummary } from './agenttest/agenttest.ts';
 
 const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma design system
 
@@ -64,6 +65,9 @@ Commands:
   decisions validate | accept | reject: check ds-sync.decisions.json against Figma, or change
             the status of entries (--only A,B; --by <name>). Accepting is a person's call.
   eval      Compare the generated API with a reference library: --reference <components folder>
+  agent-test  Can an AI agent rebuild the Figma example screens with this design system? Claude rebuilds each
+            screen as a story; scored on builds, on-system, looks right, accessible → out/agent-test/report.md
+            (costs money: one capped Claude call per screen; --dry-run lists screens and the cap first)
   docs lint Check every generated docs page against the documentation standard → out/docs-lint.md
   docs check  Fail on documentation gaps not in the reviewed baseline (--update-baseline, --strict) → out/docs-check.md
             (--dir <generated project>; --strict fails on any error)
@@ -81,6 +85,8 @@ Options:
   visual: --url <storybook url> (default http://localhost:6006)  --dir <React Storybook folder>  --only <A,B>
   generate, eval: --decisions accepted|proposed|none (default accepted)
   interpret: --only <A,B>  --all  --building-blocks  --concurrency <n>  --model <id>  --budget <usd per call>
+  agent-test: --url <storybook url>  --dir <React Storybook folder>  --only <screens>  --model <id>  --budget <usd per screen>
+            --baseline (also run without AGENTS.md, contract.json and MCP)  --concurrency <n>  --dry-run
   init:  --figma <link>  --target react|web-components|both  --dir <folder>  --variables <file>  --ci  --yes
   --refresh         Ignore the Figma response cache
   --help            Show this help
@@ -202,6 +208,8 @@ async function main() {
       yes: { type: 'boolean', default: false },
       ci: { type: 'boolean', default: false },
       refresh: { type: 'boolean', default: false },
+      baseline: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
       source: { type: 'string' },
       version: { type: 'boolean', short: 'v', default: false },
@@ -370,6 +378,8 @@ async function main() {
       const visualFile = join(p.out, 'visual', 'summary.json');
       const visualRun = exists(visualFile) ? (JSON.parse(readFileSync(visualFile, 'utf8')) as QualityInput['visual']) : undefined;
       const decisions = loadDecisions(resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE));
+      const agentsFile = join(p.out, 'agent-test', 'summary.json');
+      const agents = exists(agentsFile) ? (JSON.parse(readFileSync(agentsFile, 'utf8')) as AgentTestSummary) : undefined;
       let failing = 0;
       for (const d of dirs) {
         const dir = resolve(config.baseDir, d);
@@ -386,6 +396,7 @@ async function main() {
           // The visual check runs on the generated React Storybook only.
           ...(visualRun && exists(join(dir, 'visual-manifest.json')) ? { visual: visualRun } : {}),
           ...(decisions ? { decisions } : {}),
+          ...(agents && exists(join(dir, 'contract.json')) ? { agents } : {}),
           sets: specs.flatMap((sp) => sp.figma.sets.map((st) => st.name)),
         };
         const gates = qualityGates(input);
@@ -595,6 +606,27 @@ async function main() {
       const names = Object.fromEntries(d.proposals.flatMap((x) => Object.values(x.sets).map((id) => [id, x.name])));
       if (since === after.version) log(`Figma is still at version ${since}: nothing changed.`);
       await writeChanges(client, config, since, after, names);
+      break;
+    }
+    case 'agent-test': {
+      const g = config.generate;
+      const react = g?.targets?.find((t) => t.target === 'react')?.outDir ?? (g && (g.target ?? 'react') === 'react' ? g.outDir : undefined);
+      const dir = resolve(config.baseDir, values.dir ?? react ?? 'storybook');
+      const { discovery } = lastRun(p.out);
+      const dry = values['dry-run']!;
+      if (!dry && !(await claudeAvailable())) throw new Error('Claude Code (the "claude" command) is not available. Install it to run the agent test.');
+      const at = config.agentTest ?? {};
+      await runAgentTest({
+        dir, url: values.url ?? 'http://localhost:6006', outDir: join(p.out, 'agent-test'), discovery, log, dryRun: dry,
+        source: dry ? { images: async () => ({ images: {} }), fetchBinary: async () => Buffer.alloc(0) } : figmaClient(),
+        ...(at.screens ? { screens: at.screens } : {}),
+        ...(values.only ? { only: values.only.split(',').map((x) => x.trim()) } : {}),
+        ...(values.model ?? at.model ? { model: values.model ?? at.model! } : {}),
+        ...(values.budget ?? at.budget ? { budget: Number(values.budget ?? at.budget) } : {}),
+        ...(values.concurrency ? { concurrency: Number(values.concurrency) } : {}),
+        baseline: values.baseline!,
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
       break;
     }
     case 'visual': {

@@ -4,6 +4,19 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### Agent build test
+
+- **New `ds-sync agent-test`:** can an AI coding agent build real screens with the generated design system? The design system's own Figma example screens ("Example / ..." frames) are the test set. For each one, Claude runs headless in the React Storybook with the screen's Figma render, and writes one story that rebuilds it. It may read anything, write only that story, and use only the Storybook's MCP server.
+- **Each screen is scored on its own:**
+  - builds (the project typechecks with the story, so an invented prop or value fails);
+  - on-system (only the design system's components, no other libraries, raw colours or inline styles);
+  - looks right (compared with Figma's render, as the visual check does);
+  - accessible (axe).
+  The report is `.ds-sync/agent-test/report.md`.
+- **`--baseline`** runs the same screens without `AGENTS.md`, `contract.json` and the MCP server, to show what the agent-ready output adds.
+- **The quality report** shows the last result for information. It is not a gate, because the test costs money.
+- **Cost:** it runs only when asked, never inside `generate` or CI, with a spending cap per screen (`--budget`, default $0.50). `--dry-run` lists the screens and the total cap first. Configure it with `agentTest` (`screens`, `model`, `budget`) in `ds-sync.config.json`.
+
 ### Sizes as Figma resolves them
 
 Found by the visual check's causes, and fixed in the generator, so every design system gets them:

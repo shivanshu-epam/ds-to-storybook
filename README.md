@@ -66,6 +66,7 @@ The tool follows the pattern multi-framework design systems use (Adobe Spectrum,
 6. **Check.** `ds-sync docs lint` checks every docs page against the documentation standard; `ds-sync audit` scores each component per fidelity measure.
 7. **Report.** `GENERATION-REPORT.md` records every assumption and gap; `token-map.json` records every token decision.
 8. **Visual check.** `ds-sync visual` compares every Figma variant, as Figma renders it, with the generated Storybook, pixel by pixel, and writes an HTML report (Figma, code and difference side by side).
+9. **Agent build test (optional, on demand).** `ds-sync agent-test` asks an AI coding agent (Claude, headless) to rebuild the design system's own Figma example screens using the generated Storybook, its `AGENTS.md`, `contract.json` and MCP server. Each screen is scored on its own: it builds, it uses only the design system, it looks like Figma's render, and it passes axe. `--baseline` runs the same screens with the source code only, to show what the agent-ready output adds. It costs money (one capped Claude call per screen), so it never runs inside `generate` or CI; `--dry-run` lists the screens and the spending cap first.
 
 ## Licence
 

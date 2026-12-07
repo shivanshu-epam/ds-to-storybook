@@ -59,6 +59,15 @@ export interface Config {
   components?: ComponentTarget[];
   /** Scenario 2: generate a fresh Storybook project from Figma. */
   generate?: GenerateConfig;
+  /** ds-sync agent-test: can an AI agent rebuild the design system's example screens with it? Runs only on demand. */
+  agentTest?: {
+    /** Figma frames to rebuild (node ids or names). Default: the example frames named "Example ..." or "Examples ...". */
+    screens?: string[];
+    /** Claude model (default sonnet). */
+    model?: string;
+    /** Spending cap per screen and run, in USD (default 0.5). */
+    budget?: number;
+  };
 }
 
 export interface LoadedConfig extends Config {
