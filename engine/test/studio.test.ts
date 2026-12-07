@@ -34,13 +34,13 @@ async function studio(setup?: (dir: string) => void) {
   return { s, dir };
 }
 
-interface Res { status: number; body: string; json: () => Record<string, unknown> }
+interface Res { status: number; body: string; json: () => Record<string, unknown>; headers: Record<string, string | string[] | undefined> }
 function call(s: Studio, path: string, o: { method?: string; headers?: Record<string, string>; body?: string | Buffer; token?: boolean } = {}): Promise<Res> {
   return new Promise((ok, fail) => {
     const req = request({ host: '127.0.0.1', port: s.port, path, method: o.method ?? 'GET', headers: { host: `127.0.0.1:${s.port}`, ...(o.token === false ? {} : { 'x-ds-sync-token': s.token }), ...o.headers } }, (res) => {
       const chunks: Buffer[] = [];
       res.on('data', (c: Buffer) => chunks.push(c));
-      res.on('end', () => { const body = Buffer.concat(chunks).toString('utf8'); ok({ status: res.statusCode!, body, json: () => JSON.parse(body) as Record<string, unknown> }); });
+      res.on('end', () => { const body = Buffer.concat(chunks).toString('utf8'); ok({ status: res.statusCode!, body, headers: res.headers, json: () => JSON.parse(body) as Record<string, unknown> }); });
     });
     req.on('error', fail);
     req.end(o.body);
@@ -357,8 +357,46 @@ describe('ds-sync studio: projects', () => {
     expect(Object.fromEntries(after.items.map((i) => [i.name, i.status]))).toEqual({ Button: 'applied', Chip: 'rejected' });
     const baseline = JSON.parse(readFileSync(join(dir, 'ds-sync.baseline.json'), 'utf8')) as { sets: Record<string, unknown> };
     expect(Object.keys(baseline.sets).sort()).toEqual(['10:0', '20:0']); // the rejected Chip is not in code
-    const state = (await call(s, `/api/projects/${id}/state`)).json() as { pending?: number };
+    const state = (await call(s, `/api/projects/${id}/state`)).json() as { pending?: number; config: { reactDir?: string } };
     expect(state.pending ?? 0).toBe(0);
+    // The rejected Chip is drift: Figma and code differ. Once the code is generated, that is the project's status.
+    let sum = (await call(s, `/api/projects/${id}/summary`)).json() as { status: string; drift: number; failedJob: unknown; changeSet: unknown };
+    expect(sum).toMatchObject({ drift: 1, failedJob: null, changeSet: null });
+    mkdirSync(join(dir, state.config.reactDir ?? 'storybook'), { recursive: true });
+    writeFileSync(join(dir, state.config.reactDir ?? 'storybook', 'contract.json'), JSON.stringify({ components: [{ name: 'Button' }] }));
+    sum = (await call(s, `/api/projects/${id}/summary`)).json() as typeof sum;
+    expect(sum.status).toBe('drift');
+  });
+
+  it('serves Figma\'s renders: the current export\'s, a change set\'s, and what that change set was compared with', async () => {
+    const { s } = await studio();
+    const id = s.projectId;
+    expect((await upload(s, `/api/projects/${id}/export`)).status).toBe(200);
+    const render = (q: string, o: Parameters<typeof call>[2] = {}) => call(s, `/render/p/${id}?${q}`, { token: false, ...o });
+    // Images cannot send the header: the page's cookie (set by any API call) or ?t= instead. Nothing without either.
+    expect((await render('set=10:0')).status).toBe(401);
+    const cookie = String((await call(s, '/api/settings')).headers['set-cookie']).split(';')[0]!;
+    expect(cookie).toMatch(/^ds_sync_studio=/);
+    const first = await render('set=10:0', { headers: { cookie } });
+    expect(first.status).toBe(200);
+    expect(first.headers['content-type']).toBe('image/png');
+    expect(first.headers['cache-control']).toBe('private, no-cache');
+    expect(first.body).toBe('png 10:1 pad=16 badge='); // the set's first variant
+    expect((await render(`set=10:0&t=${s.token}`)).status).toBe(200);
+    expect((await render('set=10:0', { headers: { cookie, 'if-none-match': String(first.headers.etag) } })).status).toBe(304);
+    expect((await render(`set=10:0&variant=${encodeURIComponent('Size=Small, State=Disabled')}`, { headers: { cookie } })).body).toMatch(/^png 10:2 /);
+    expect((await render('set=99:0', { headers: { cookie } })).status).toBe(404);
+    expect((await render('set=10:0&from=nonsense', { headers: { cookie } })).status).toBe(404);
+    expect((await call(s, `/render/p/prj_missing?set=10:0`, { token: false, headers: { cookie } })).status).toBe(404);
+
+    // A change set: its own export ("after"), and the last sync it was compared with ("before").
+    const cs = ((await upload(s, `/api/projects/${id}/changesets`, { buttonPadding: 24, chip: true })).json() as { changeSet: string }).changeSet;
+    await settled(s, id, cs);
+    expect((await render(`set=10:0&from=cs:${cs}`, { headers: { cookie } })).body).toBe('png 10:1 pad=24 badge=');
+    expect((await render(`set=10:0&from=before:${cs}`, { headers: { cookie } })).body).toBe('png 10:1 pad=16 badge=');
+    expect((await render(`set=30:0&from=cs:${cs}`, { headers: { cookie } })).status).toBe(200); // new in Figma
+    expect((await render(`set=30:0&from=before:${cs}`, { headers: { cookie } })).status).toBe(404); // not there before
+    expect((await render('set=10:0&from=cs:chg_other', { headers: { cookie } })).status).toBe(404);
   });
 });
 

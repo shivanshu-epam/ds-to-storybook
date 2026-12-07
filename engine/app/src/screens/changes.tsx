@@ -1,18 +1,15 @@
-// Changes: updates from Figma as change sets, reviewed per component. Only approved items reach code when applied;
-// the rest stays as it was in the last sync.
+// Changes: updates from Figma as change sets, reviewed per component. Each change shows Figma's render before and after
+// and what changed, drawn. Only approved items reach code when applied; the rest stays as in the last sync.
 import { useMemo, useState } from 'react';
 
-import { post, type Approval, type ChangeSet, type Item, type ItemStatus, type ProjectState, uploadZip } from '../api.ts';
+import { post, type Approval, type ChangeSet, type Counts, type Item, type ItemStatus, type ProjectState, uploadZip } from '../api.ts';
 import { go, href } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import {
-  ago, Banner, Button, Card, CS_STATUS, Dialog, Empty, Icon, IconButton, Inline, ITEM_STATUS, Loading, PageHeader, plural, Status, Switch, Tag, TextField, when,
+  ago, Banner, Button, Card, CS_STATUS, Dialog, Empty, Icon, ITEM_STATUS, Loading, MetaChip, PageHeader, plural, Status, Switch, TextField, when,
 } from '../ui.tsx';
+import { ChangeLine, Compare, KindChip, renderUrl, StackBar, Thumb, variantOf } from '../viz.tsx';
 import { DropZone } from './setup.tsx';
-
-const KIND: Record<string, string> = {
-  added: 'New', removed: 'Removed', api: 'Properties', variants: 'Variants', styles: 'Styles', content: 'Text', docs: 'Description', tokens: 'Values',
-};
 
 function Upload({ id, onDone }: { id: string; onDone: (cs: string) => void }) {
   const { toast } = useApp();
@@ -27,14 +24,15 @@ function Upload({ id, onDone }: { id: string; onDone: (cs: string) => void }) {
       onDone(r.changeSet);
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); setProgress(undefined); }
   };
-  return <DropZone title="Upload a newer export" hint="figma-export.zip from the plugin. It becomes a change set to review; nothing reaches code until you apply it." onFile={(f) => void upload(f)} busy={busy} progress={progress} />;
+  return <DropZone title="Drop a newer figma-export.zip" hint="It becomes a change set to review. Nothing reaches code until you apply it." onFile={(f) => void upload(f)} busy={busy} progress={progress} />;
 }
 
-function counts(c: ChangeSet['counts']) {
-  if (!c) return '';
-  if (!c.total) return 'No changes';
-  return [c.approved && `${c.approved} approved`, c.rejected && `${c.rejected} rejected`, c.pending && `${c.pending} waiting`].filter(Boolean).join(' · ');
-}
+/** Approved, rejected and waiting, as one bar. */
+export const ReviewBar = ({ c, legend = false, height = 8 }: { c: Counts; legend?: boolean; height?: number }) => (
+  <StackBar label="Review" legend={legend} height={height} parts={[
+    { value: c.approved, label: 'Approved', tone: 'success' }, { value: c.rejected, label: 'Rejected', tone: 'error' }, { value: c.pending, label: 'Waiting', tone: 'neutral' },
+  ]} />
+);
 
 function List({ id }: { id: string }) {
   const { data: s } = useApi<ProjectState>(`/api/projects/${id}/state`);
@@ -44,30 +42,32 @@ function List({ id }: { id: string }) {
   if (!sets || !s) return <Loading />;
   return (
     <>
-      <PageHeader title="Changes" subtitle="Updates from Figma, reviewed per component. Only approved changes reach code; the rest stays as in the last sync."
+      <PageHeader title="Changes" tip="Updates from Figma, reviewed per component. Only approved changes reach code; the rest stays as in the last sync."
         actions={s.config && <Button icon="upload" kind={sets.length ? 'tonal' : 'filled'} onClick={() => setUploading((u) => !u)}>Upload export</Button>} />
       {!s.config ? (
-        <Banner tone="info" action={<Button kind="text" href={href(id, 'setup')}>Set up</Button>}>Set the project up first: its first export becomes the baseline that changes are compared with.</Banner>
+        <Banner tone="info" action={<Button kind="text" href={href(id, 'setup')}>Set up</Button>}>Set the project up first: its first export is what changes are compared with.</Banner>
       ) : (
         <div className="stack">
           {(uploading || !sets.length) && <Upload id={id} onDone={(cs) => go(href(id, 'changes', cs))} />}
           {sets.length === 0 ? (
-            <Empty icon="changes" title="No change sets yet">Designers send reviewed changes from the Figma plugin (Changes → Send review), or upload a newer export above.</Empty>
+            <Empty icon="changes" title="No change sets yet">Designers send reviewed changes from the Figma plugin, or upload a newer export above.</Empty>
           ) : (
-            <Card variant="outlined" className="flush">
-              <md-list>
-                {sets.map((c) => {
-                  const st = CS_STATUS[c.status];
-                  return (
-                    <md-list-item key={c.id} type="link" href={href(id, 'changes', c.id)}>
-                      <Icon name={c.source === 'plugin' ? 'plugin' : 'upload'} slot="start" />
-                      <div slot="headline">{c.fileName} <span className="muted">· {when(c.created)}</span></div>
-                      <div slot="supporting-text">{c.source === 'plugin' ? 'Sent from the Figma plugin' : 'Uploaded in the app'}{c.createdBy ? ` by ${c.createdBy}` : ''} · {counts(c.counts) || st.label}</div>
-                      <span slot="end"><Status tone={st.tone} icon={st.icon}>{st.label}</Status></span>
-                    </md-list-item>
-                  );
-                })}
-              </md-list>
+            <Card className="flush">
+              {sets.map((c) => {
+                const st = CS_STATUS[c.status];
+                return (
+                  <a key={c.id} className="cs-row" href={href(id, 'changes', c.id)}>
+                    <md-ripple />
+                    <span className="lead"><Icon name={c.source === 'plugin' ? 'plugin' : 'upload'} /></span>
+                    <span className="min0">
+                      <span className="title-small ellipsis" style={{ display: 'block' }}>{c.fileName}</span>
+                      <span className="body-small muted">{ago(c.created)}{c.createdBy ? ` · ${c.createdBy}` : ''} · {c.source === 'plugin' ? 'from the plugin' : 'uploaded'}</span>
+                    </span>
+                    <span>{c.counts?.total ? <><ReviewBar c={c.counts} /><span className="body-small muted">{plural(c.counts.total, 'change')}</span></> : <span className="body-small muted">No changes</span>}</span>
+                    <Status tone={st.tone} icon={st.icon}>{st.label}</Status>
+                  </a>
+                );
+              })}
             </Card>
           )}
         </div>
@@ -76,39 +76,48 @@ function List({ id }: { id: string }) {
   );
 }
 
-function ItemCard({ item, open, onDecide }: { item: Item; open: boolean; onDecide: (item: Item, decision: ItemStatus | 'pending', note?: string) => void }) {
+const VISUAL = new Set(['added', 'removed', 'styles', 'variants', 'content']);
+
+function ItemCard({ id, cs, item, open, onDecide }: { id: string; cs: ChangeSet; item: Item; open: boolean; onDecide: (item: Item, decision: ItemStatus | 'pending') => void }) {
   const [all, setAll] = useState(false);
   const st = ITEM_STATUS[item.status];
-  const lines = all ? item.lines : item.lines.slice(0, 3);
+  const lines = all ? item.lines : item.lines.slice(0, 4);
+  const set = item.kind === 'component' ? item.nodeIds[0] : undefined;
+  const variant = variantOf(item.lines);
   const added = item.kinds.includes('added');
   const removed = item.kinds.includes('removed');
+  const before = set && !added ? renderUrl(id, set, `before:${cs.id}`, variant) : null;
+  const after = set && !removed ? renderUrl(id, set, `cs:${cs.id}`, variant) : null;
+  const visual = set && item.kinds.some((k) => VISUAL.has(k));
+  const label = item.kind === 'collection' ? 'variables' : 'component';
   return (
-    <li className={`item card outlined ${item.status}`}>
-      <span className={`lead ${added ? 'added' : removed ? 'removed' : ''}`}><Icon name={item.kind === 'collection' ? 'palette' : added ? 'add_circle' : removed ? 'remove_circle' : 'components'} /></span>
-      <div className="min0">
-        <div className="row wrap">
-          <h3 className="title-medium">{item.name}</h3>
-          {item.kind === 'collection' && <Tag>Variables</Tag>}
-          {item.kinds.map((k) => <Tag key={k}>{KIND[k] ?? k}</Tag>)}
+    <li className={`item card ${item.status}`}>
+      <div className="item-head">
+        {set ? <Thumb src={after ?? before} alt="" size="sm" /> : <span className="lead"><Icon name="palette" /></span>}
+        <div className="grow min0">
+          <h3 className="title-medium ellipsis">{item.name}</h3>
+          <div className="item-kinds">{item.kind === 'collection' && <KindChip kind="collection" />}{item.kinds.map((k) => <KindChip key={k} kind={k} />)}</div>
         </div>
-        {item.lines.length > 0 && (
-          <ul className="lines body-medium">
-            {lines.map((l, i) => <li key={i}><Inline text={l} /></li>)}
-          </ul>
+        <Status tone={st.tone} icon={st.icon}>{st.label}</Status>
+      </div>
+      <div className={`item-body ${visual ? '' : 'one'}`}>
+        <div className="stack tight min0">
+          {item.lines.length > 0 && <ul className="change-lines">{lines.map((l, i) => <li key={i}><ChangeLine text={l} /></li>)}</ul>}
+          {item.lines.length > 4 && <div><md-text-button onClick={() => setAll((a) => !a)}>{all ? 'Show less' : `Show all ${item.lines.length}`}</md-text-button></div>}
+          {item.note && <p className={`body-small note ${item.note.startsWith('Changed in Figma') ? 'warn' : ''}`}><Icon name={item.note.startsWith('Changed in Figma') ? 'warning' : 'info'} size={16} /> {item.note}</p>}
+        </div>
+        {visual && <Compare before={before} after={after} label={`${item.name}: before and after`} />}
+      </div>
+      <div className="item-foot">
+        <span className="body-small muted grow">
+          {item.decidedBy ? <>{ITEM_STATUS[item.status].label} by <b>{item.decidedBy}</b>{item.source === 'plugin' ? ' in Figma' : item.source === 'carried' ? ' (carried over)' : ''}{item.decidedAt ? ` · ${ago(item.decidedAt)}` : ''}</> : open ? `Approve to bring this ${label} change into code.` : ''}
+        </span>
+        {open && (
+          <span className="decide" role="group" aria-label={`Decide on ${item.name}`}>
+            <button type="button" className="approve" aria-pressed={item.status === 'approved'} onClick={() => onDecide(item, item.status === 'approved' ? 'pending' : 'approved')}><md-ripple /><Icon name="check" size={18} />Approve</button>
+            <button type="button" className="reject" aria-pressed={item.status === 'rejected'} onClick={() => onDecide(item, item.status === 'rejected' ? 'pending' : 'rejected')}><md-ripple /><Icon name="close" size={18} />Reject</button>
+          </span>
         )}
-        {item.lines.length > 3 && <md-text-button onClick={() => setAll((a) => !a)}>{all ? 'Show less' : `Show all ${item.lines.length}`}</md-text-button>}
-        {item.note && <p className={`body-small note ${item.note.startsWith('Changed in Figma') ? 'warn' : ''}`}><Icon name={item.note.startsWith('Changed in Figma') ? 'warning' : 'info'} size={16} /> {item.note}</p>}
-        <div className="row wrap item-foot">
-          <Status tone={st.tone} icon={st.icon}>{st.label}</Status>
-          {item.decidedBy && <span className="body-small muted">by {item.decidedBy}{item.source === 'plugin' ? ' in Figma' : item.source === 'carried' ? ' (carried over)' : ''}{item.decidedAt ? `, ${ago(item.decidedAt)}` : ''}</span>}
-          <span className="grow" />
-          {open && (
-            <>
-              <IconButton icon="check" label={`Approve ${item.name}`} selected={item.status === 'approved'} onClick={() => onDecide(item, item.status === 'approved' ? 'pending' : 'approved')} />
-              <IconButton icon="close" label={`Reject ${item.name}`} selected={item.status === 'rejected'} onClick={() => onDecide(item, item.status === 'rejected' ? 'pending' : 'rejected')} />
-            </>
-          )}
-        </div>
       </div>
     </li>
   );
@@ -124,7 +133,7 @@ function Detail({ id, cid }: { id: string; cid: string }) {
   const [confirmApply, setConfirmApply] = useState(false);
   const items = data?.items ?? [];
   const n = useMemo(() => ({
-    pending: items.filter((i) => i.status === 'pending').length, approved: items.filter((i) => i.status === 'approved' || i.status === 'applied').length,
+    total: items.length, pending: items.filter((i) => i.status === 'pending').length, approved: items.filter((i) => i.status === 'approved' || i.status === 'applied').length,
     rejected: items.filter((i) => i.status === 'rejected').length,
   }), [items]);
   if (error) return <Banner tone="error">{error}</Banner>;
@@ -153,66 +162,75 @@ function Detail({ id, cid }: { id: string; cid: string }) {
 
   return (
     <>
-      <PageHeader back={href(id, 'changes')} title={`From ${cs.fileName}`}
-        subtitle={<>{cs.source === 'plugin' ? 'Sent from the Figma plugin' : 'Uploaded in the app'}{cs.createdBy ? ` by ${cs.createdBy}` : ''} · {when(cs.created)} · version <code>{cs.exportVersion}</code>{cs.baselineVersion ? <> compared with <code>{cs.baselineVersion}</code></> : null}</>}
-        actions={<Status tone={st.tone} icon={st.icon}>{st.label}</Status>} />
+      <PageHeader back={href(id, 'changes')} title={cs.fileName}
+        meta={<>
+          <Status tone={st.tone} icon={st.icon}>{st.label}</Status>
+          <MetaChip icon={cs.source === 'plugin' ? 'plugin' : 'upload'}>{cs.source === 'plugin' ? 'From the plugin' : 'Uploaded'}{cs.createdBy ? ` · ${cs.createdBy}` : ''}</MetaChip>
+          <MetaChip icon="schedule" title={when(cs.created)}>{ago(cs.created)}</MetaChip>
+          <MetaChip icon="swap_horiz" title={`Figma version ${cs.exportVersion}, compared with ${cs.baselineVersion ?? 'nothing (first sync)'}`}>{cs.baselineVersion ? 'Compared with the last sync' : 'First sync: everything is new'}</MetaChip>
+        </>} />
 
-      {cs.status === 'analysing' && <Card><p className="body-medium">Comparing this export with the last sync, component by component…</p><md-linear-progress indeterminate aria-label="Comparing" /></Card>}
-      {cs.status === 'applying' && <Card><p className="body-medium">Applying the approved changes: composing the export and generating the code.</p><md-linear-progress indeterminate aria-label="Applying" /><div className="row"><Button kind="text" icon="jobs" href={href(id, 'jobs')}>View the job</Button></div></Card>}
-      {cs.status === 'applied' && <Banner tone="success">Applied {when(cs.applied)}. The last sync moved to this version; rejected changes stay as they were.</Banner>}
+      {cs.status === 'analysing' && <Card><p className="body-medium">Comparing with the last sync, component by component…</p><md-linear-progress indeterminate aria-label="Comparing" /></Card>}
+      {cs.status === 'applying' && <Card><p className="body-medium">Applying: composing the export and generating the code.</p><md-linear-progress indeterminate aria-label="Applying" /><div className="row"><Button kind="text" icon="jobs" href={href(id, 'jobs')}>View the job</Button></div></Card>}
+      {cs.status === 'applied' && <Banner tone="success">Applied {ago(cs.applied)}. Rejected changes stayed as they were.</Banner>}
       {cs.status === 'failed' && <Banner tone="error" action={<><Button kind="text" onClick={() => void act('analyse')}>Compare again</Button><Button kind="text" onClick={() => void act('discard')}>Discard</Button></>}>{cs.note ?? 'This change set failed.'}</Banner>}
       {(cs.status === 'superseded' || cs.status === 'discarded') && <Banner tone="neutral">{cs.note ?? st.label}</Banner>}
       {cs.status === 'open' && cs.note && !items.length && <Banner tone="info">{cs.note}</Banner>}
 
-      {open && items.length > 0 && (
-        <Card className="sticky-bar" variant="filled">
-          <div className="row wrap">
-            <span className="body-medium grow"><b>{n.approved}</b> approved · <b>{n.rejected}</b> rejected · <b>{n.pending}</b> waiting</span>
-            {n.pending > 0 && <Button kind="text" icon="done_all" onClick={() => void decide('pending', 'approved')}>Approve all waiting</Button>}
-            {n.pending > 0 && <Button kind="text" icon="block" onClick={() => { setNote(''); setRejecting('pending'); }}>Reject all waiting</Button>}
-            <Button icon="rocket" onClick={() => setConfirmApply(true)} disabled={!n.approved || busyElsewhere} title={!n.approved ? 'Approve at least one change first' : busyElsewhere ? 'Another job is running' : undefined}>Apply {n.approved ? plural(n.approved, 'change') : ''}</Button>
+      {items.length > 0 && (
+        <Card className={`review-bar ${open ? 'sticky-bar' : ''}`} variant="elevated">
+          <div className="stack tight min0">
+            <span className="title-small">{n.pending ? `${n.pending} of ${n.total} waiting for a decision` : `All ${n.total} decided`}</span>
+            <ReviewBar c={n} legend height={10} />
           </div>
+          {open && (
+            <div className="row wrap">
+              {n.pending > 0 && <Button kind="text" icon="done_all" onClick={() => void decide('pending', 'approved')}>Approve the rest</Button>}
+              {n.pending > 0 && <Button kind="text" icon="block" onClick={() => { setNote(''); setRejecting('pending'); }}>Reject the rest</Button>}
+              <Button icon="rocket" onClick={() => setConfirmApply(true)} disabled={!n.approved || busyElsewhere} title={!n.approved ? 'Approve at least one change first' : busyElsewhere ? 'Another job is running' : undefined}>Apply {n.approved || ''}</Button>
+            </div>
+          )}
         </Card>
       )}
 
-      {items.length > 0 && (
-        <div className="row wrap filters" role="group" aria-label="Show">
-          <md-chip-set>
-            {(['all', 'pending', 'approved', 'rejected'] as const).map((f) => (
-              <md-filter-chip key={f} label={`${f === 'all' ? 'All' : f === 'pending' ? 'Waiting' : f === 'approved' ? 'Approved' : 'Rejected'} (${f === 'all' ? items.length : n[f]})`} selected={filter === f}
-                onClick={() => setFilter(filter === f && f !== 'all' ? 'all' : f)} />
-            ))}
-          </md-chip-set>
-        </div>
+      {items.length > 1 && (
+        <md-chip-set aria-label="Show">
+          {(['all', 'pending', 'approved', 'rejected'] as const).map((f) => (
+            <md-filter-chip key={f} label={`${f === 'all' ? 'All' : ITEM_STATUS[f].label} · ${f === 'all' ? n.total : n[f]}`} selected={filter === f}
+              onClick={() => setFilter(filter === f && f !== 'all' ? 'all' : f)} />
+          ))}
+        </md-chip-set>
       )}
-      <ul className="items">{shown.map((i) => <ItemCard key={i.id} item={i} open={open} onDecide={onDecide} />)}</ul>
+      <ul className="items">{shown.map((i) => <ItemCard key={i.id} id={id} cs={cs} item={i} open={open} onDecide={onDecide} />)}</ul>
 
       {data.approvals.length > 0 && (
-        <Card title="Decisions" icon="history" variant="outlined" subtitle="Who decided what, in the app or in Figma. Kept with the change set.">
+        <details className="card more">
+          <summary className="row"><Icon name="history" size={18} /> {plural(data.approvals.length, 'decision')}: who decided what</summary>
           <ol className="timeline">
             {[...data.approvals].reverse().map((a) => (
               <li key={a.id}>
-                <span className="dot" aria-hidden="true" />
+                <span className={`dot ${a.decision === 'approved' ? 'success' : a.decision === 'rejected' ? 'error' : ''}`} aria-hidden="true" />
                 <div>
                   <p className="body-medium"><b>{a.by}</b> {a.decision === 'pending' ? 'reset' : a.decision} <b>{names.get(a.itemId) ?? 'an item'}</b>{a.source === 'plugin' ? ' in Figma' : a.source === 'carried' ? ' (carried over)' : ''}</p>
-                  <p className="body-small muted">{when(a.at)}{a.note ? ` · ${a.note}` : ''}</p>
+                  <p className="body-small muted">{when(a.at)}{a.note ? ` · “${a.note}”` : ''}</p>
                 </div>
               </li>
             ))}
           </ol>
-        </Card>
+        </details>
       )}
 
       <Dialog open={rejecting !== null} onClose={() => setRejecting(null)} icon="block" headline={rejecting === 'pending' ? `Reject ${plural(n.pending, 'waiting change')}?` : `Reject ${rejecting?.name ?? ''}?`}
         actions={<><Button kind="text" onClick={() => setRejecting(null)}>Cancel</Button><Button onClick={() => { const r = rejecting; setRejecting(null); void decide(r === 'pending' ? 'pending' : [r!.id], 'rejected', note.trim()); }}>Reject</Button></>}>
-        <p className="body-medium">A rejected change stays as it was in the last sync. It shows as drift until Figma and code agree again.</p>
+        <p className="body-medium">It stays as in the last sync, and shows as drift until Figma and code agree again.</p>
         <TextField label="Why (optional)" value={note} onValue={setNote} supporting="Designers see it." maxLength={500} />
       </Dialog>
 
       <Dialog open={confirmApply} onClose={() => setConfirmApply(false)} icon="rocket" headline={`Apply ${plural(n.approved, 'approved change')}?`}
         actions={<><Button kind="text" onClick={() => setConfirmApply(false)}>Cancel</Button><Button onClick={() => void apply()}>Apply</Button></>}>
-        <p className="body-medium">ds-sync writes an export with only the approved changes (everything else as in the last sync), then generates the Storybook from it. When it succeeds, the last sync moves to this version.</p>
-        {n.pending > 0 && <Banner tone="warning">{plural(n.pending, 'change')} still waiting will not be applied; {n.pending === 1 ? 'it stays' : 'they stay'} as in the last sync.</Banner>}
+        <ReviewBar c={n} legend />
+        <p className="body-medium">Only approved changes go into the export the code is generated from. When it succeeds, the last sync moves here.</p>
+        {n.pending > 0 && <Banner tone="warning">{plural(n.pending, 'change')} still waiting {n.pending === 1 ? 'stays' : 'stay'} as in the last sync.</Banner>}
         <Switch selected={checks} onChange={setChecks} label="Then run the checks (story tests, visual check, quality report)" />
       </Dialog>
     </>

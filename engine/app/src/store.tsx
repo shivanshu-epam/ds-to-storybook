@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 
 import { api, ApiError, eventsUrl, hasToken, type JobSnapshot, type ProjectSummary, type Settings } from './api.ts';
 import { applyTheme } from './theme/runtime.ts';
+import { DEFAULT_SEED } from './theme/scheme.ts';
 
 interface Snack { id: number; text: string; action?: { label: string; run: () => void } }
 
@@ -88,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveSettings = useCallback(async (s: Partial<Settings>) => {
     await api('/api/settings', { method: 'POST', body: s });
     setSettings((old) => {
-      const next = { ...(old ?? { name: '', seed: '#6750A4', theme: 'system', version: '' }), ...s } as Settings;
+      const next = { ...(old ?? { name: '', seed: DEFAULT_SEED, theme: 'system', version: '' }), ...s } as Settings;
       applyTheme(next.seed, next.theme);
       return next;
     });

@@ -58,13 +58,15 @@ export function uploadZip<T = unknown>(path: string, file: File, progress: (frac
 
 // ---- types (as the server sends them) ----------------------------------------------------------------------------
 
-export type ProjectStatus = 'not-set-up' | 'working' | 'changes-pending' | 'failing' | 'not-generated' | 'in-sync';
+export type ProjectStatus = 'not-set-up' | 'working' | 'changes-pending' | 'failing' | 'not-generated' | 'drift' | 'in-sync';
 export interface Gate { id: string; title: string; status: string; value: string; details?: string[]; open?: string[] }
 
 export interface ProjectSummary {
   id: string; name: string; dir: string; status: ProjectStatus; fileName: string | null; components: number;
-  gates: Gate[]; failing: string[]; pending: number; changeSet: { id: string; status: ChangeSetStatus } | null;
-  lastJob: { name: string; status: string; ended: number | null } | null; baseline: string | null; plugin: number;
+  gates: Gate[]; failing: string[]; pending: number; drift: number;
+  changeSet: ({ id: string; status: ChangeSetStatus } & Counts) | null;
+  lastJob: { name: string; status: string; ended: number | null } | null;
+  failedJob: { id: number; name: string; ended: number | null } | null; baseline: string | null; plugin: number;
 }
 
 export interface Proposal {
@@ -97,11 +99,12 @@ export interface ProjectState {
 
 export interface PluginConnection { fileName: string | null; created: number; lastSeen: number | null }
 
+export interface Counts { total: number; pending: number; approved: number; rejected: number }
 export type ChangeSetStatus = 'analysing' | 'open' | 'applying' | 'applied' | 'failed' | 'superseded' | 'discarded';
 export interface ChangeSet {
   id: string; projectId: string; source: 'app' | 'plugin'; status: ChangeSetStatus; exportFile: string; exportVersion: string;
   baselineVersion: string | null; fileName: string; createdBy: string | null; created: number; applied: number | null; note: string | null;
-  counts?: { total: number; pending: number; approved: number; rejected: number };
+  counts?: Counts;
 }
 export type ItemStatus = 'pending' | 'approved' | 'rejected' | 'applied';
 export interface Item {

@@ -46,7 +46,7 @@ function Rail() {
         <RailItem key={d.screen} to={href(id, d.screen)} label={d.label} icon={d.icon} active={route.project === id && (route.screen === d.screen || (d.screen === 'overview' && route.screen === 'setup'))} badge={d.screen === 'changes' ? p?.pending : undefined} />
       ))}
       <span className="grow" />
-      <RailItem to={id ? href(id, 'jobs') : '#/settings'} label="Jobs" icon="jobs" active={route.screen === 'jobs'} />
+      {id && <RailItem to={href(id, 'jobs')} label="Jobs" icon="jobs" active={route.screen === 'jobs'} />}
       <RailItem to="#/settings" label="Settings" icon="settings" active={route.screen === 'settings'} />
     </nav>
   );
@@ -93,19 +93,19 @@ function JobIndicator() {
   );
 }
 
-const TITLES: Record<string, string> = {
-  dashboard: 'ds-sync', settings: 'Settings', overview: 'Overview', setup: 'Project setup', changes: 'Changes', components: 'Components',
-  sync: 'Sync', quality: 'Quality', ai: 'AI', jobs: 'Jobs',
-};
-
 function TopBar() {
   const route = useRoute();
   const { settings, saveSettings, connected } = useApp();
   const dark = document.documentElement.classList.contains('dark');
+  // The page names itself (its own heading); the bar says where you are: all projects, or which project.
   return (
     <header className="topbar">
-      <h1 className="title-large topbar-title">{TITLES[route.screen] ?? 'ds-sync'}</h1>
-      <ProjectSwitcher />
+      {route.project ? (
+        <nav className="row" aria-label="Breadcrumb">
+          <a className="crumb" href="#/">Projects</a><Icon name="chevron_right" size={18} className="crumb-sep" />
+          <ProjectSwitcher />
+        </nav>
+      ) : <span className="title-medium">ds-sync</span>}
       <span className="grow" />
       {!connected && <span className="status warning"><Icon name="cloud_off" size={16} /><span>Reconnecting…</span></span>}
       <JobIndicator />

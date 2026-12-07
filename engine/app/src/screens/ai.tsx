@@ -16,7 +16,7 @@ function ProposalCard({ id, p, by }: { id: string; p: Proposal; by: string }) {
   const decide = (action: 'accept' | 'reject') => void runJob(id, 'decisions', { action, sets: [p.set], by: by || undefined }, toast);
   const running = job?.status === 'running';
   return (
-    <Card variant="outlined" title={p.set} subtitle={p.description}
+    <Card title={p.set} subtitle={p.description}
       actions={<>
         {p.confidence != null && <Status tone={p.confidence >= 0.8 ? 'success' : p.confidence >= 0.5 ? 'warning' : 'error'}>confidence {Math.round(p.confidence * 100)}%</Status>}
         <Button kind="text" onClick={() => decide('reject')} disabled={running}>Reject</Button>
@@ -57,7 +57,7 @@ function AgentTest({ id, s }: { id: string; s: ProjectState }) {
   const a = s.agents;
   const ok = (r: NonNullable<NonNullable<ProjectState['agents']>['results']>[number]) => r.written && !r.typeErrors?.length && !r.offSystem?.length && !r.a11y?.length && ['match', 'close'].includes(r.look?.verdict ?? '');
   return (
-    <Card title="Agent test" icon="science" subtitle="Can an AI agent rebuild real screens with this design system? Plan first: you see the cap before anything is spent.">
+    <Card title="Agent test" icon="science" tip="Can an AI agent rebuild real screens with this design system? Plan first: you see the cap before anything is spent.">
       <div className="row wrap">
         <TextField label="At most $ per screen" type="number" value={budget} onValue={(v) => { setBudget(v); setConfirm(false); }} className="narrow" />
         <Button kind="tonal" onClick={() => void runJob(id, 'agent-test-plan', { budget: Number(budget) }, toast)} disabled={running || !s.generated}>Plan</Button>
@@ -95,10 +95,10 @@ export function AiScreen({ id }: { id: string }) {
   const running = job?.status === 'running';
   return (
     <>
-      <PageHeader title="AI" subtitle="Claude proposes; a person decides. Accepted proposals and your corrections are kept, and guide later proposals." />
+      <PageHeader title="AI" tip="Claude proposes; a person decides. Accepted proposals and your corrections are kept, and guide later proposals." />
       {claudeOk === false && <Banner tone="warning">AI steps run Claude Code. Install it once (<code>npm install -g @anthropic-ai/claude-code</code>) and log in, or add an Anthropic API key in Project setup.</Banner>}
       <div className="stack">
-        <Card title="Proposals" icon="ai" subtitle="Names and descriptions for props Figma left unclear. Edit a name, then Accept: your change is kept as a lesson."
+        <Card title="Proposals" icon="ai" tip="Names and descriptions for props Figma left unclear. Edit a name, then Accept: your change is kept as a lesson."
           actions={<>
             <TextField label="At most $ per component" type="number" value={budget} onValue={setBudget} className="narrow" />
             <Button kind="tonal" icon="ai" onClick={() => void runJob(id, 'interpret', { budget: Number(budget) }, toast)} disabled={running || !s.generated || !claudeOk}>Propose</Button>

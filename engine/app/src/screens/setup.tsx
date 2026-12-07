@@ -59,7 +59,7 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
   const ex = s.figma.export;
   if (s.config) {
     return (
-      <Card title="Figma file" icon="link" subtitle="Connected. New exports go through Changes, where you approve them per component.">
+      <Card title="Figma file" icon="figma_file" tip="New exports go through Changes, where they are approved per component." actions={<Status tone="success" icon="check">Connected</Status>}>
         {ex && !ex.error ? (
           <dl className="facts">
             <dt>File</dt><dd><b>{ex.fileName}</b></dd>
@@ -78,7 +78,7 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
     );
   }
   return (
-    <Card title="Connect the Figma file" icon="link" subtitle="The plugin's export is the simplest: no Figma token, no API limits, any Figma plan.">
+    <Card title="Connect the Figma file" icon="figma_file" tip="The plugin's export is the simplest: no Figma token, no API limits, any Figma plan.">
       <div className="stack">
         <div>
           <p className="label-large">What to generate</p>
@@ -123,7 +123,7 @@ function Key({ id, field, label, set, placeholder, help, reload }: { id: string;
 
 function Keys({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
   return (
-    <Card title="Keys" icon="key" subtitle="Saved in the project's .env on this computer and never sent back to this page.">
+    <Card title="Keys" icon="key" tip="Saved in the project's .env on this computer (owner-only, git-ignored), never sent back to this page.">
       <div className="stack">
         <Key id={id} field="figmaToken" label="Figma token" set={s.keys.figma} placeholder="figd_…" help="Only for reading Figma through its API. Not needed with the plugin's export." reload={reload} />
         <md-divider />
@@ -146,7 +146,7 @@ export function PluginCard({ id, s, reload }: { id: string; s: ProjectState; rel
   const create = async () => { try { const c = await post<{ code: string; expires: number }>(`/api/projects/${id}/pairing`); setNow(Date.now()); setCode(c); } catch (e) { toast((e as Error).message); } };
   const revoke = async () => { try { await post(`/api/projects/${id}/pairing/revoke`); toast('Plugin connections removed. Each file pairs again with a new code.'); reload(); } catch (e) { toast((e as Error).message); } };
   return (
-    <Card title="Figma plugin" icon="plugin" subtitle="Designers review changes in Figma and send them here. Pair each computer once.">
+    <Card title="Figma plugin" icon="plugin" tip="Designers review changes in Figma and send them here. Pair each computer once." actions={conns ? <Status tone="success" icon="check">{conns} paired</Status> : undefined}>
       <div className="stack">
         <ol className="steps body-medium">
           <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b>, and choose {s.plugin ? <><code className="break">{s.plugin}</code> <md-icon-button aria-label="Copy the path" onClick={() => void copyText(s.plugin!, toast)}><Icon name="copy" size={20} /></md-icon-button></> : <>the <code>manifest.json</code> in the <code>plugin/</code> folder of ds-sync</>}</li>
@@ -185,7 +185,7 @@ function ProjectCard({ id, s }: { id: string; s: ProjectState }) {
   const rename = async () => { try { await post(`/api/projects/${id}/rename`, { name }); toast('Renamed.'); refresh(); } catch (e) { toast((e as Error).message); } };
   const remove = async () => { try { await post(`/api/projects/${id}/remove`); toast('Removed from the list. The folder is unchanged.'); refresh(); go('#/'); } catch (e) { toast((e as Error).message); } };
   return (
-    <Card title="Project" icon="folder" variant="outlined">
+    <Card title="Project" icon="folder">
       <div className="stack">
         <dl className="facts"><dt>Folder</dt><dd><code className="break">{s.project.dir}</code></dd><dt>ds-sync</dt><dd>v{s.version}</dd></dl>
         <div className="row"><TextField className="grow" label="Name" value={name} onValue={setName} onEnter={() => void rename()} /><Button kind="tonal" onClick={() => void rename()} disabled={!name.trim() || name === s.project.name}>Rename</Button></div>
@@ -205,7 +205,20 @@ export function SetupScreen({ id }: { id: string }) {
   if (!s) return <Loading />;
   return (
     <>
-      <PageHeader title={s.project.name} subtitle="Connect Figma, choose what to generate, add keys and pair the plugin." back={href(id)} />
+      <PageHeader title="Project setup" back={href(id)} />
+      <ol className="stepper" aria-label="Setup steps">
+        {[
+          { done: !!s.config, label: 'Connect Figma', hint: s.figma.export?.fileName ?? 'Upload the export' },
+          { done: !!s.generated, label: 'Generate', hint: s.generated ? `${s.generated.components} components` : 'Build & verify' },
+          { done: s.pluginConnections.length > 0, label: 'Pair the plugin', hint: s.pluginConnections.length ? `${s.pluginConnections.length} paired` : 'Optional' },
+          { done: s.keys.anthropic || !!s.claude, label: 'AI', hint: s.keys.anthropic ? 'API key set' : s.claude ? 'Claude Code login' : 'Optional' },
+        ].map((x, i) => (
+          <li key={x.label} className={x.done ? 'done' : ''}>
+            <span className="n">{x.done ? <Icon name="check" size={16} /> : i + 1}</span>
+            <span className="min0"><span className="title-small" style={{ display: 'block' }}>{x.label}</span><span className="body-small muted ellipsis" style={{ display: 'block' }}>{x.hint}</span></span>
+          </li>
+        ))}
+      </ol>
       <div className="columns">
         <div className="stack">
           <Connect id={id} s={s} reload={reload} />

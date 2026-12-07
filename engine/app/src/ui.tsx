@@ -163,8 +163,8 @@ export function Status({ tone, icon, children, title }: { tone: Tone; icon?: Ico
 }
 export const Tag = ({ children, title }: { children: ReactNode; title?: string }) => <span className="tag" title={title}>{children}</span>;
 
-export function Card({ title, subtitle, icon, actions, children, className, variant = 'filled', id }: {
-  title?: ReactNode; subtitle?: ReactNode; icon?: IconName; actions?: ReactNode; children?: ReactNode; className?: string; variant?: 'filled' | 'outlined' | 'elevated'; id?: string;
+export function Card({ title, subtitle, icon, actions, children, className, variant = 'outlined', id, tip }: {
+  title?: ReactNode; subtitle?: ReactNode; icon?: IconName; actions?: ReactNode; children?: ReactNode; className?: string; variant?: 'filled' | 'outlined' | 'elevated'; id?: string; tip?: ReactNode;
 }) {
   return (
     <section className={`card ${variant} ${className ?? ''}`} id={id}>
@@ -172,7 +172,7 @@ export function Card({ title, subtitle, icon, actions, children, className, vari
         <header className="card-head">
           {icon && <span className="card-icon"><Icon name={icon} /></span>}
           <div className="grow">
-            {title && <h2 className="title-medium">{title}</h2>}
+            {title && <h2 className="title-medium row">{title}{tip && <InfoTip text={tip} />}</h2>}
             {subtitle && <p className="body-medium muted">{subtitle}</p>}
           </div>
           {actions && <div className="card-actions">{actions}</div>}
@@ -182,6 +182,27 @@ export function Card({ title, subtitle, icon, actions, children, className, vari
     </section>
   );
 }
+
+/** An info icon with its explanation on hover or focus, instead of a paragraph on the page. */
+export function InfoTip({ text }: { text: ReactNode }) {
+  return (
+    <span className="tip" tabIndex={0} role="note">
+      <Icon name="info" size={16} />
+      <span className="tip-text" role="tooltip">{text}</span>
+    </span>
+  );
+}
+
+/** A small fact next to a page title: icon and text, optionally a link; the long form on hover. */
+export function MetaChip({ icon, children, title, href, target, onClick }: { icon: IconName; children: ReactNode; title?: string; href?: string; target?: string; onClick?: () => void }) {
+  const body = <><Icon name={icon} size={16} /><span>{children}</span></>;
+  if (href) return <a className="meta-chip" href={href} target={target} title={title}>{body}</a>;
+  if (onClick) return <button type="button" className="meta-chip" style={{ border: 0, cursor: 'pointer', font: 'inherit' }} onClick={onClick} title={title}>{body}</button>;
+  return <span className="meta-chip" title={title}>{body}</span>;
+}
+
+/** A folder by its name; the full path on hover. */
+export const folderName = (dir: string) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
 
 export function Empty({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
@@ -194,13 +215,14 @@ export function Empty({ icon, title, children, action }: { icon: IconName; title
   );
 }
 
-export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string }) {
+export function PageHeader({ title, subtitle, actions, back, meta, tip }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string; meta?: ReactNode; tip?: ReactNode }) {
   return (
     <div className="page-head">
       {back && <IconButton icon="arrow_back" label="Back" href={back} />}
       <div className="grow">
-        <h1 className="headline-small">{title}</h1>
+        <h1 className="headline-small row">{title}{tip && <InfoTip text={tip} />}</h1>
         {subtitle && <p className="body-medium muted">{subtitle}</p>}
+        {meta && <div className="meta">{meta}</div>}
       </div>
       {actions && <div className="row wrap">{actions}</div>}
     </div>
@@ -235,13 +257,14 @@ export const PROJECT_STATUS: Record<ProjectStatus, { label: string; tone: Tone; 
   'not-set-up': { label: 'Not set up', tone: 'neutral', icon: 'schedule' },
   working: { label: 'Working', tone: 'info', icon: 'hourglass' },
   'changes-pending': { label: 'Changes to review', tone: 'warning', icon: 'pending' },
-  failing: { label: 'Last job failed', tone: 'error', icon: 'error' },
-  'not-generated': { label: 'Not generated', tone: 'neutral', icon: 'code' },
+  failing: { label: 'Needs a fix', tone: 'error', icon: 'error' },
+  'not-generated': { label: 'Not generated yet', tone: 'neutral', icon: 'code' },
+  drift: { label: 'Drift', tone: 'warning', icon: 'warning' },
   'in-sync': { label: 'In sync', tone: 'success', icon: 'check_circle' },
 };
 export const CS_STATUS: Record<ChangeSetStatus, { label: string; tone: Tone; icon: IconName }> = {
   analysing: { label: 'Comparing', tone: 'info', icon: 'hourglass' },
-  open: { label: 'Open for review', tone: 'warning', icon: 'pending' },
+  open: { label: 'In review', tone: 'warning', icon: 'pending' },
   applying: { label: 'Applying', tone: 'info', icon: 'hourglass' },
   applied: { label: 'Applied', tone: 'success', icon: 'check_circle' },
   failed: { label: 'Failed', tone: 'error', icon: 'error' },

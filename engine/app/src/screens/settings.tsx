@@ -3,10 +3,9 @@
 import { useEffect, useState } from 'react';
 
 import { useApp } from '../store.tsx';
-import { DEFAULT_SEED } from '../theme/scheme.ts';
-import { Button, Card, Loading, PageHeader, Segmented, TextField } from '../ui.tsx';
-
-const SEEDS = [DEFAULT_SEED, '#0B57D0', '#146C2E', '#9C4146', '#8A5100', '#006A6A', '#5B5F71'];
+import { SEEDS } from '../theme/scheme.ts';
+import { KINDS } from '../viz.tsx';
+import { Button, Card, Icon, Loading, PageHeader, Segmented, TextField } from '../ui.tsx';
 
 export function SettingsScreen() {
   const { settings, saveSettings, toast } = useApp();
@@ -17,27 +16,29 @@ export function SettingsScreen() {
   const seed = (s: string) => void saveSettings({ seed: s }).catch((e: Error) => toast(e.message));
   return (
     <>
-      <PageHeader title="Settings" subtitle="For this computer." />
+      <PageHeader title="Settings" tip="For this computer." />
       <div className="columns">
         <div className="stack">
-          <Card title="You" icon="person" subtitle="Recorded with your approvals and the jobs you start.">
+          <Card title="You" icon="person" tip="Recorded with your approvals and the jobs you start.">
             <div className="row"><TextField className="grow" label="Your name" value={name} onValue={setName} onEnter={() => void saveName()} maxLength={80} /><Button kind="tonal" onClick={() => void saveName()} disabled={name.trim() === settings.name}>Save</Button></div>
           </Card>
-          <Card title="Theme" icon="palette" subtitle="Material 3: every colour role comes from one seed colour, in light and dark.">
+          <Card title="Theme" icon="palette" tip="Material 3: every colour comes from one seed, kept calm (low chroma) in light and dark.">
             <div className="stack">
               <Segmented label="Theme" value={settings.theme} onChange={(theme) => void saveSettings({ theme })}
                 options={[{ value: 'light', label: 'Light', icon: 'light_mode' }, { value: 'dark', label: 'Dark', icon: 'dark_mode' }, { value: 'system', label: 'System', icon: 'auto_mode' }]} />
-              <div className="row wrap seeds" role="radiogroup" aria-label="Seed colour">
-                {SEEDS.map((s) => (
-                  <button key={s} type="button" role="radio" aria-checked={settings.seed.toLowerCase() === s.toLowerCase()} aria-label={`Seed colour ${s}`} className="seed" style={{ background: s }} onClick={() => seed(s)}>
+              <div className="seeds" role="radiogroup" aria-label="Seed colour">
+                {SEEDS.map((x) => (
+                  <button key={x.hex} type="button" role="radio" aria-checked={settings.seed.toLowerCase() === x.hex.toLowerCase()} className="seed" onClick={() => seed(x.hex)}>
                     <md-ripple />
+                    <span className="seed-dot" style={{ background: x.hex }} />{x.name}
                   </button>
                 ))}
-                <label className="seed custom" title="Choose any colour">
+                <label className="seed custom" title="Any colour (kept calm)">
+                  <span className="seed-dot" />{SEEDS.some((x) => x.hex.toLowerCase() === settings.seed.toLowerCase()) ? 'Custom' : <code>{settings.seed}</code>}
                   <input type="color" value={settings.seed} onChange={(e) => seed(e.target.value)} aria-label="Custom seed colour" />
                 </label>
-                <code>{settings.seed}</code>
               </div>
+              <div className="palette-row" aria-label="Change kinds">{Object.entries(KINDS).filter(([k]) => k !== 'collection').map(([k, v]) => <span key={k} className={`kind k-${v.color}`}><Icon name={v.icon} size={14} />{v.label}</span>)}</div>
               <div className="swatches" aria-hidden="true">
                 {['primary', 'secondary', 'tertiary', 'error', 'primary-container', 'secondary-container', 'tertiary-container', 'surface-container-highest'].map((r) => (
                   <span key={r} className="swatch" style={{ background: `var(--md-sys-color-${r})`, color: `var(--md-sys-color-on-${r.replace('surface-container-highest', 'surface')})` }}>{r}</span>
@@ -47,14 +48,14 @@ export function SettingsScreen() {
           </Card>
         </div>
         <div className="stack">
-          <Card title="Figma plugin" icon="plugin" variant="outlined">
+          <Card title="Figma plugin" icon="plugin">
             <ol className="steps body-medium">
               <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b> and choose <code>figma-plugin/manifest.json</code> from the ds-sync package (each project's setup page shows the full path).</li>
               <li>In the plugin, <b>Connection</b>: type the pairing code from the project's setup page.</li>
               <li>The plugin talks only to this app on <code>localhost:4600</code>. Without it, it saves a .zip you upload here.</li>
             </ol>
           </Card>
-          <Card title="About" icon="info" variant="outlined">
+          <Card title="About" icon="info">
             <dl className="facts">
               <dt>ds-sync</dt><dd>v{settings.version}</dd>
               <dt>Data</dt><dd>Projects, change sets and history in <code>~/.ds-sync/studio.db</code>; approved state in each project's git (<code>ds-sync.baseline.json</code>).</dd>

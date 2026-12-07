@@ -82,6 +82,30 @@ export function readBaseline(p: ProjectRef): BaselineFile | undefined {
 
 export const baselineExport = (p: ProjectRef): string | undefined => (existsSync(paths(p).baselineZip) ? paths(p).baselineZip : undefined);
 
+/**
+ * The export a render comes from: "current" (what the code is generated from), "baseline" (the last sync; before the
+ * first review, the current export), "cs:<id>" (what a change set brought from Figma) or "before:<id>" (what that change set
+ * was compared with).
+ */
+export function exportFor(store: Store, p: ProjectRef, from: string): string | undefined {
+  const [, which, csId] = /^(cs|before):(.+)$/.exec(from) ?? [];
+  const cs = csId ? store.changeSetById(csId) : undefined;
+  if (csId && cs?.projectId !== p.id) return undefined;
+  const file = which === 'cs' ? join(paths(p).out, cs!.exportFile)
+    : which === 'before' ? beforeOf(p, cs!.baselineVersion)
+    : from === 'baseline' ? baselineExport(p) ?? currentExport(p)
+    : from === 'current' ? currentExport(p) : undefined;
+  return file && existsSync(file) ? file : undefined;
+}
+
+/** What a change set was compared with: the baseline of that time (the current one, or an export kept from then). */
+function beforeOf(p: ProjectRef, version: string | null): string | undefined {
+  if (!version || !/^[\w.-]+$/.test(version)) return undefined;
+  if (readBaseline(p)?.version === version) return baselineExport(p);
+  const kept = join(paths(p).exports, `${version}.zip`);
+  return existsSync(kept) ? kept : undefined;
+}
+
 /** The fingerprints as the baseline file keeps them. */
 const fingerprintTables = (fp: FileFingerprints): Pick<BaselineFile, 'sets' | 'collections'> => ({
   sets: Object.fromEntries(Object.entries(fp.sets).map(([id, s]) => [id, { name: s.name, page: s.page, type: s.type, hash: s.fp.hash, parts: s.fp.parts }])),
@@ -261,8 +285,8 @@ export async function analyse(store: Store, p: ProjectRef, changeSetId: string, 
     }
     store.setChangeSetStatus(cs.id, 'open', items.length ? null : 'Nothing changed in the components ds-sync generates.');
     const decided = items.filter((i) => i.status !== 'pending').length;
-    log(`${items.length} change(s): ${items.map((i) => i.name).join(', ') || 'none'}${decided ? ` (${decided} already reviewed in Figma)` : ''}.`);
-    store.event(p.id, 'ds-sync', 'changeset.analysed', `${items.length} change(s) to review in "${cs.fileName}"${decided ? `, ${decided} reviewed by the designer` : ''}.`, cs.id);
+    log(`${plural(items.length, 'change')}: ${items.map((i) => i.name).join(', ') || 'none'}${decided ? ` (${decided} already reviewed in Figma)` : ''}.`);
+    store.event(p.id, 'ds-sync', 'changeset.analysed', `${plural(items.length, 'change')} to review in "${cs.fileName}"${decided ? `, ${decided} reviewed by the designer` : ''}.`, cs.id);
     return items;
   } catch (err) {
     store.setChangeSetStatus(cs.id, 'failed', err instanceof Error ? err.message : String(err));
@@ -425,7 +449,7 @@ export function prepareApply(store: Store, p: ProjectRef, changeSetId: string, l
     if (existsSync(f.target)) copyFileSync(f.target, f.backup);
     copyFileSync(f.composed, f.target);
     ensureExportConfigured(p, f.target);
-    log(`Composed ${relative(p.dir, f.target)}: ${items.filter((i) => i.status === 'approved').length} approved change(s) applied, ${items.filter((i) => i.status !== 'approved').length} kept as synced before (${c.reverted.length} Figma node(s) put back).`);
+    log(`Composed ${relative(p.dir, f.target)}: ${plural(items.filter((i) => i.status === 'approved').length, 'approved change')} applied, ${items.filter((i) => i.status !== 'approved').length} kept as synced before (${plural(c.reverted.length, 'Figma node')} put back).`);
     return c;
   } catch (err) {
     store.setChangeSetStatus(cs.id, 'open', `Apply failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -449,7 +473,7 @@ export function finishApply(store: Store, p: ProjectRef, changeSetId: string, ok
     writeBaseline(p, f.composed, { changeSet: cs.id });
     for (const i of store.items(cs.id)) if (i.status === 'approved') store.setItemStatus(i.id, 'applied', i.decidedBy, i.source, i.note);
     store.setChangeSetStatus(cs.id, 'applied');
-    store.event(p.id, by, 'changeset.applied', `Applied ${store.items(cs.id).filter((i) => i.status === 'applied').length} approved change(s); the baseline moved forward.`, cs.id);
+    store.event(p.id, by, 'changeset.applied', `Applied ${plural(store.items(cs.id).filter((i) => i.status === 'applied').length, 'approved change')}; the last sync moved forward.`, cs.id);
   } else {
     if (existsSync(f.backup)) copyFileSync(f.backup, f.target);
     store.setChangeSetStatus(cs.id, 'open', `Apply failed${error ? `: ${error}` : ''}. The previous export is back; nothing changed.`);
@@ -483,6 +507,9 @@ export function pluginBaseline(p: ProjectRef): PluginBaseline {
   }
   return { version: null, syncedAt: null, sets: {}, collections: {} };
 }
+
+/** "1 change", "2 changes". */
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** Size of a file, for display. */
 export const sizeOf = (f: string) => (existsSync(f) ? statSync(f).size : 0);

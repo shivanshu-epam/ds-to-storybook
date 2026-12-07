@@ -210,22 +210,41 @@ export class ProjectContext {
     const contract = this.contract();
     const open = this.s.store.changeSets(this.id, 5).find((x) => x.status === 'open' || x.status === 'analysing' || x.status === 'applying');
     const pending = this.s.store.pendingCount(this.id);
-    const lastJob = this.s.store.jobs(this.id, 1)[0];
+    const jobs = this.s.store.jobs(this.id, 20);
+    const lastJob = jobs[0];
+    // Only a job that builds or checks the code says whether the project is failing (not Storybook or AI).
+    const lastCodeJob = jobs.find((j) => CODE_JOBS.has(j.name));
     const failing = q?.gates?.filter((g) => g.status === 'fail').map((g) => g.title) ?? [];
-    const status = !c ? 'not-set-up' : open?.status === 'applying' || open?.status === 'analysing' ? 'working' : pending ? 'changes-pending' : lastJob?.status === 'failed' ? 'failing' : !contract ? 'not-generated' : 'in-sync';
+    const reviewed = this.reviewSet();
+    const drift = reviewed?.status === 'applied' ? this.s.store.items(reviewed.id).filter((i) => i.status === 'rejected').length : 0;
+    const status = !c ? 'not-set-up' : open?.status === 'applying' || open?.status === 'analysing' ? 'working' : pending ? 'changes-pending'
+      : lastCodeJob?.status === 'failed' ? 'failing' : !contract ? 'not-generated' : drift ? 'drift' : 'in-sync';
     return {
       id: this.id, name: this.name(), dir: this.dir, status,
       fileName: (this.exportDetails(c)?.fileName as string | undefined) ?? null,
       components: contract?.components?.length ?? 0,
       gates: q?.gates?.map((g) => ({ id: g.id, title: g.title, status: g.status, value: g.value })) ?? [],
-      failing, pending, changeSet: open ? { id: open.id, status: open.status } : null,
+      failing, pending, drift,
+      changeSet: open ? { id: open.id, status: open.status, ...this.counts(open.id) } : null,
       lastJob: lastJob ? { name: lastJob.name, status: lastJob.status, ended: lastJob.ended } : null,
+      failedJob: lastCodeJob?.status === 'failed' ? { id: lastCodeJob.id, name: lastCodeJob.name, ended: lastCodeJob.ended } : null,
       baseline: readBaseline(this.ref)?.syncedAt ?? null,
       plugin: this.s.store.pluginConnections(this.id).length,
     };
   }
 
   // ---- registry ---------------------------------------------------------------------------------------------------
+
+  /** The change set that says where each component stands: the newest one open, being applied, or applied. */
+  private counts(cs: string) {
+    const items = this.s.store.items(cs);
+    const n = (...st: string[]) => items.filter((i) => st.includes(i.status)).length;
+    return { total: items.length, pending: n('pending'), approved: n('approved', 'applied'), rejected: n('rejected') };
+  }
+
+  private reviewSet() {
+    return this.s.store.changeSets(this.id, 10).find((x) => x.status === 'open' || x.status === 'applying' || x.status === 'applied');
+  }
 
   /** Every generated component with its Figma source, Storybook location, status and open quality items. */
   registry() {
@@ -234,7 +253,7 @@ export class ProjectContext {
     const open = q?.gates?.flatMap((g) => (g.open ?? []).map((o) => ({ gate: g.title, text: o }))) ?? [];
     const ir = readJson<{ components: { nodeId: string; name: string; page: string; variants: unknown[]; properties: unknown[] }[] }>(join(this.out, 'figma-ir.auto.json'));
     const sets = new Map((ir?.components ?? []).map((s) => [s.nodeId, s]));
-    const latest = this.s.store.changeSets(this.id, 1)[0];
+    const latest = this.reviewSet();
     const items = latest ? this.s.store.items(latest.id) : [];
     const sb = this.s.storybook.running ? this.s.storybook.url : null;
     return (contract?.components ?? []).map((c) => {
@@ -472,6 +491,9 @@ export class ProjectContext {
     };
   }
 }
+
+/** Jobs that build or check the code: their failure is the project's. */
+const CODE_JOBS = new Set(['build', 'generate', 'apply', 'tests', 'visual', 'quality', 'analyse']);
 
 /** Storybook's id for a title: "Components/Button/Button" → "components-button-button". */
 export const storyId = (title: string) => title.toLowerCase().replace(/[^a-z0-9/]+/g, '-').replace(/\//g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');

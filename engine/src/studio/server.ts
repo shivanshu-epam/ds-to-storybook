@@ -12,7 +12,7 @@
  * (owner-only, git-ignored) and never sent back to the page. /plugin/* is the one exception for the Figma plugin's
  * null-origin iframe: CORS "*", and a bearer token from pairing (see plugin-api.ts).
  */
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { spawn as nodeSpawn } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -23,11 +23,12 @@ import { fileURLToPath } from 'node:url';
 
 import { claudeAvailable } from '../ai/interpret.ts';
 import { VERSION } from '../version.ts';
-import { analyse, decide, finishApply, ingest, prepareApply } from './changesets.ts';
+import { analyse, decide, exportFor, finishApply, ingest, prepareApply } from './changesets.ts';
 import { body, HttpError, send, str } from './http.ts';
 import { Busy, JobRunner, StorybookServer, type JobSnapshot, type Spawner, type Step } from './jobs.ts';
 import { CORS, pluginRoute } from './plugin-api.ts';
 import { ProjectContext, type Shared } from './project.ts';
+import { renderOf } from './renders.ts';
 import { Store, studioHome } from './store.ts';
 
 export { pluginManifest, reactDir } from './project.ts';
@@ -332,10 +333,30 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         if (pm) return serveFile(res, decodeURIComponent(pm[2]!), project(pm[1]!).out, REPORT_CSP);
         return serveFile(res, decodeURIComponent(path.slice('/files/'.length)), def.out, REPORT_CSP);
       }
+      // Figma's renders of a component, for <img> tags (which send the cookie, not the header).
+      if (req.method === 'GET' && path.startsWith('/render/')) {
+        if (!sameToken(cookie(req, 'ds_sync_studio') ?? url.searchParams.get('t') ?? undefined, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
+        const rm = /^\/render\/p\/([^/]+)$/.exec(path);
+        const set = url.searchParams.get('set');
+        if (!rm || !set) throw new HttpError(404, 'Not found.');
+        const c = project(rm[1]!);
+        const file = exportFor(store, c.ref, url.searchParams.get('from') ?? 'current');
+        const png = file ? renderOf(file, set, url.searchParams.get('variant') ?? undefined) : undefined;
+        if (!png) throw new HttpError(404, 'No render of this component in the export.');
+        // Revalidated every time: "current" and "baseline" change when a change set is applied.
+        const etag = `"${createHash('sha1').update(png).digest('base64url')}"`;
+        const headers = { etag, 'cache-control': 'private, no-cache', 'x-content-type-options': 'nosniff' };
+        if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+        res.writeHead(200, { ...headers, 'content-type': 'image/png', 'content-length': String(png.length) });
+        res.end(png);
+        return;
+      }
       if (!path.startsWith('/api/')) throw new HttpError(404, 'Not found.');
       // EventSource cannot send headers: the event stream takes the token in the query.
       const given = (req.headers['x-ds-sync-token'] as string | undefined) ?? (path === '/api/events' ? url.searchParams.get('t') ?? undefined : undefined);
       if (!sameToken(given, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
+      // The cookie lets <img> and report links (which cannot send the header) through; set it on the first call.
+      if (cookie(req, 'ds_sync_studio') !== token) res.setHeader('set-cookie', `ds_sync_studio=${token}; HttpOnly; SameSite=Strict; Path=/`);
 
       if (req.method === 'GET' && path === '/api/events') {
         res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -356,7 +377,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
-      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { name: me(), seed: store.setting('seed') ?? '#6750A4', theme: store.setting('theme') ?? 'system', version: VERSION });
+      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { name: me(), seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);
       switch (path) {
@@ -366,7 +387,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
           const name = str(b.name, 'name', 80);
           const seed = str(b.seed, 'seed', 7);
           const theme = str(b.theme, 'theme', 10);
-          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #6750A4.');
+          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #5A6596.');
           if (theme && !['light', 'dark', 'system'].includes(theme)) throw new HttpError(400, 'theme must be light, dark or system.');
           if (name !== undefined) store.setSetting('name', name.trim());
           if (seed) store.setSetting('seed', seed);

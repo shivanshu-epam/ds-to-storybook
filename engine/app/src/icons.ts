@@ -67,6 +67,25 @@ import i_task_alt from '@material-symbols/svg-400/outlined/task_alt.svg?raw';
 import i_fact_check from '@material-symbols/svg-400/outlined/fact_check.svg?raw';
 import i_build from '@material-symbols/svg-400/outlined/build.svg?raw';
 
+import i_tune from '@material-symbols/svg-400/outlined/tune.svg?raw';
+import i_grid_view from '@material-symbols/svg-400/outlined/grid_view.svg?raw';
+import i_view_list from '@material-symbols/svg-400/outlined/view_list.svg?raw';
+import i_format_paint from '@material-symbols/svg-400/outlined/format_paint.svg?raw';
+import i_text_fields from '@material-symbols/svg-400/outlined/text_fields.svg?raw';
+import i_notes from '@material-symbols/svg-400/outlined/notes.svg?raw';
+import i_data_object from '@material-symbols/svg-400/outlined/data_object.svg?raw';
+import i_compare from '@material-symbols/svg-400/outlined/compare.svg?raw';
+import i_arrow_forward from '@material-symbols/svg-400/outlined/arrow_forward.svg?raw';
+import i_image from '@material-symbols/svg-400/outlined/image.svg?raw';
+import i_bolt from '@material-symbols/svg-400/outlined/bolt.svg?raw';
+import i_swap_horiz from '@material-symbols/svg-400/outlined/swap_horiz.svg?raw';
+import i_contrast from '@material-symbols/svg-400/outlined/contrast.svg?raw';
+import i_layers from '@material-symbols/svg-400/outlined/layers.svg?raw';
+import i_merge from '@material-symbols/svg-400/outlined/merge.svg?raw';
+import i_figma_file from '@material-symbols/svg-400/outlined/draft.svg?raw';
+import i_keyboard from '@material-symbols/svg-400/outlined/keyboard.svg?raw';
+import i_filter from '@material-symbols/svg-400/outlined/filter_list.svg?raw';
+
 const RAW = {
   home: i_home,
   overview: i_overview,
@@ -134,6 +153,24 @@ const RAW = {
   task_alt: i_task_alt,
   fact_check: i_fact_check,
   build: i_build,
+  tune: i_tune,
+  grid_view: i_grid_view,
+  view_list: i_view_list,
+  format_paint: i_format_paint,
+  text_fields: i_text_fields,
+  notes: i_notes,
+  data_object: i_data_object,
+  compare: i_compare,
+  arrow_forward: i_arrow_forward,
+  image: i_image,
+  bolt: i_bolt,
+  swap_horiz: i_swap_horiz,
+  contrast: i_contrast,
+  layers: i_layers,
+  merge: i_merge,
+  figma_file: i_figma_file,
+  keyboard: i_keyboard,
+  filter: i_filter,
 };
 
 export type IconName = keyof typeof RAW;
