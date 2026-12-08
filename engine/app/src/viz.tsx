@@ -163,7 +163,13 @@ function useWidth<T extends HTMLElement>() {
  * are drawn at one scale (as large as fits, at most the render's own pixels), so a component that grew looks bigger, and
  * the layers line up.
  */
-export function Compare({ before, after, label }: { before: string | null; after: string | null; label: string }) {
+export function Compare({ before, after, label, labels = ['Last sync', 'From Figma'], only = ['Last sync (removed in Figma)', 'New in Figma'], height = STAGE_H }: {
+  before: string | null; after: string | null; label: string;
+  /** The stage's height in px (larger in a dialog). */
+  height?: number;
+  /** What the two renders are (default: the last sync and Figma); `only` when just one exists. */
+  labels?: [string, string]; only?: [string, string];
+}) {
   const [mode, setMode] = useState<CompareMode>('side');
   const [at, setAt] = useState(50);
   const [broken, setBroken] = useState<Record<string, boolean>>({});
@@ -177,7 +183,7 @@ export function Compare({ before, after, label }: { before: string | null; after
   const maxW = Math.max(1, ...loaded.map((d) => d[0]));
   const maxH = Math.max(1, ...loaded.map((d) => d[1]));
   const room = (mode === 'side' && b && a ? (width - 12) / 2 : width) - 24;
-  const scale = Math.min(1, room / maxW, (STAGE_H - 24) / maxH); // at most Figma's @2x pixels, one to one
+  const scale = Math.min(1, room / maxW, (height - 24) / maxH); // at most Figma's @2x pixels, one to one
   const img = (u: string) => {
     const d = dims[u];
     return (
@@ -190,8 +196,8 @@ export function Compare({ before, after, label }: { before: string | null; after
   if (!b || !a) {
     return (
       <figure className="compare single" ref={ref}>
-        <div className="compare-stage checker">{img((a ?? b)!)}</div>
-        <figcaption><span className={`compare-tag ${a ? 'after' : 'before'}`}>{a ? 'New in Figma' : 'Last sync (removed in Figma)'}</span></figcaption>
+        <div className="compare-stage checker" style={{ height }}>{img((a ?? b)!)}</div>
+        <figcaption><span className={`compare-tag ${a ? 'after' : 'before'}`}>{a ? only[1] : only[0]}</span></figcaption>
       </figure>
     );
   }
@@ -206,25 +212,25 @@ export function Compare({ before, after, label }: { before: string | null; after
       </div>
       {mode === 'side' && (
         <div className="compare-side">
-          <div><span className="compare-tag before">Last sync</span><div className="compare-stage checker">{img(b)}</div></div>
-          <div><span className="compare-tag after">From Figma</span><div className="compare-stage checker">{img(a)}</div></div>
+          <div><span className="compare-tag before">{labels[0]}</span><div className="compare-stage checker" style={{ height }}>{img(b)}</div></div>
+          <div><span className="compare-tag after">{labels[1]}</span><div className="compare-stage checker" style={{ height }}>{img(a)}</div></div>
         </div>
       )}
       {mode === 'swipe' && (
         <div className="compare-swipe">
-          <div className="compare-stage checker layered">
+          <div className="compare-stage checker layered" style={{ height }}>
             <div className="layer">{img(b)}</div>
             <div className="layer" style={{ clipPath: `inset(0 0 0 ${at}%)` }}>{img(a)}</div>
             <span className="swipe-handle" style={{ left: `${at}%` }} aria-hidden="true" />
           </div>
-          <label className="swipe-range" htmlFor={id}><span className="compare-tag before">Last sync</span>
-            <input id={id} type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label="Swipe between the last sync and Figma" />
-            <span className="compare-tag after">From Figma</span></label>
+          <label className="swipe-range" htmlFor={id}><span className="compare-tag before">{labels[0]}</span>
+            <input id={id} type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label={`Swipe between ${labels[0]} and ${labels[1]}`} />
+            <span className="compare-tag after">{labels[1]}</span></label>
         </div>
       )}
       {mode === 'diff' && (
         <div className="compare-diff">
-          <div className="compare-stage black layered"><div className="layer">{img(b)}</div><div className="layer diff">{img(a)}</div></div>
+          <div className="compare-stage black layered" style={{ height }}><div className="layer">{img(b)}</div><div className="layer diff">{img(a)}</div></div>
           <p className="body-small muted">Unchanged pixels are black; what changed lights up.</p>
         </div>
       )}

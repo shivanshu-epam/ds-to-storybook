@@ -116,9 +116,9 @@ export function Select({ label, value, options, onValue, className }: { label: s
   );
 }
 
-export function Dialog({ open, onClose, headline, icon, children, actions }: { open: boolean; onClose: () => void; headline: ReactNode; icon?: IconName; children: ReactNode; actions: ReactNode }) {
+export function Dialog({ open, onClose, headline, icon, children, actions, wide }: { open: boolean; onClose: () => void; headline: ReactNode; icon?: IconName; children: ReactNode; actions: ReactNode; wide?: boolean }) {
   return (
-    <md-dialog open={open} ref={on('closed', () => onClose())}>
+    <md-dialog open={open} className={wide ? 'wide' : undefined} ref={on('closed', () => onClose())}>
       {icon && <Icon name={icon} slot="icon" />}
       <div slot="headline">{headline}</div>
       <div slot="content" className="dialog-content">{children}</div>
@@ -281,9 +281,10 @@ export const GATE_STATUS = (s: string): { tone: Tone; icon: IconName; label: str
   s === 'pass' ? { tone: 'success', icon: 'check_circle', label: 'Pass' } : s === 'not run' ? { tone: 'neutral', icon: 'schedule', label: 'Not run' } : { tone: 'error', icon: 'error', label: s === 'fail' ? 'Fail' : s };
 export const GATE_NAMES: Record<string, string> = { complete: 'Complete', works: 'Works', looks: 'Looks right', sourced: 'Sourced', accurate: 'Matches Figma' };
 export const JOB_NAMES: Record<string, string> = {
-  build: 'Build & verify', check: 'Check & fix', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
+  build: 'Build & verify', check: 'Run everything', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
   changes: 'What changed in Figma', review: 'Review files', interpret: 'AI proposals', decisions: 'Decision', 'agent-test-plan': 'Agent test plan',
   'agent-test': 'Agent test', analyse: 'Compare with the last sync', apply: 'Apply approved changes',
+  drupal: 'Drupal theme', 'drupal-check': 'Drupal vs Storybook', 'agents-init': 'Add to my app', 'brain-share': 'Save learning to share',
 };
 export const JOB_STATUS = (s: string): { tone: Tone; icon: IconName; label: string } =>
   s === 'done' ? { tone: 'success', icon: 'check_circle', label: 'Done' } : s === 'failed' ? { tone: 'error', icon: 'error', label: 'Failed' } : s === 'stopped' ? { tone: 'warning', icon: 'stop', label: 'Stopped' } : { tone: 'info', icon: 'hourglass', label: 'Running' };

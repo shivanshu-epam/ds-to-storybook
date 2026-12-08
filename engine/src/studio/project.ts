@@ -2,10 +2,11 @@
  * One project in the studio: a folder with (or about to get) a ds-sync.config.json. What the app shows about it and
  * the jobs it can run. Each job step is a CLI command a person could type, run in the project's folder.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 
 import { brainSummary } from '../brain/cli.ts';
 import { fixId } from '../check/fixes.ts';
@@ -16,9 +17,11 @@ import { figmaFiles, parseFigmaFileKey, type Config } from '../config.ts';
 import { DECISIONS_FILE, emptyDecisions, hasProposals, type DecisionsFile } from '../decisions/decisions.ts';
 import { FigmaClient } from '../figma/client.ts';
 import { ExportReader } from '../figma/export.ts';
+import { machineName } from '../generate/drupal/index.ts';
 import { TEST_REPORTER } from '../generate/project.ts';
 import { buildConfig, ensureIgnored } from '../init.ts';
 import { setEnvValue, writeJson } from '../util/core.ts';
+import { zip } from '../util/zip.ts';
 import { VERSION } from '../version.ts';
 import { readBaseline, type ProjectRef } from './changesets.ts';
 import { HttpError, receiveFile, str } from './http.ts';
@@ -53,6 +56,28 @@ export function reactDir(config: Config): string | undefined {
   if (!g) return undefined;
   const t = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
   return (t.find((x) => x.target === 'react-code') ?? t.find((x) => x.target === 'react'))?.outDir;
+}
+
+/** The Web Components Storybook (the web-components target), which Drupal is built from. */
+export function wcDir(config: Config): string | undefined {
+  const g = config.generate;
+  if (!g) return undefined;
+  const t = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return t.find((x) => x.target === 'web-components')?.outDir;
+}
+
+/** Every file under dir, as paths relative to it (for the Drupal theme's .zip). */
+function filesUnder(dir: string, base = dir): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(join(dir, e.name), base) : e.isFile() ? [relative(base, join(dir, e.name))] : []));
+}
+
+/** A folder for "Add to my app": an existing folder in the home folder. */
+function appFolder(v: unknown): string {
+  const raw = str(v, 'dir', 1000)?.trim();
+  if (!raw) throw new HttpError(400, 'Give the folder of your app (a full path).');
+  const dir = resolve(raw.replace(/^~(?=$|\/)/, homedir()));
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new HttpError(400, `No folder at ${dir}.`);
+  return dir;
 }
 
 /** Where the Figma plugin is: shipped in the npm package (figma-plugin/), or plugin/ in the ds-sync repository. */
@@ -379,6 +404,45 @@ export class ProjectContext {
       }
       case 'storybook':
         return [install(), startSb(true)];
+      case 'drupal': {
+        // The Web Components → their library bundle → a Drupal theme (Single-Directory Components) and the showcase
+        // module → a .zip to hand to the Drupal developer.
+        const wc = wcDir(c);
+        if (!wc) throw new HttpError(409, 'Drupal is built from the Web Components: add them first (Drupal page → Add Web Components).');
+        const wcAbs = join(this.dir, wc);
+        const theme = this.drupalTheme(opts.theme);
+        return [
+          // Generated already, by a ds-sync that writes the library bundle's script: no need to generate again.
+          this.ds('Figma → Storybook (generate)', ['generate'], { skip: () => (existsSync(join(wcAbs, 'custom-elements.json')) && readJson<{ scripts?: Record<string, string> }>(join(wcAbs, 'package.json'))?.scripts?.['build:lib'] ? 'the Web Components are generated' : undefined) }),
+          { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
+          { title: 'Bundle the Web Components (npm run build:lib)', cmd: 'npm', args: ['run', 'build:lib'], cwd: wcAbs },
+          this.ds(`Write the Drupal theme "${theme}" and the showcase module`, ['drupal', '--from', wc, '--dir', 'drupal', '--theme', theme]),
+          { title: 'Pack the theme and the module as a .zip', task: async (log) => { log(`Saved ${relative(this.dir, this.packDrupal(theme))}`); } },
+        ];
+      }
+      case 'drupal-check': {
+        // Drupal against Storybook, state by state: needs the Drupal site (with the theme and module installed) and
+        // starts the Web Components Storybook (in place of the React one).
+        const wc = wcDir(c);
+        if (!wc) throw new HttpError(409, 'Add the Web Components and build the Drupal theme first.');
+        if (!existsSync(join(this.dir, 'drupal', 'ds_sync_showcase', 'cases.json'))) throw new HttpError(409, 'Build the Drupal theme first.');
+        const site = str(opts.url, 'url', 300)?.trim();
+        if (!site || !/^https?:\/\/[^\s]+$/.test(site)) throw new HttpError(400, 'Give the Drupal site\'s address, like http://localhost:8888.');
+        const wcAbs = join(this.dir, wc);
+        return [
+          { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
+          { title: 'Start the Web Components Storybook', task: async (log, signal) => { await storybook.start(wcAbs, join(this.out, 'storybook.log'), log, signal); } },
+          withUrl(this.ds(`Compare Drupal (${site}) with Storybook, state by state`, ['drupal', 'check', '--url', site, '--storybook', 'URL', '--from', wc, '--dir', 'drupal'])),
+        ];
+      }
+      case 'agents-init': {
+        const dir = appFolder(opts.dir);
+        const from = rel ?? wcDir(c);
+        if (!from) throw new HttpError(409, 'Generate the Storybook first.');
+        return [this.ds(`Point the AI agents in ${dir} to this design system`, ['agents', 'init', '--dir', dir, '--from', join(this.dir, from)], { skip: generated })];
+      }
+      case 'brain-share':
+        return [this.ds('Save what the brain learned, to share (counts only)', ['brain', 'share'])];
       case 'changes':
         return [this.ds('What changed in Figma', ['changes'])];
       case 'review':
@@ -499,6 +563,92 @@ export class ProjectContext {
     return { ok: true };
   }
 
+  // ---- Drupal -----------------------------------------------------------------------------------------------------
+
+  /** The theme's machine name: the one given, else ds_<package> (as the CLI names it). */
+  drupalTheme(v?: unknown): string {
+    const given = str(v, 'theme', 60)?.trim();
+    if (given) return machineName(given);
+    const c = this.config();
+    const wc = c ? wcDir(c) : undefined;
+    const contract = wc ? readJson<{ designSystem?: { package?: string } }>(join(this.dir, wc, 'contract.json')) : undefined;
+    return machineName(`ds_${(contract?.designSystem?.package ?? this.name()).replace(/^@[^/]+\//, '')}`);
+  }
+
+  /** drupal/<theme> and drupal/ds_sync_showcase as one .zip in .ds-sync/drupal/, for the app to download. */
+  packDrupal(theme: string): string {
+    const root = join(this.dir, 'drupal');
+    const entries: Record<string, Buffer> = {};
+    for (const dir of [theme, 'ds_sync_showcase']) {
+      if (!existsSync(join(root, dir))) throw new Error(`drupal/${dir} was not written.`);
+      for (const f of filesUnder(join(root, dir))) entries[`${dir}/${f.split(sep).join('/')}`] = readFileSync(join(root, dir, f));
+    }
+    const out = join(this.out, 'drupal', `${theme}.zip`);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, zip(entries));
+    return out;
+  }
+
+  /** What the Drupal page shows: the Web Components, the theme written, its .zip, and the last parity check. */
+  drupal() {
+    const c = this.config();
+    const wc = c ? wcDir(c) : undefined;
+    const wcAbs = wc ? join(this.dir, wc) : undefined;
+    const theme = this.drupalTheme();
+    const root = join(this.dir, 'drupal');
+    const themes = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(root, e.name, `${e.name}.info.yml`))).map((e) => e.name) : [];
+    const built = themes.includes(theme) ? theme : themes[0];
+    const components = built && existsSync(join(root, built, 'components')) ? readdirSync(join(root, built, 'components')).length : 0;
+    const cases = readJson<{ cases?: unknown[] }>(join(root, 'ds_sync_showcase', 'cases.json'))?.cases?.length ?? 0;
+    // Building blocks (parts other components place inside themselves) are not Drupal components of their own.
+    const blocks = wcAbs ? readJson<{ components?: { buildingBlock?: boolean }[] }>(join(wcAbs, 'contract.json'))?.components?.filter((x) => x.buildingBlock).length ?? 0 : 0;
+    const zipFile = built ? join(this.out, 'drupal', `${built}.zip`) : undefined;
+    const parity = readJson<{ results?: { verdict?: string }[] }>(join(this.out, 'drupal', 'drupal-parity.json'));
+    const verdicts: Record<string, number> = {};
+    for (const r of parity?.results ?? []) verdicts[r.verdict ?? 'unknown'] = (verdicts[r.verdict ?? 'unknown'] ?? 0) + 1;
+    return {
+      wc: wc ?? null,
+      generated: !!wcAbs && existsSync(join(wcAbs, 'contract.json')),
+      bundled: !!wcAbs && existsSync(join(wcAbs, 'dist', 'components.js')),
+      defaultTheme: theme,
+      theme: built ? { name: built, components, cases, blocks, dir: join(root, built), zip: zipFile && existsSync(zipFile) ? `/files/p/${encodeURIComponent(this.id)}/drupal/${built}.zip` : null } : null,
+      parity: parity ? { verdicts, total: parity.results?.length ?? 0, report: existsSync(join(this.out, 'drupal', 'DRUPAL-PARITY.md')) ? `/files/p/${encodeURIComponent(this.id)}/drupal/DRUPAL-PARITY.md` : null } : null,
+    };
+  }
+
+  /** Adds the Web Components to the outputs (Drupal and other frameworks use them). The next generate writes them. */
+  addWebComponents(): { outDir: string } {
+    const c = this.config();
+    if (!c) throw new HttpError(409, 'Connect a Figma file first.');
+    const existing = wcDir(c);
+    if (existing) return { outDir: existing };
+    const raw = JSON.parse(readFileSync(this.configPath, 'utf8')) as Config;
+    const g = (raw.generate ??= {} as NonNullable<Config['generate']>);
+    const targets = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir ?? 'storybook' }];
+    const outDir = targets.some((t) => t.outDir === 'storybook-web-components') ? 'web-components' : 'storybook-web-components';
+    g.targets = [...targets, { target: 'web-components', outDir }] as typeof g.targets;
+    writeJson(this.configPath, raw);
+    return { outDir };
+  }
+
+  // ---- AI agents ---------------------------------------------------------------------------------------------------
+
+  /** The generated guide for agents (AGENTS.md) and what the contract holds. */
+  agents() {
+    const c = this.config();
+    const rel = c ? reactDir(c) ?? wcDir(c) : undefined;
+    const dir = rel ? join(this.dir, rel) : undefined;
+    const contract = dir ? readJson<{ components?: { name: string; accuracy?: { accurate?: boolean } }[] }>(join(dir, 'contract.json')) : undefined;
+    const guide = dir && existsSync(join(dir, 'AGENTS.md')) ? readFileSync(join(dir, 'AGENTS.md'), 'utf8') : null;
+    return {
+      dir: rel ?? null,
+      guide,
+      components: contract?.components?.length ?? 0,
+      accurate: contract?.components?.filter((x) => x.accuracy?.accurate).length ?? 0,
+      storybook: this.s.storybook.running ? this.s.storybook.url ?? null : null,
+    };
+  }
+
   // ---- accuracy (ds-sync check) --------------------------------------------------------------------------------
 
   /** The last accuracy account, the fixes in the decisions file (with their ids), and the last check run. */
@@ -512,16 +662,36 @@ export class ProjectContext {
     const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[] }>(join(checkDir(this.dir), 'style.json'));
     return {
       accuracy: a ?? null,
+      renders: this.findingRenders(a),
       fixes, accepted,
       run: style ? { date: style.date ?? null, rounds: style.rounds ?? [], stopped: style.stopped ?? null, added: style.added ?? 0, removed: style.failed?.length ?? 0 } : null,
       report: existsSync(join(checkDir(this.dir), 'engine-report.json')),
     };
   }
 
+  /**
+   * Per Figma variant with a finding: the visual check's renders (Figma's, Storybook's, and the difference), so a person
+   * sees a difference instead of reading it. Paths are served under /files/p/<id>/.
+   */
+  private findingRenders(a: Accuracy | undefined): Record<string, { figma?: string; code?: string; diff?: string; pct?: number }> {
+    const dir = join(this.out, 'visual');
+    const summary = readJson<{ results?: { component: string; nodeId?: string; diff?: number }[] }>(join(dir, 'summary.json'));
+    const want = new Set((a?.findings ?? []).map((f) => f.nodeId).filter(Boolean));
+    const out: Record<string, { figma?: string; code?: string; diff?: string; pct?: number }> = {};
+    for (const r of summary?.results ?? []) {
+      if (!r.nodeId || !want.has(r.nodeId) || out[r.nodeId]) continue;
+      const file = r.nodeId.replace(/[^\w-]/g, '_'); // as the visual check names them
+      const url = (kind: string) => (existsSync(join(dir, r.component, `${file}-${kind}.png`)) ? `/files/p/${encodeURIComponent(this.id)}/visual/${encodeURIComponent(r.component)}/${file}-${kind}.png` : undefined);
+      out[r.nodeId] = { figma: url('figma'), code: url('code'), diff: url('diff'), ...(typeof r.diff === 'number' ? { pct: r.diff } : {}) };
+    }
+    return out;
+  }
+
   /** What the fix loop's brain learned (.ds-sync/brain), and the last run's rounds. */
   brain() {
     const style = readJson<{ rounds?: unknown[]; asked?: number }>(join(checkDir(this.dir), 'style.json'));
-    return { ...brainSummary(this.dir), rounds: style?.rounds ?? [], asked: style?.asked ?? null };
+    const share = join(this.out, 'brain', 'share.json');
+    return { ...brainSummary(this.dir), rounds: style?.rounds ?? [], asked: style?.asked ?? null, share: existsSync(share) ? `/files/p/${encodeURIComponent(this.id)}/brain/share.json` : null };
   }
 
   /** Figma component set name → generated component name, from the check manifest. */
@@ -540,21 +710,28 @@ export class ProjectContext {
   /** A person accepts an open finding as it is, with a reason: it counts as explained. */
   acceptFinding(b: Record<string, unknown>, by: string) {
     if (this.s.runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
-    const id = str(b.finding, 'finding', 40);
+    // One finding, or several (every open difference of one variant, accepted with one reason).
+    const ids = Array.isArray(b.findings) ? b.findings : [b.finding];
+    if (!ids.length || ids.length > 500 || ids.some((x) => typeof x !== 'string' || !x || x.length > 40)) throw new HttpError(400, 'finding (or findings, at most 500) must be finding ids.');
     const reason = str(b.reason, 'reason', 500)?.trim();
     if (!reason) throw new HttpError(400, 'Say why this difference is acceptable (it is kept with the decision).');
-    const f = readAccuracy(this.dir)?.findings.find((x) => x.id === id);
-    if (!f) throw new HttpError(404, 'No such finding in the last check.');
-    if (f.status !== 'open') throw new HttpError(409, `This finding is ${f.status}, not open.`);
-    const set = f.set ?? [...this.componentOfSet()].find(([, name]) => name === f.component)?.[0];
-    if (!set) throw new HttpError(409, `The component "${f.component}" is not in the check manifest: run Check & fix again.`);
+    const all = new Map((readAccuracy(this.dir)?.findings ?? []).map((x) => [x.id, x]));
+    const found = (ids as string[]).map((id) => all.get(id));
+    if (found.some((f) => !f)) throw new HttpError(404, 'No such finding in the last check.');
+    const open = found.filter((f) => f!.status === 'open');
+    if (!open.length) throw new HttpError(409, ids.length === 1 ? `This finding is ${found[0]!.status}, not open.` : 'None of these findings is open.');
     const file = this.decisionsPath();
     const d = readJson<DecisionsFile>(file) ?? emptyDecisions();
-    const sf = ((d.fixes ??= {})[set] ??= {});
-    (sf.accepted ??= []).push({ finding: f.id, reason, summary: `${f.component}${f.variant ? ` › ${f.variant}` : ''}${f.layer ? ` › ${f.layer}` : ''}: ${f.property}${f.expected ? ` ${f.expected}` : ''}${f.actual ? ` → ${f.actual}` : ''}`, by, date: new Date().toISOString().slice(0, 10) });
+    const sets = this.componentOfSet();
+    for (const f of open as NonNullable<(typeof found)[number]>[]) {
+      const set = f.set ?? [...sets].find(([, name]) => name === f.component)?.[0];
+      if (!set) throw new HttpError(409, `The component "${f.component}" is not in the check manifest: run everything again.`);
+      const sf = ((d.fixes ??= {})[set] ??= {});
+      (sf.accepted ??= []).push({ finding: f.id, reason, summary: `${f.component}${f.variant ? ` › ${f.variant}` : ''}${f.layer ? ` › ${f.layer}` : ''}: ${f.property}${f.expected ? ` ${f.expected}` : ''}${f.actual ? ` → ${f.actual}` : ''}`, by, date: new Date().toISOString().slice(0, 10) });
+    }
     writeJson(file, d);
     this.recount(d);
-    return { ok: true };
+    return { ok: true, accepted: open.length };
   }
 
   /** Takes back an acceptance: the finding is open again. */

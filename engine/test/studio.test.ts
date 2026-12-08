@@ -14,6 +14,7 @@ import { emptyDecisions, type DecisionsFile, type StyleFix } from '../src/decisi
 import { EXPORT_FORMAT } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
 import { freePort, installed, portFree, StorybookServer, type Spawner } from '../src/studio/jobs.ts';
+import { clearRunning, findRunning, launcherScript, readRunning, recordRunning } from '../src/studio/launcher.ts';
 import { startStudio, type Studio } from '../src/studio/server.ts';
 import { fingerprintFile, type FpNode, type VariablesMeta } from '../src/studio/fingerprint.ts';
 import { setEnvValue } from '../src/util/core.ts';
@@ -34,7 +35,7 @@ afterEach(async () => {
 async function studio(setup?: (dir: string) => void, o: { claude?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ds-studio-'));
   setup?.(dir);
-  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')) });
+  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')), desktop: mkdtempSync(join(tmpdir(), 'ds-desktop-')) });
   open.push(s);
   return { s, dir };
 }
@@ -330,6 +331,114 @@ describe('ds-sync studio: Check & fix', () => {
     expect(job.steps.map((x) => x.title)).toEqual(['Figma → Storybook (generate)', 'Quality report']);
     expect((await post(s, `${base}/fixes/revert`, { fix: fixId })).status).toBe(409);
   });
+
+  it('gives each variant its Figma and Storybook renders, and accepts a variant\'s differences at once', async () => {
+    const { s } = await studio((dir) => {
+      checked(dir);
+      const vis = join(dir, '.ds-sync', 'visual');
+      mkdirSync(join(vis, 'Tag'), { recursive: true });
+      writeFileSync(join(vis, 'summary.json'), JSON.stringify({ results: [{ component: 'Tag', nodeId: '1:2', diff: 3.1 }, { component: 'Tag', nodeId: '9:9', diff: 0 }] }));
+      for (const k of ['figma', 'code']) writeFileSync(join(vis, 'Tag', `1_2-${k}.png`), 'png');
+    });
+    const base = `/api/projects/${s.projectId}`;
+    const got = (await call(s, `${base}/findings`)).json() as { renders: Record<string, Record<string, unknown>> };
+    expect(got.renders).toEqual({ '1:2': { figma: `/files/p/${s.projectId}/visual/Tag/1_2-figma.png`, code: `/files/p/${s.projectId}/visual/Tag/1_2-code.png`, pct: 3.1 } });
+    expect((await call(s, `${got.renders['1:2']!.figma as string}?t=${s.token}`, { token: false })).status).toBe(200);
+
+    expect((await post(s, `${base}/findings/accept`, { findings: [], reason: 'fine' })).status).toBe(400);
+    const r = await post(s, `${base}/findings/accept`, { findings: ['f000000000001'], reason: 'Looks the same' });
+    expect(r.status).toBe(200);
+    expect(r.json()).toMatchObject({ accepted: 1 });
+    expect((await post(s, `${base}/findings/accept`, { findings: ['f000000000001'], reason: 'again' })).status).toBe(409);
+  });
+});
+
+describe('ds-sync studio: Drupal, agents, sharing', () => {
+  it('adds the Web Components, then plans the Drupal theme; the comparison needs the theme and a site', async () => {
+    const { s, dir } = await studio(withConfig);
+    const base = `/api/projects/${s.projectId}`;
+    expect((await call(s, `${base}/drupal`)).json()).toMatchObject({ wc: null, theme: null, parity: null, defaultTheme: expect.stringMatching(/^ds_/) });
+    expect((await post(s, `${base}/run`, { job: 'drupal' })).status).toBe(409);
+    expect((await post(s, `${base}/targets/web-components`, {})).json()).toEqual({ outDir: 'storybook-web-components' });
+    expect((await post(s, `${base}/targets/web-components`, {})).json()).toEqual({ outDir: 'storybook-web-components' }); // once
+    const cfg = JSON.parse(readFileSync(join(dir, 'ds-sync.config.json'), 'utf8')) as { generate: { targets: { target: string; outDir: string }[] } };
+    expect(cfg.generate.targets.map((t) => [t.target, t.outDir])).toEqual([['react', 'storybook'], ['web-components', 'storybook-web-components']]);
+
+    const stream = events(s);
+    expect((await post(s, `${base}/run`, { job: 'drupal', options: { theme: 'Acme Theme' } })).status).toBe(202);
+    const job = (await stream).at(-1)!.data as { steps: { title: string }[] };
+    expect(job.steps.map((x) => x.title)).toEqual([
+      'Figma → Storybook (generate)', 'Install the Web Components\' dependencies', 'Bundle the Web Components (npm run build:lib)',
+      'Write the Drupal theme "acme_theme" and the showcase module', 'Pack the theme and the module as a .zip',
+    ]);
+    expect((await post(s, `${base}/run`, { job: 'drupal-check', options: { url: 'http://localhost:8888' } })).status).toBe(409); // no theme yet
+    mkdirSync(join(dir, 'drupal', 'ds_sync_showcase'), { recursive: true });
+    writeFileSync(join(dir, 'drupal', 'ds_sync_showcase', 'cases.json'), JSON.stringify({ cases: [] }));
+    expect((await post(s, `${base}/run`, { job: 'drupal-check', options: { url: 'not a site' } })).status).toBe(400);
+  });
+
+  it('packs the written theme and module as a .zip the app can download', async () => {
+    const { s, dir } = await studio(withConfig);
+    const base = `/api/projects/${s.projectId}`;
+    await post(s, `${base}/targets/web-components`, {});
+    for (const [f, body] of [['acme/acme.info.yml', 'name: Acme'], ['acme/components/button/button.twig', '<ds-button></ds-button>'], ['ds_sync_showcase/cases.json', '{"cases":[1,2]}']]) {
+      mkdirSync(join(dir, 'drupal', f!, '..'), { recursive: true });
+      writeFileSync(join(dir, 'drupal', f!), body!);
+    }
+    const before = (await call(s, `${base}/drupal`)).json() as { theme: { name: string; components: number; cases: number; zip: string | null } };
+    expect(before.theme).toMatchObject({ name: 'acme', components: 1, cases: 2, zip: null });
+  });
+
+  it('points an app\'s agents to the design system, and saves the brain\'s counts to share', async () => {
+    const { s } = await studio(withConfig);
+    const base = `/api/projects/${s.projectId}`;
+    expect((await call(s, `${base}/agents`)).json()).toMatchObject({ dir: 'storybook', guide: null, components: 0 });
+    expect((await post(s, `${base}/run`, { job: 'agents-init', options: { dir: '/no/such/folder' } })).status).toBe(400);
+    const app = mkdtempSync(join(tmpdir(), 'ds-app-'));
+    let stream = events(s);
+    expect((await post(s, `${base}/run`, { job: 'agents-init', options: { dir: app } })).status).toBe(202);
+    expect(((await stream).at(-1)!.data as { steps: { title: string }[] }).steps[0]!.title).toBe(`Point the AI agents in ${app} to this design system`);
+    const other = await studio(withConfig); // a fresh event stream: this one replays the last job
+    stream = events(other.s);
+    expect((await post(other.s, `/api/projects/${other.s.projectId}/run`, { job: 'brain-share' })).status).toBe(202);
+    expect(((await stream).at(-1)!.data as { steps: { title: string }[] }).steps[0]!.title).toBe('Save what the brain learned, to share (counts only)');
+  });
+});
+
+describe('Opening the app without a terminal', () => {
+  it('writes a launcher to double-click, on the Desktop the studio was given', async () => {
+    const { s, dir } = await studio();
+    const before = (await call(s, '/api/launcher')).json() as { file: string; exists: boolean; folder: string };
+    expect(before.exists).toBe(false);
+    expect(before.folder).toBe(dir);
+    expect((await post(s, '/api/launcher/reveal', {})).status).toBe(404);
+    const r = (await post(s, '/api/launcher', {})).json() as { file: string };
+    expect(r.file).toBe(before.file);
+    const text = readFileSync(r.file, 'utf8');
+    expect(text).toContain(`'studio' '${dir}'`);
+    expect(statSync(r.file).mode & 0o111).not.toBe(0);
+    expect((await call(s, '/api/launcher')).json()).toMatchObject({ exists: true });
+  });
+
+  it('quotes the command for the shell and for Windows', () => {
+    const cli = { cmd: '/usr/local/bin/node', args: ["/Users/me/it's here/cli.js"] };
+    expect(launcherScript({ folder: '/Users/me/My DS', cli, os: 'darwin' })).toContain(`exec '/usr/local/bin/node' '/Users/me/it'\\''s here/cli.js' 'studio' '/Users/me/My DS'`);
+    expect(launcherScript({ folder: 'C:\\My DS', cli: { cmd: 'C:\\node.exe', args: ['C:\\ds\\cli.js'] }, os: 'win32' })).toContain('"C:\\node.exe" "C:\\ds\\cli.js" "studio" "C:\\My DS"\r\n');
+  });
+
+  it('finds the app already open for a folder, so a second double-click shows it', async () => {
+    const { s, dir } = await studio();
+    const home = mkdtempSync(join(tmpdir(), 'ds-note-'));
+    expect(await findRunning(home, dir)).toBeUndefined();
+    recordRunning(home, { port: s.port, token: s.token, pid: process.pid, folder: dir });
+    expect(readRunning(home)).toMatchObject({ port: s.port, folder: dir });
+    expect(await findRunning(home, dir)).toBe(`http://127.0.0.1:${s.port}/#t=${s.token}`);
+    expect(await findRunning(home, `${dir}-other`)).toBeUndefined();
+    clearRunning(home, process.pid + 1); // another process's note stays
+    expect(readRunning(home)).toBeDefined();
+    clearRunning(home);
+    expect(readRunning(home)).toBeUndefined();
+  });
 });
 
 describe('Storybook', () => {
@@ -548,6 +657,13 @@ describe('ds-sync studio: the Figma plugin (/plugin/*)', () => {
     expect(String(h['access-control-allow-headers'])).toMatch(/authorization/);
     expect((await call(s, '/api/state', { headers: { origin: 'null' } })).status).toBe(403);
     expect((await call(s, '/plugin/baseline', { token: false, headers: { origin: 'https://evil.example' } })).status).toBe(403);
+  });
+
+  it('answers the plugin\'s port search without a pairing', async () => {
+    const { s } = await studio();
+    const r = await plugin(s, '/plugin/hello', undefined);
+    expect(r.status).toBe(200);
+    expect(r.json()).toEqual({ app: 'ds-sync' });
   });
 
   it('pairs with a one-time code; the token works for its own project, on /plugin only', async () => {

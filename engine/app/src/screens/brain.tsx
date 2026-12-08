@@ -1,7 +1,8 @@
 // The brain behind Check & fix: which fix strategy it tried for each kind of difference, what the next measurement
 // showed, and what it learned. It learns per project (.ds-sync/brain) and starts from the counts ds-sync ships.
-import { useApi } from '../store.tsx';
-import { Card, Empty, Status, Tag } from '../ui.tsx';
+import { useApi, useApp } from '../store.tsx';
+import { Button, Card, Empty, Status, Tag } from '../ui.tsx';
+import { runJob } from './overview.tsx';
 
 interface ArmRow { arm: string; title: string; tried: number; kept: number; rate: number }
 interface Learned { signature: string; what: string; best: string; rate: number; tries: number }
@@ -16,6 +17,8 @@ export interface BrainInfo {
   updated?: string;
   rounds: { round: number; open: number; added: number; removed: number; regressions?: number; arms?: Record<string, { tried: number; kept: number }> }[];
   asked: number | null;
+  /** The share file, once saved (counts only). */
+  share?: string | null;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -23,6 +26,7 @@ const OUTCOME: Record<string, string> = { kept: 'kept', 'no-change': 'changed no
 
 export function BrainSection({ id }: { id: string }) {
   const { data } = useApi<BrainInfo>(`/api/projects/${id}/brain`);
+  const { toast, job } = useApp();
   if (!data) return null;
   const tip = 'For each kind of difference, the brain picks a fix strategy from what worked before, keeps a fix only when the next measurement confirms it, and remembers the result. Counts only: no model is trained.';
   if (!data.episodes) {
@@ -86,6 +90,11 @@ export function BrainSection({ id }: { id: string }) {
         </details>
       ) : <p className="body-small muted">No candidates for the generator yet: a strategy needs 10 tries at 90% kept.</p>}
       {data.design.length > 0 && <p className="body-small muted">Accepted by people as design choices: {data.design.slice(0, 5).map((d) => `${d.what} (${d.accepted})`).join('; ')}.</p>}
+      <div className="row wrap">
+        <Button kind="tonal" icon="download" onClick={() => void runJob(id, 'brain-share', {}, toast)} disabled={job?.status === 'running'}>Save learning to share</Button>
+        {data.share && <Button kind="text" icon="open_in_new" href={data.share} target="_blank">share.json</Button>}
+        <span className="body-small muted">Counts per kind of difference, no names or values. Nothing is sent: you choose whether to send the file to the ds-sync team.</span>
+      </div>
     </Card>
   );
 }

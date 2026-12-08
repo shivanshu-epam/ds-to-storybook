@@ -50,7 +50,7 @@ sequenceDiagram
 | --- | --- |
 | fixed | A style fix closed it |
 | explained | The renderer or the design causes it; the reason is written |
-| accepted | A person accepted the difference (app: **Accept as is**) |
+| accepted | A person accepted the difference (app: **Accept all** on a variant's card, with a reason) |
 | open | Still to fix or decide. **Accurate = nothing open** |
 
 ## Run it
@@ -60,7 +60,7 @@ ds-sync check            # measure only
 ds-sync check --fix      # measure, fix, regenerate, measure again (3 rounds by default)
 ```
 
-In the app: **Quality → Check & fix**. Every fix can be reverted in the Accuracy list.
+In the app: **Run everything** (Overview or Quality) runs `check --fix` with the rest. The Accuracy section shows what is left as one card per variant (Figma, Storybook and the difference, with one row per finding); every fix ds-sync made can be reverted under *Fixes ds-sync made*.
 
 ## Code
 

@@ -25,7 +25,7 @@ The plugin follows Figma's light or dark theme, in Google Material 3 with the sa
 
 ### Network and permissions
 
-- **Network:** only the ds-sync app on this computer, `http://localhost:4600` (`networkAccess` in `manifest.json`; Figma accepts host names there, not IP addresses). Nothing else is reachable, and nothing leaves the computer.
+- **Network:** only the ds-sync app on this computer, `http://localhost:4600` to `4609` (`networkAccess` in `manifest.json`; Figma accepts host names there, not IP addresses). The app takes the first free port from 4600; the plugin asks each of those ports (`/plugin/hello`), tries a pairing code on every app it finds, and remembers the port on this computer. Nothing else is reachable, and nothing leaves the computer.
 - **The app's plugin routes** (`/plugin/*`) accept the plugin's key from pairing and nothing else; that key opens only its own project, and is refused everywhere else in the app. **Unpair** (Connection) forgets it in the plugin; **Remove all connections** on the app's project setup page disconnects every paired file.
 - **`currentuser`:** your Figma name is recorded with your approvals.
 

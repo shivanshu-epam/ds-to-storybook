@@ -85,6 +85,27 @@ import i_merge from '@material-symbols/svg-400/outlined/merge.svg?raw';
 import i_figma_file from '@material-symbols/svg-400/outlined/draft.svg?raw';
 import i_keyboard from '@material-symbols/svg-400/outlined/keyboard.svg?raw';
 import i_filter from '@material-symbols/svg-400/outlined/filter_list.svg?raw';
+import i_width from '@material-symbols/svg-400/outlined/straighten.svg?raw';
+import i_height from '@material-symbols/svg-400/outlined/height.svg?raw';
+import i_padding from '@material-symbols/svg-400/outlined/padding.svg?raw';
+import i_radius from '@material-symbols/svg-400/outlined/rounded_corner.svg?raw';
+import i_stroke from '@material-symbols/svg-400/outlined/border_style.svg?raw';
+import i_shadow from '@material-symbols/svg-400/outlined/shadow.svg?raw';
+import i_position from '@material-symbols/svg-400/outlined/open_with.svg?raw';
+import i_missing from '@material-symbols/svg-400/outlined/visibility_off.svg?raw';
+import i_extra from '@material-symbols/svg-400/outlined/add_box.svg?raw';
+import i_agent from '@material-symbols/svg-400/outlined/smart_toy.svg?raw';
+import i_drupal from '@material-symbols/svg-400/outlined/deployed_code.svg?raw';
+import i_desktop from '@material-symbols/svg-400/outlined/desktop_mac.svg?raw';
+import i_fill from '@material-symbols/svg-400/outlined/format_color_fill.svg?raw';
+import i_swipe from '@material-symbols/svg-400/outlined/swipe.svg?raw';
+import i_text_style from '@material-symbols/svg-400/outlined/text_format.svg?raw';
+import i_gap from '@material-symbols/svg-400/outlined/space_bar.svg?raw';
+import i_opacity from '@material-symbols/svg-400/outlined/opacity.svg?raw';
+import i_play_circle from '@material-symbols/svg-400/outlined/play_circle.svg?raw';
+import i_report from '@material-symbols/svg-400/outlined/bug_report.svg?raw';
+import i_thumb_up from '@material-symbols/svg-400/outlined/thumb_up.svg?raw';
+import i_flip from '@material-symbols/svg-400/outlined/flip.svg?raw';
 
 const RAW = {
   home: i_home,
@@ -171,6 +192,27 @@ const RAW = {
   figma_file: i_figma_file,
   keyboard: i_keyboard,
   filter: i_filter,
+  width: i_width,
+  height: i_height,
+  padding: i_padding,
+  radius: i_radius,
+  stroke: i_stroke,
+  shadow: i_shadow,
+  position: i_position,
+  missing: i_missing,
+  extra: i_extra,
+  agent: i_agent,
+  drupal: i_drupal,
+  desktop: i_desktop,
+  fill: i_fill,
+  swipe: i_swipe,
+  text_style: i_text_style,
+  gap: i_gap,
+  opacity: i_opacity,
+  play_circle: i_play_circle,
+  report: i_report,
+  thumb_up: i_thumb_up,
+  flip: i_flip,
 };
 
 export type IconName = keyof typeof RAW;

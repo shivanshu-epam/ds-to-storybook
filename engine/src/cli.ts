@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { homedir } from 'node:os';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -37,8 +38,10 @@ import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
 import { runAgentTest, type AgentTestSummary } from './agenttest/agenttest.ts';
-import { startStudio } from './studio/server.ts';
+import { openBrowser, startStudio } from './studio/server.ts';
+import { studioHome } from './studio/store.ts';
 import { freePort, StorybookServer } from './studio/jobs.ts';
+import { clearRunning, findRunning, recordRunning, writeLauncher } from './studio/launcher.ts';
 import { checkLoop } from './check/loop.ts';
 import { runBrainCommand } from './brain/cli.ts';
 import { machineName, writeDrupal, type ShowcaseCase } from './generate/drupal/index.ts';
@@ -58,7 +61,10 @@ Commands:
   studio [folder]  Open the ds-sync app in your browser: projects, components, Figma changes reviewed per
             component (only approved ones reach code), build and verify with live progress, quality, AI
             review. Pairs with the Figma plugin. The first project is this folder (--port <n>, default
-            4600, the port the plugin connects to; --no-open). Local only.
+            4600, or the next free one up to 4609, where the plugin finds it; --no-open). Local only.
+            Started again for the same folder, it opens the app that runs.
+  launcher [folder]  Save ds-sync.command (macOS; .cmd on Windows) on the Desktop (--dir <folder>): double-click it to
+            open the app for this folder, with no terminal.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
   extract   Read Figma (REST) into out/figma-ir.json        (needs FIGMA_TOKEN)
   spec      Build out/specs/*.spec.yaml from the IR
@@ -371,13 +377,30 @@ async function main() {
     // The project folder: the one named (created when it does not exist yet), else this one.
     const folder = resolve(positionals[1] ?? '.');
     mkdirSync(folder, { recursive: true });
+    // Already open for this folder (a second double-click on the launcher): show that app instead of starting another.
+    const running = values.port ? undefined : await findRunning(studioHome(), folder);
+    if (running) {
+      process.stdout.write(`ds-sync is already open for this folder: ${running}\n`);
+      if (!values['no-open']) openBrowser(running);
+      return;
+    }
     const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log });
+    recordRunning(studioHome(), { port: studio.port, token: studio.token, pid: process.pid, folder });
+    process.once('exit', () => clearRunning(studioHome()));
     process.stdout.write(`ds-sync studio ${VERSION}\n\n  Open: ${studio.url}\n\n  Folder: ${folder}\n  Stop: Ctrl-C (also stops the Storybook it started)\n`);
-    if (studio.port !== 4600) process.stdout.write(`\n  Note: port 4600 was taken, so the Figma plugin cannot reach this app (it connects to 4600 only). Its .zip export still works.\n`);
+    if (studio.port > 4609) process.stdout.write(`\n  Note: ports 4600 to 4609 are taken, so the Figma plugin cannot reach this app (it looks on those ports only). Close another ds-sync app, or use the plugin's .zip export.\n`);
+    else if (studio.port !== 4600) process.stdout.write(`\n  Note: port 4600 was taken, so this app is on ${studio.port}. The Figma plugin finds it there.\n`);
     const quit = () => { void studio.close().finally(() => process.exit(0)); };
     process.once('SIGINT', quit);
     process.once('SIGTERM', quit);
     await new Promise(() => {});
+  }
+  if (command === 'launcher') {
+    // A file to double-click that opens the app for this folder: no terminal needed after this once.
+    const folder = resolve(positionals[1] ?? '.');
+    const file = writeLauncher({ dir: resolve(values.dir ?? join(homedir(), 'Desktop')), folder, cli: { cmd: process.execPath, args: [...process.execArgv, process.argv[1]!] } });
+    process.stdout.write(`Saved ${file}\nDouble-click it to open the ds-sync app for ${folder}.${process.platform === 'darwin' ? ' Drag it to the Dock to keep it at hand.' : ''}\n`);
+    return;
   }
   if (command === 'component' || command === 'components' || command === 'tokens' || (command === 'agents' && positionals[1] === 'init')) {
     // Read the generated Storybook's own files: no Figma, works in CI and for agents without a token.
