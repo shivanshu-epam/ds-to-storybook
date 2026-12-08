@@ -46,6 +46,18 @@ cd ~/ds-sync-tool/engine && npm ci && npm run build && npm link
 
 `npm link` puts your build's `ds-sync` command on your PATH; use `ds-sync …` instead of `npx @shivanshu.mathur/ds-sync …`.
 
+### Without a terminal: ds-sync studio
+
+`npx @shivanshu.mathur/ds-sync studio` opens the whole tool in your browser, and works in an empty folder. It runs the same commands as the steps below, so you can skip to it and come back here for the details.
+
+1. **Connect Figma.** Drop in the export of the ds-sync Figma plugin. The studio shows where the plugin's `manifest.json` is; import it in the Figma desktop app with Plugins → Development → Import plugin from manifest. Or paste a Figma link and add a token.
+2. **Keys (optional).** A Figma token if you don't use the export, and an Anthropic API key if you want AI proposals or the agent test. Both are saved to `.env` in the folder. Without an API key, AI steps use your Claude Code login.
+3. **Build & verify.** Generate, story tests, Storybook, the visual check and the quality report, with each step's progress and the live log.
+4. **Results.** The four quality gates, links to Storybook, the quality page and the visual report, and what changed in Figma.
+5. **AI proposals and the agent test.** Each has a spending cap you set. The agent test only runs after you plan it (free) and accept its total cap.
+
+The studio listens only on this computer (127.0.0.1). Open it from the link it prints: the link carries a key for this session. Stop it with Ctrl-C, which also stops the Storybook it started. Options: `--port <n>` (default 4600) and `--no-open`.
+
 ## 4. Set up a project
 
 Create (or open) the folder that should hold your Storybook. This can be a new folder or your app's repository.

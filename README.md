@@ -16,7 +16,15 @@
 
 ## Quick start
 
-In your own project folder (Node 22 or newer):
+**Without a terminal:** in an empty folder (Node 22 or newer), run
+
+```bash
+npx @shivanshu.mathur/ds-sync studio
+```
+
+Your browser opens the studio. Drop in the export from the ds-sync Figma plugin (it works on every Figma plan, with no token), press **Build & verify**, and watch each step run. Then read the quality gates, open the Storybook and the visual report, review AI proposals, and plan the agent test. Everything stays on your computer.
+
+**From the terminal**, in your own project folder:
 
 ```bash
 npx @shivanshu.mathur/ds-sync init --figma "https://www.figma.com/design/<file-key>/..."   # asks for a Figma token, detects your stack
@@ -35,12 +43,14 @@ Step-by-step guide: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md). Prefer a
 | --- | --- |
 | [`engine/`](engine/) | **The tool**: the `ds-sync` CLI (TypeScript, Node 22+). |
 | [`engine/claude-plugin/`](engine/claude-plugin/README.md) | **Claude Code plugin**: skills that drive the CLI, interpret Figma into reviewed decisions, and diagnose fidelity failures. See [docs/HYBRID.md](docs/HYBRID.md). |
-| [`plugin/`](plugin/) | **Figma plugin** that exports variables, for teams not on a Figma Enterprise plan. |
+| [`engine/studio/`](engine/studio/) | **ds-sync studio** (`ds-sync studio`): the tool as a local web page. Upload the Figma export, add keys, build and verify with live progress, and read the results. |
+| [`plugin/`](plugin/) | **Figma plugin** that exports the design system file (variables included), for every Figma plan. It ships in the npm package too. |
 | [`engine/templates/github-workflow.yml`](engine/templates/github-workflow.yml) | **GitHub Action** (`ds-sync init --ci`): every weekday it checks whether Figma changed (one API call); if so it regenerates, tests, compares with Figma, and opens a pull request that lists what changed in Figma, labelled by kind, with before/after renders. A triage says whether it may merge on its own (only the kinds of change you list, nothing breaking, every check passing) or needs a person, and flags breaking API changes. Optionally, Claude proposes names for new components, for a person to accept. |
 | [`storybook/`](storybook/) | **Example output, React**: generated from the "Design system AI" Figma file. 27 components. Every story is also tested in each Figma mode (light and dark theme, two brands): all 306 pass. Contrast issues in the design (dark theme, second brand, and the Input placeholder) are accepted per mode as known issues, listed in `ds-sync.config.json` and [PLAN.md](PLAN.md). |
 | [`storybook-web-components/`](storybook-web-components/) | **Example output, Web Components** from the same file: the same 27 components as `<ds-…>` custom elements that work in React, Vue, Angular, Svelte or plain HTML. Same CSS, same test results. |
 | [`PLAN.md`](PLAN.md) | Roadmap, status and open decisions. |
 | [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) | **Installation and usage guide**: prerequisites, setup, generate, check, keep in sync, use the components in an app, troubleshooting. |
+| [`docs/PROJECT-JOURNEY.md`](docs/PROJECT-JOURNEY.md) | **The whole project in one document**: how it started, where the plan changed and why, HLD/LLD diagrams, every flow, every Storybook with its Figma file and accuracy, folder structure, what's left. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | How everything works today, with flow diagrams: pipeline, IR, style compiler, tokens, templates, targets, tests, visual check, change summary, CI loop. |
 | [`docs/STRATEGY.md`](docs/STRATEGY.md) | The original technical strategy (written before the build). |
 

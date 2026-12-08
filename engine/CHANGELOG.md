@@ -4,6 +4,20 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### ds-sync studio: the whole tool in the browser
+
+- **New `ds-sync studio`:** opens a page in your browser that runs ds-sync for you, so a design-system team can use it without a terminal. It works in an empty folder.
+  - **Connect Figma:** drop the Figma plugin export (`figma-export.zip`). It is checked, saved, and the config is written from it, with no Figma token. Or paste a Figma link and a token.
+  - **Keys:** a Figma token and an Anthropic API key are saved to `.env` (owner-only, git-ignored) and never shown again. Without an API key, AI steps use your Claude Code login.
+  - **Build & verify:** generate, story tests, Storybook (with its MCP server), the visual check and the quality report, with each step's progress and the live log. Single steps can be run too, and a job can be stopped.
+  - **Results:** the four quality gates, links to Storybook, the quality page, the visual report and the MCP URL, what changed in Figma, and the triage verdict.
+  - **AI proposals:** run `interpret` with a cap per component; then edit, accept or reject each proposal. Edits and rejections become lessons.
+  - **Agent test:** plan it for free (the screens and the total cap); it only runs after you tick that you accept the cap.
+- **The same commands:** every button runs the `ds-sync` command you could type, as a child process, so the studio and the terminal always agree.
+- **Local only:** the server listens on 127.0.0.1. Every API call needs the session key in the link the studio printed, and requests from other host names or other sites are refused.
+- **The npm package now ships the Figma plugin** (`figma-plugin/`). The studio shows where its `manifest.json` is, to import it in Figma.
+- No new dependencies.
+
 ### Agent build test
 
 - **New `ds-sync agent-test`:** can an AI coding agent build real screens with the generated design system? The design system's own Figma example screens ("Example / ..." frames) are the test set. For each one, Claude runs headless in the React Storybook with the screen's Figma render, and writes one story that rebuilds it. It may read anything, write only that story, and use only the Storybook's MCP server.

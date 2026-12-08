@@ -19,3 +19,4 @@ engine/dist/
 
 # Storybooks generated from other teams' design systems, for local review only
 local-examples/
+engine/figma-plugin/
