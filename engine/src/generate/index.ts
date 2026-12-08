@@ -1,6 +1,8 @@
 /** Scenario 2: Figma design system -> a fresh, tested Storybook project. */
 import { composition, designReviewPage, docsPage, isBuildingBlock, polishStories, templateSections } from './docs.ts';
-import { activeDecisions, decidedCode, decidedDescription as decidedPropDescription, decidedInternal, decidedSetDescription, decidedUsage, decisionsReport, DECISIONS_FILE, loadDecisions, setActiveDecisions, validateDecisions, type ApplyLevel, type DecisionsFile } from '../decisions/decisions.ts';
+import { activeDecisions, activeFixes, decidedCode, decidedDescription as decidedPropDescription, decidedInternal, decidedSetDescription, decidedUsage, decisionsReport, DECISIONS_FILE, loadDecisions, setActiveDecisions, setActiveFixes, validateDecisions, type ApplyLevel, type DecisionsFile } from '../decisions/decisions.ts';
+import { asHex, rgba } from '../check/compare.ts';
+import type { CheckManifest } from '../check/manifest.ts';
 import { buildDocSpec, coverageReport, loadReferences, pickReference } from '../docspec/build.ts';
 import { matchExport, moduleExports, readComponentApis } from '../code/api.ts';
 import { codeMapReport, mapComponent, setActiveCodeMap, type CodeMapEntry } from '../code/map.ts';
@@ -9,14 +11,15 @@ import type { UsageDecision } from '../decisions/decisions.ts';
 import { codeStories, type KnownIssue } from './code/stories.ts';
 import { codeMapEvidence } from '../ai/codemap.ts';
 import { VERSION } from '../version.ts';
-import { agentsGuide, contractJson, CONTRACT_VERSION, metaDoc, usageOf, type Contract, type ContractComponent } from './agents.ts';
+import { readAccuracy } from '../check/report.ts';
+import { accuracyByComponent, agentsGuide, contractJson, CONTRACT_VERSION, customElementsManifest, metaDoc, usageOf, type Contract, type ContractComponent } from './agents.ts';
 import { usageEvidence } from '../ai/usage.ts';
 import { enhance } from '../enhance/enhance.ts';
 import { findStoryFiles, readStoriesFile } from '../enhance/existing.ts';
-import { BEHAVIOUR, buildScorecard, scorecardLines, scorecardReport } from './scorecard.ts';
+import { BEHAVIOUR, buildCodeScorecard, buildScorecard, scorecardLines, scorecardReport, type Scorecard } from './scorecard.ts';
 import { leadSentence } from './templates/common.ts';
 import { fontFaceCss, fontsReport, httpFontSource, planFonts, usedFonts, type FontOverride, type FontPlan } from './fonts.ts';
-import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import type { LoadedConfig } from '../config.ts';
@@ -25,7 +28,7 @@ import type { FigmaIR, IRComponentSet } from '../ir/types.ts';
 import { expandHome, readJson, writeText } from '../util/core.ts';
 import { exportIcons, exportShapes, iconRefs, type IconAsset } from './icons.ts';
 import { addStyles, foundationPages, fromTokens, type StyleNodes } from './foundations.ts';
-import { projectFiles } from './project.ts';
+import { modeAffected, projectFiles, tagStories, vitestConfig } from './project.ts';
 import { accordionTemplate } from './templates/accordion.ts';
 import { actionTemplate } from './templates/action.ts';
 import { checkboxTemplate } from './templates/checkbox.ts';
@@ -33,7 +36,7 @@ import { genericTemplate, instanceRef, propPlan, setBreakpoints, type RegistryEn
 import type { Overrides } from '../discover/discover.ts';
 import type { ComponentReport, GeneratedFile, TemplateContext, TemplateResult } from './templates/common.ts';
 import { bindUnboundText, promoteOverriddenText } from './promote.ts';
-import { exportFromRest, loadTokens, setFontStacks, TokenResolver, tokensCss, tokensDtcg, tokensTs } from './tokens.ts';
+import { exportFromRest, loadTokens, setFontStacks, TokenResolver, tokensCss, tokensDtcg, tokensTs, type TokenSet } from './tokens.ts';
 import { tagFor, wcAccordion, wcAction, wcCheckbox, wcGeneric, type WcResult } from './wc/components.ts';
 import { wcProjectFiles } from './wc/project.ts';
 import type { AccordionCore } from './templates/accordion.ts';
@@ -183,6 +186,30 @@ function visualManifest(ir: FigmaIR, results: { c: PlannedComponent; result: Tem
   };
 }
 
+/** What "ds-sync check" measures: per component, every Figma variant's layers and Figma's values for them. */
+function checkManifest(ir: FigmaIR, results: { c: PlannedComponent; result: TemplateResult }[], tokens: TokenSet): CheckManifest {
+  // Every colour variable's value in every mode: a story test in the dark theme paints these, not the layers' own.
+  const palette = new Set<string>();
+  for (const row of tokens.rows) {
+    if (row.type !== 'C') continue;
+    for (const v of row.value !== null && typeof row.value === 'object' ? Object.values(row.value as Record<string, unknown>) : [row.value]) {
+      const c = typeof v === 'string' ? rgba(v) : undefined;
+      if (c) palette.add(asHex(c));
+    }
+  }
+  return {
+    note: 'Written by ds-sync generate; read by ds-sync check. Per Figma variant, every rendered layer\'s box and Figma\'s values for it, from the IR.',
+    fileKey: ir.fileKey,
+    version: ir.version,
+    components: results.flatMap(({ c, result }) => {
+      const check = (result.core as GenericCore | undefined)?.check;
+      return check ? [{ name: c.name, story: storyId(c.title ?? `Components/${c.name}`, 'FigmaVariants'), ...check }] : [];
+    }),
+    palette: [...palette].sort(),
+    notChecked: results.filter(({ result }) => !(result.core as GenericCore | undefined)?.check).map(({ c }) => ({ name: c.name, reason: `the ${c.template} template draws its own markup, without data-layer hooks` })),
+  };
+}
+
 /** Generated folders are replaced; files are only written under them, so the target stays clean between runs. */
 const OWNED = ['src', '.storybook', 'types', 'docspec'];
 
@@ -199,7 +226,14 @@ function decisionDocs(sets: IRComponentSet[]): { descriptions?: Record<string, s
   return { ...(Object.keys(descriptions).length ? { descriptions } : {}), ...(decided ? { decidedDescription: decided } : {}), ...(usage ? { usage } : {}) };
 }
 
-export async function generateStorybook(config: LoadedConfig, gen: GenerateConfig, ir: FigmaIR, renderer: FigmaRenderer, log: (m: string) => void, plan: PlannedComponent[] = gen.components ?? []) {
+export interface GenerateOptions {
+  /** Write only the files whose content changed, and delete only the generated files no longer made: a running
+   * Storybook takes the change as a hot update instead of losing its story index (ds-sync check regenerates this way). */
+  incremental?: boolean;
+}
+
+export async function generateStorybook(config: LoadedConfig, gen: GenerateConfig, ir: FigmaIR, renderer: FigmaRenderer, log: (m: string) => void, plan: PlannedComponent[] = gen.components ?? [], options: GenerateOptions = {}) {
+  let check: CheckManifest | undefined;
   let source: { variables?: Record<string, unknown[]>; ids?: Record<string, string> } = { variables: {} };
   if (gen.variablesExport) {
     source = readJson(resolve(config.baseDir, expandHome(gen.variablesExport)));
@@ -233,10 +267,12 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       else delete usable.sets[pr.set];
     }
     setActiveDecisions(activeDecisions(usable, decisionLevel));
+    // Style fixes from ds-sync check restate Figma's values: applied whatever the decisions level.
+    setActiveFixes(activeFixes(decisionsFile, decisionProblems));
     for (const pr of decisionProblems) log(`Decisions ${pr.severity}: ${pr.set}${pr.prop ? ` › ${pr.prop}` : ''}: ${pr.message}`);
     const active = activeDecisions(usable, decisionLevel);
     log(`Decisions: ${Object.keys(decisionsFile.sets).length} set(s) in ${gen.decisions?.file ?? DECISIONS_FILE}; applying ${decisionLevel} → ${active.size} set(s)`);
-  } else setActiveDecisions(new Map());
+  } else { setActiveDecisions(new Map()); setActiveFixes(new Map()); }
   // Code mode (docs/DOCS-ENGINE.md, decision 2): map each component's Figma properties to its API in code.
   let codeMap: CodeMapEntry[] = [];
   let codeComponents: { c: PlannedComponent; sets: IRComponentSet[]; entry: CodeMapEntry; api: ComponentApi }[] = [];
@@ -482,6 +518,8 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     const usage = usageOf(dd.usage);
     return { ...(description ? { description } : {}), ...(usage ? { usage } : {}), descriptions: dd.descriptions ?? {} };
   };
+  // How each component matched Figma in the last check (for this Figma version): agents trust the accurate ones.
+  const accuracyOf = accuracyByComponent(readAccuracy(config.baseDir, ir.version), results.map(({ c }) => c.name));
   const agentFiles = (contract: Contract): GeneratedFile[] => [
     { path: 'AGENTS.md', content: agentsGuide(contract) },
     { path: 'contract.json', content: contractJson(contract) },
@@ -593,6 +631,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const iconComponents = iconModule ? { from: iconModule, names: new Set(moduleExports({ from: iconModule, root: resolve(config.baseDir, gen.code.root ?? '.') })) } : undefined;
       const refs = loadReferences();
       const specs: ReturnType<typeof buildDocSpec>[] = [];
+      const codeCards: Scorecard[] = [];
       for (const k of Object.keys(gen.code.knownIssues ?? {})) if (!codeComponents.some((x) => x.c.name === k)) log(`react-code: code.knownIssues names "${k}", which is not a component with a code counterpart`);
       for (const { c, sets, entry, api } of codeComponents) {
         const parent = gen.code.parents?.[c.name] ?? (/Item$/.test(api.export) && codeExports.includes(api.export.replace(/Item$/, '')) ? api.export.replace(/Item$/, '') : undefined);
@@ -610,12 +649,25 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         if (r.copied.length) log(`react-code: ${c.name}: from Figma copy, ${r.copied.join('; ')}`);
         for (const st of r.unknownIssues) log(`react-code: code.knownIssues.${c.name} names story "${st}", which ${c.name} does not have`);
         outFiles.push(...r.files);
+        const docs = decisionDocs(sets);
+        codeCards.push(buildCodeScorecard({
+          name: c.name, template: effective.get(c.name) ?? c.template, sets, entry, from, knownIssues: known?.length ?? 0,
+          questions: sets.reduce((n, s) => n + (decisionsFile?.sets[s.name]?.questions?.length ?? 0), 0),
+          described: sets.some((s) => s.description.trim()) || Boolean(leadSentence(sets.flatMap((s) => s.docFrames))) || Boolean(docs.decidedDescription),
+          describedProps: Object.keys(docs.descriptions ?? {}).length,
+        }));
         specs.push(buildDocSpec({
           name: c.name, title: titleOf(c), behaviour: effective.get(c.name), buildingBlock: false, sets, fileKey: ir.fileKey, version: ir.version, refs,
           report: { name: c.name, figmaSets: sets.map((x) => x.nodeId), files: [], props: entry.mappings.filter((m) => m.code).map((m) => ({ prop: m.code!, figma: m.figma })), assumptions: [], gaps: [], dependencies: {} },
           stories: r.files[0]!.content, mdx: r.files[1]!.content, interactive: r.interactive, ...(Object.keys(notInCode).length ? { notInCode } : {}),
         }));
       }
+      // The scorecards of the components these stories render (the generated ones are not in this Storybook).
+      for (let i = outFiles.length - 1; i >= 0; i--) if (outFiles[i]!.path === 'scorecard.json' || outFiles[i]!.path === 'GENERATION-REPORT.md') outFiles.splice(i, 1);
+      outFiles.push(
+        { path: 'scorecard.json', content: JSON.stringify({ fileKey: ir.fileKey, version: ir.version, mode: 'code', components: codeCards }, null, 2) + '\n' },
+        { path: 'GENERATION-REPORT.md', content: report(ir, reports, tokenMap.counts, icons, fonts, [...scorecardReport(codeCards), ...decisionsReport(decisionsFile, decisionLevel, decisionProblems)]) },
+      );
       outFiles.push(
         ...specs.map((x) => ({ path: `docspec/${x.component}.json`, content: JSON.stringify(x, null, 2) + '\n' })),
         { path: 'DOCS-COVERAGE.md', content: coverageReport(specs) },
@@ -630,7 +682,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
               name: api.export, title: titleOf(c), import: `import { ${api.export} } from '${from}';`, buildingBlock: false,
               ...(about.description ? { description: about.description } : {}), ...(about.usage ? { usage: about.usage } : {}),
               props: api.props.filter((p) => !/^on[A-Z]/.test(p.name) || !p.optional).map((p) => ({ name: p.name, type: typeText(p.type), required: !p.optional, ...(figmaOf.get(p.name) ? { figma: figmaOf.get(p.name)! } : {}), ...(p.description ? { description: p.description.replace(/\s+/g, ' ').slice(0, 300) } : {}) })),
-              figma: { fileKey: ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
+              figma: { fileKey: sets[0]?.fileKey ?? ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
               ...(gen.code!.knownIssues?.[c.name]?.length ? { knownIssues: gen.code!.knownIssues[c.name]!.map((k) => `${k.story ?? 'every story'}: ${k.rules.join(', ')}: ${k.reason}`) } : {}),
             };
           }),
@@ -656,7 +708,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       outFiles.push(...specs.map((s) => ({ path: `docspec/${s.component}.json`, content: JSON.stringify(s, null, 2) + '\n' })), { path: 'DOCS-COVERAGE.md', content: coverageReport(specs) });
       const contract: Contract = {
         $schema: 'https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json', version: CONTRACT_VERSION, mode: 'generate',
-        designSystem: { name: ir.fileName, package: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, generatedBy: `ds-sync ${VERSION}` },
+        designSystem: { name: ir.fileName, package: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, generatedBy: `ds-sync ${VERSION}`, framework: 'react' },
         tokens: { css: `${packageName}/tokens.css`, json: `${packageName}/tokens.json` },
         components: results.map(({ c, ctx, result }, i): ContractComponent => {
           const sets = Object.values(ctx.sets);
@@ -667,8 +719,9 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
             ...(about.description ? { description: about.description } : {}), ...(about.usage ? { usage: about.usage } : {}),
             // The docs table's rows, as props: "checked / defaultChecked" is two props; CSS states and "—" rows are not props.
             props: [...new Map(result.report.props.flatMap((p) => p.prop.split(/\s*\/\s*/).filter((n) => /^[A-Za-z][\w-]*$/.test(n)).map((n) => [n, { name: n, ...(p.type && !p.prop.includes('/') ? { type: p.type } : {}), ...(p.default && !p.prop.includes('/') ? { default: p.default } : {}), figma: p.figma, ...(about.descriptions[n] ? { description: about.descriptions[n] } : {}) }] as const))).values()],
-            figma: { fileKey: ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
+            figma: { fileKey: sets[0]?.fileKey ?? ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: specs[i]!.coverage.complete,
             ...(issue ? { knownIssues: knownIssueNotes(issue) } : {}),
+            ...(accuracyOf.get(c.name) ? { accuracy: accuracyOf.get(c.name)! } : {}),
           };
         }),
       };
@@ -681,6 +734,9 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         { path: 'README.md', content: readme(ir, plan, 'react') },
         { path: 'visual-manifest.json', content: JSON.stringify(visualManifest(ir, results), null, 2) + '\n' },
       );
+      // Large (every variant's layers): kept with the project's working files, not in the Storybook.
+      check = checkManifest(ir, results, tokens);
+      writeText(join(config.baseDir, '.ds-sync', 'check', 'manifest.json'), JSON.stringify(check) + '\n');
     } else {
       const prefix = gen.tagPrefix ?? 'ds';
       const o = { prefix, packageName };
@@ -702,6 +758,51 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         outFiles.push(...r.files);
       }
       outFiles.push(...applyDocs(wc.flatMap((x) => x.r.files), 'wc', packageName));
+      // Agent-ready, as for React: the contract and AGENTS.md, plus the Custom Elements Manifest. Completeness is the
+      // same docs-coverage check, on the Web Components stories and pages.
+      const wcFiles = wc.flatMap((x) => x.r.files);
+      const wcRefs = loadReferences();
+      const wcComplete = new Map(results.map(({ c, ctx, result }) => {
+        const dir = `src/components/${c.name}/`;
+        const sets = Object.values(ctx.sets);
+        const spec = buildDocSpec({
+          name: c.name, title: titleOf(c), behaviour: effective.get(c.name), buildingBlock: blockOf(c), sets, fileKey: ir.fileKey, version: ir.version, report: result.report, refs: wcRefs,
+          stories: wcFiles.find((f) => f.path.startsWith(dir) && f.path.endsWith('.stories.ts'))?.content, mdx: wcFiles.find((f) => f.path.startsWith(dir) && f.path.endsWith('.mdx'))?.content,
+          ...decisionDocs(sets),
+        });
+        return [c.name, spec.coverage.complete] as const;
+      }));
+      const wcContract: Contract = {
+        $schema: 'https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json', version: CONTRACT_VERSION, mode: 'generate',
+        designSystem: { name: ir.fileName, package: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, generatedBy: `ds-sync ${VERSION}`, framework: 'web-components' },
+        tokens: { css: `${packageName}/tokens.css`, json: `${packageName}/tokens.json` },
+        components: results.map(({ c, ctx, result }): ContractComponent => {
+          const sets = Object.values(ctx.sets);
+          const about = aboutOf(sets);
+          const issue = issueOf(c.name, sets);
+          const typing = wc.find((x) => x.name === c.name)?.r.typings[0];
+          const figmaOf = new Map(result.report.props.flatMap((p) => p.prop.split(/\s*\/\s*/).map((n) => [n, p.figma] as const)));
+          return {
+            name: c.name, ...(typing ? { tag: typing.tag } : {}), title: titleOf(c), import: `import '${packageName}';`, buildingBlock: blockOf(c),
+            ...(about.description ? { description: about.description } : {}), ...(about.usage ? { usage: about.usage } : {}),
+            props: (typing?.props ?? []).map((p) => ({ name: p.name, type: p.type, ...(figmaOf.get(p.name) ? { figma: figmaOf.get(p.name)! } : {}), ...(about.descriptions[p.name] ? { description: about.descriptions[p.name] } : {}) })),
+            figma: { fileKey: sets[0]?.fileKey ?? ir.fileKey, nodeIds: sets.map((s) => s.nodeId) }, complete: wcComplete.get(c.name) ?? false,
+            ...(issue ? { knownIssues: knownIssueNotes(issue) } : {}),
+            ...(accuracyOf.get(c.name) ? { accuracy: accuracyOf.get(c.name)! } : {}),
+          };
+        }),
+      };
+      outFiles.push(...agentFiles(wcContract), {
+        path: 'custom-elements.json',
+        content: customElementsManifest({ components: wc.map((x) => {
+          const res = results.find((y) => y.c.name === x.name);
+          const about = res ? aboutOf(Object.values(res.ctx.sets)) : undefined;
+          return {
+            name: x.name, module: x.r.module, typings: x.r.typings, source: x.r.files.filter((f) => f.path.endsWith('.ts') && !f.path.endsWith('.stories.ts')).map((f) => f.content).join('\n'),
+            figma: Object.fromEntries((res?.result.report.props ?? []).map((p) => [p.prop, p.figma])), ...(about?.description ? { description: about.description } : {}),
+          };
+        }) }),
+      });
       outFiles.push(
         ...wcProjectFiles({
           name: packageName,
@@ -719,22 +820,60 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         { path: 'README.md', content: readme(ir, plan, 'web-components', prefix) },
       );
     }
+    // Story tests per Figma mode: a mode other than the defaults runs only the components it can change (a library with
+    // many modes, like Carbon's 23, would otherwise run every story in each and exhaust the test runner).
+    const vitest = outFiles.find((f) => f.path === 'vitest.config.ts');
+    if (vitest && typeof vitest.content === 'string') {
+      const toolbars = Object.entries(tokens.modes).filter(([c]) => modeAttributes[c] && testCollections.includes(c)).map(([collection, modes]) => ({ key: modeAttributes[collection]!.replace(/^data-/, ''), collection, modes }));
+      if (toolbars.length && vitest.content === vitestConfig(toolbars)) {
+        const texts = outFiles.filter((f): f is GeneratedFile & { content: string } => typeof f.content === 'string');
+        const affected = modeAffected(texts, toolbars);
+        for (const f of texts) { const m = /^src\/components\/([^/]+)\/\1\.stories\.tsx?$/.exec(f.path); if (m) f.content = tagStories(f.content, m[1]!); }
+        vitest.content = vitestConfig(toolbars, affected);
+        const runs = [...affected.values()];
+        log(`${t.target}: story tests in ${runs.filter((x) => x.length).length + 1} of ${runs.length + 1} Figma mode runs; a mode runs only the components its tokens change (${runs.reduce((n, x) => n + x.length, 0)} component runs instead of ${runs.length * plan.length})`);
+      }
+    }
     const outDir = resolve(config.baseDir, t.outDir);
-    // Replace generated folders, keep anything else (node_modules, user files) in place.
-    for (const dir of OWNED) {
-      const abs = join(outDir, dir);
-      if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
+    if (options.incremental) {
+      // Delete only the generated files no longer made; the rest are rewritten below when they changed.
+      const made = new Set(outFiles.map((f) => f.path.replace(/\\/g, '/')));
+      for (const dir of OWNED) {
+        const abs = join(outDir, dir);
+        if (!existsSync(abs)) continue;
+        for (const rel of readdirSync(abs, { recursive: true }) as string[]) {
+          const path = `${dir}/${rel.replace(/\\/g, '/')}`;
+          if (!made.has(path) && statSync(join(abs, rel)).isFile()) rmSync(join(abs, rel), { force: true });
+        }
+      }
+    } else {
+      // Replace generated folders, keep anything else (node_modules, user files) in place.
+      for (const dir of OWNED) {
+        const abs = join(outDir, dir);
+        if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
+      }
     }
+    let changed = 0;
     for (const f of outFiles) {
+      const target = join(outDir, f.path);
       // Figma text can carry U+2028/U+2029 (invisible line separators): they break JavaScript parsers in generated code.
-      if (!f.copyFrom) { writeText(join(outDir, f.path), f.content.replace(/[\u2028\u2029]/g, ' ')); continue; }
-      mkdirSync(dirname(join(outDir, f.path)), { recursive: true });
-      copyFileSync(f.copyFrom, join(outDir, f.path));
+      if (!f.copyFrom) {
+        const content = f.content.replace(/[\u2028\u2029]/g, ' ');
+        if (options.incremental && existsSync(target) && readFileSync(target, 'utf8') === content) continue;
+        writeText(target, content);
+        changed++;
+        continue;
+      }
+      if (options.incremental && existsSync(target) && statSync(target).size === statSync(f.copyFrom).size) continue;
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(f.copyFrom, target);
+      changed++;
     }
+    if (options.incremental) log(`${t.target}: ${changed} of ${outFiles.length} files changed`);
     written.push({ target: t.target, outDir, files: outFiles.map((f) => f.path) });
     log(`${t.target}: ${outFiles.length} files → ${outDir}`);
   }
-  return { outDir: written[0]!.outDir, targets: written, files: written.flatMap((w) => w.files), reports, tokenCounts: tokenMap.counts };
+  return { outDir: written[0]!.outDir, targets: written, files: written.flatMap((w) => w.files), reports, tokenCounts: tokenMap.counts, ...(check ? { check } : {}) };
 }
 
 function report(ir: FigmaIR, reports: ComponentReport[], counts: Record<string, number>, icons: IconAsset[], fonts: FontPlan[] = [], decisionLines: string[] = []): string {

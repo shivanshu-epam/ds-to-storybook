@@ -4,6 +4,48 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### Check & fix that learns, AI fixes, agents, Drupal, several Figma files
+
+Measured on Ant Design and Carbon in `production-platform/13-hard-test.md`.
+
+- **`ds-sync check --fix` learns which fix works.** Several fix strategies (restate, exact, important, grow, stretch, pin), all using Figma's own values. A bandit chooses among them per kind of finding, from what the next measurement shows. Memory lives in `.ds-sync/brain/`: a strategy that failed on the same findings is not repeated, and the one that fixed them is tried first, for the same engine and Figma versions. The engine ships a prior (`brain/prior.json`). `ds-sync brain status | share | prior | reset`, and a Brain card in the app. On Ant, a second run made 19 attempts instead of 32 and wasted none instead of 13. On Carbon, three runs wasted 204, then 5, then 0 attempts. The shipped prior is built from both systems: 40 kinds of finding, counts only.
+- **`--ai`:** what the strategies leave goes to Claude Code, one capped call per component (`--budget`, `--budget-total`). Its fixes are kept only when the next measurement confirms them.
+- **Strokes and shadows** are compared on every layer. A fully transparent Figma stroke counts as none.
+- **The generator:**
+  - repeated nested instances are kept as separate layers, in Figma's order;
+  - negative item spacing works;
+  - a size set on a nested instance applies to that copy.
+- **Agents:**
+  - `ds-sync component <Name>`, `components` and `tokens` look things up in the generated Storybook;
+  - `ds-sync agents init` points an app's `AGENTS.md` at them;
+  - Web Components get `AGENTS.md`, `contract.json` and `custom-elements.json`;
+  - each component carries its accuracy from the last check.
+- **Drupal:** `ds-sync drupal` writes a theme of Single-Directory Components from the Web Components (`npm run build:lib`), plus a showcase module. `ds-sync drupal check` compares every showcase state with Storybook: upgraded, axe, pixels.
+- **Several Figma files** (`figma.files`, `tokenPrecedence`, `duplicates`): each file is read as one file is, then merged into one project view. Library instances are resolved by component key.
+- **Profile:** role, AI budget defaults, check rounds and "share learning" (off by default). Fixes, accepts and reverts record who did them.
+- **Story tests:** `npm run test:report` writes `test-results.json` with a compact reporter. Vitest's own JSON reporter fails on large design systems. A Figma mode runs only the components its tokens change.
+- **Fixes:**
+  - Web Components stories no longer write an empty attribute for an unset optional prop, which replaced the component's default (Carbon's Select field collapsed to 18 px);
+  - the visual check stops with a clear message when the Figma export has no renders, instead of reporting every variant as different.
+
+### The ds-sync app: Material 3, projects, and Figma changes approved per component
+
+- **`ds-sync studio` opens the new ds-sync app**, built with Google Material 3 (Material Web components, a colour scheme generated from one seed colour, light, dark or the system's). Everything the studio did is still there.
+- **Projects:** one app keeps several design systems (folders) on this computer. The dashboard shows each project's status, what is waiting for you, its quality gates and recent activity.
+- **Changes, approved per component:** a newer Figma export (uploaded in the app or sent from the plugin) becomes a change set: what changed since the last sync, one item per component and per variable collection, described by the engine's own comparison. Approve or reject each one, with a note; **Apply** then generates the approved changes only. Everything else (rejected, waiting, new or removed components, and their renders and variables) stays as it was in the last sync.
+- **The last sync is kept in git:** `ds-sync.baseline.json` in the project folder records what was approved and applied. A rejected change stays visible as drift on the Components and Sync pages.
+- **Components:** every generated component with its Figma source, props, variants, open quality items, sync status and history.
+- **Sync, Quality, AI, Jobs:** the versions (latest from Figma, last sync, generated code) and their history; quality gates with their history; AI proposals and the agent test; live jobs with their steps and log, and the job history.
+- **History and decisions** (who approved what, in the app or in Figma, and when) are kept in `~/.ds-sync/studio.db` (`DS_SYNC_HOME` moves it), using Node's built-in SQLite. **Node 22.13 or newer** is now required.
+- The app is built into the npm package; the engine's dependencies are unchanged, and the page loads nothing from the internet (fonts and icons are included).
+
+### Figma plugin: review changes in Figma
+
+- **Changes tab:** scans the file page by page (with progress and Cancel) and lists what changed since the last sync, grouped New / Changed / Removed with the kind of change. The designer approves or rejects each component (with a note), and locates it on the canvas.
+- **Send review** to the app on this computer, after pairing once with a code from the app; or **Save as .zip** offline, to upload in the app. The decisions travel in the export (`ds-sync/figma-export@2`, which the engine also reads), and an approval only counts for the content the designer saw.
+- **Network:** the plugin can reach only `localhost:4600` (the app); the app's plugin routes accept only the key from pairing, for its own project. **Permission:** `currentuser`, to record who approved.
+- Material 3 look, following Figma's light or dark theme. The export (Export tab) works as before.
+
 ### ds-sync studio: the whole tool in the browser
 
 - **New `ds-sync studio`:** opens a page in your browser that runs ds-sync for you, so a design-system team can use it without a terminal. It works in an empty folder.

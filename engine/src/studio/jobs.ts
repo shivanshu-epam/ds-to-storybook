@@ -227,7 +227,8 @@ export class StorybookServer {
   constructor(private spawn: Spawner = nodeSpawn) {}
 
   get running(): boolean {
-    return !!this.child && this.child.exitCode === null && !!this.url;
+    // Killed by a signal (the system short of memory, say): no exit code, but a signal.
+    return !!this.child && this.child.exitCode === null && !this.child.signalCode && !!this.url;
   }
 
   stop(): void {
@@ -244,9 +245,13 @@ export class StorybookServer {
     const out = createWriteStream(logFile);
     log(`Starting Storybook on port ${port} (log: ${logFile})`);
     // --exact-port: never move to another port, where the studio would not find it (and might find another Storybook).
-    const child = this.spawn('npx', ['storybook', 'dev', '-p', String(port), '--exact-port', '--no-open', '--ci'], {
+    // npx --no: the Storybook installed in dir, never one fetched from npm (another version than the one generated for).
+    // No PORT: Storybook reads it before -p, and the studio's own PORT (when it was started with one) is taken.
+    const env = { ...process.env };
+    delete env.PORT;
+    const child = this.spawn('npx', ['--no', 'storybook', 'dev', '-p', String(port), '--exact-port', '--no-open', '--ci'], {
       cwd: dir,
-      env: { ...process.env, FORCE_COLOR: '0' },
+      env: { ...env, FORCE_COLOR: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: process.platform === 'win32',
       detached: process.platform !== 'win32',
@@ -289,4 +294,22 @@ export function testTally(file: string): string | undefined {
 }
 
 /** Skip reason for npm install: the folder already has its dependencies. */
-export const installed = (dir: string) => (existsSync(join(dir, 'node_modules')) ? 'already installed' : undefined);
+/**
+ * 'already installed' when every dependency in dir's package.json is in node_modules at the version it pins, else
+ * undefined (install). A node_modules folder alone proves nothing: Vite and Storybook write caches into it
+ * (node_modules/.cache, .vite-temp) even when nothing was installed.
+ */
+export function installed(dir: string): string | undefined {
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+    for (const [name, want] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
+      const file = join(dir, 'node_modules', name, 'package.json');
+      if (!existsSync(file)) return undefined;
+      // An exact pin must match; a range (or a tag) is taken as met once the package is there.
+      if (/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(want) && (JSON.parse(readFileSync(file, 'utf8')) as { version?: string }).version !== want) return undefined;
+    }
+    return 'already installed';
+  } catch {
+    return undefined;
+  }
+}

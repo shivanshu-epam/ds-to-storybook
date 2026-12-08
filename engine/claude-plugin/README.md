@@ -10,6 +10,8 @@ Skills that run the ds-sync CLI and handle the judgement calls Figma leaves open
 | Skill `map-code` | Code mode: proposes how the Figma properties name matching left open are set on the real component (prop, value, parent prop, separate component, or not in code), from its code-map evidence file |
 | Skill `review-decisions` | Walks a person through the proposals to accept, edit or reject them |
 | Skill `diagnose-fidelity` | Sorts failing tests and visual differences into design, generator, decision and rendering issues |
+| Skill `improve-accuracy` | Runs Check & fix (the brain's fix strategies, kept only when measured), reads the accuracy account and what the brain learned, and says who acts on what is left |
+| Skill `fix-finding` | Proposes style fixes for the differences the strategies could not close, for one component, from its evidence file and past attempts (`ds-sync check --ai`) |
 | Agent `component-interpreter` | Runs `interpret-component` on a batch in its own context |
 | Hook (after Write or Edit) | Validates `ds-sync.decisions.json` and shows errors to Claude |
 
@@ -31,5 +33,7 @@ From a checkout, for development: `claude --plugin-dir engine/claude-plugin`.
 `ds-sync usage` runs `/ds-sync:write-usage <.ds-sync/usage/<Component>.json>` the same way with `schemas/usage.schema.json`. The engine keeps only sentences whose cited sources exist, stores the cited text with them, and merges the result into `ds-sync.decisions.json` under `sets[<set>].usage` as a proposal. An answer written in a session is recorded with `ds-sync usage --from <answer.json> --only <Component>`.
 
 `ds-sync map` runs `/ds-sync:map-code <.ds-sync/code-map/<Component>.json>` the same way with `schemas/code-map.schema.json`, for components with open Figma properties. The engine keeps only mappings the code's API can express and merges them into `ds-sync.decisions.json` under `sets[<set>].code` as a proposal. A session's answer is recorded with `ds-sync map --from <answer.json> --only <Component>`.
+
+`ds-sync check --ai --budget-total <usd>` runs `/ds-sync:fix-finding <.ds-sync/brain/ai/<Component>.json>` the same way with `schemas/fix-proposal.schema.json`, after the deterministic strategies, for what they could not close. Each call is capped (`--budget`, default $0.30) and the run stops before a call could pass the total. The evidence holds the findings, the component's CSS and up to five past attempts per kind of difference from `.ds-sync/brain/episodes.jsonl`. The engine keeps only allowed properties and plain values, writes the fixes with `by: "ai:<model>"`, and removes every one the next measurement does not confirm.
 
 In GitHub Actions, the same skills run through `anthropics/claude-code-action@v1` with `plugin_marketplaces` and `plugins` inputs, or through `ds-sync interpret` in a step that has Claude Code installed. Proposals go into the pull request for a person to review; nothing is accepted automatically.

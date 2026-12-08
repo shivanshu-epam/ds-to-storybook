@@ -9,7 +9,7 @@ import type { AccordionCore } from '../templates/accordion.ts';
 import type { ActionCore } from '../templates/action.ts';
 import type { CheckboxCore } from '../templates/checkbox.ts';
 import { decidedInternal } from '../../decisions/decisions.ts';
-import { axisControl, axisData, figmaNote, axisDefault, axisType, behaviourLine, isIcon, packName, lookupExpr, SHAPES, type GenericCore, type InstanceProp, type InstanceRef, type LayerInfo } from '../templates/generic.ts';
+import { axisControl, axisData, bleedOf, figmaNote, axisDefault, axisType, behaviourLine, isIcon, packName, lookupExpr, SHAPES, type GenericCore, type InstanceProp, type InstanceRef, type LayerInfo } from '../templates/generic.ts';
 import type { IRComponentSet, IRPart } from '../../ir/types.ts';
 import { wcRadio } from './radio.ts';
 import { wcInput } from './input.ts';
@@ -35,7 +35,7 @@ export const attrFor = (prop: string) => prop.replace(/[A-Z]/g, (m) => `-${m.toL
 const js = (v: unknown) => JSON.stringify(v);
 
 /** Lit expression for a layer's text: the Figma text, or a lookup on the variant property that changes it. */
-export const wcText = (l: LayerInfo, plain: string) => (l.textByAxis ? lookupExpr(l.textByAxis, (p) => (p === '$checked' ? 'this.checked' : `this.${wcProp(p)}`), 'string') : plain);
+export const wcText = (l: LayerInfo, plain: string) => (l.textByAxis ? lookupExpr(l.textByAxis, wcRef, 'string') : plain);
 
 /** Properties every HTMLElement already has: a generated prop with one of these names gets a "Text"/"Value" suffix. */
 const ELEMENT_RESERVED = new Set([
@@ -49,7 +49,7 @@ const ELEMENT_RESERVED = new Set([
 ]);
 export const wcProp = (prop: string) => (ELEMENT_RESERVED.has(prop) ? `${prop}Value` : prop);
 /** A parent prop as Lit code. */
-export const wcRef = (prop: string) => (prop === '$checked' ? 'this.checked' : `this.${wcProp(prop)}`);
+export const wcRef = (prop: string) => (prop === '$checked' ? 'this.checked' : prop === '$mixed' ? 'this.indeterminate' : `this.${wcProp(prop)}`);
 /** A nested instance prop value as Lit code: a literal, or the parent's lookup or pass-through. */
 export const wcVal = (x: InstanceProp) => (x.kind === 'expr' ? (x.unset ? `${x.expr(wcRef)} ?? ${x.unset(wcRef)}` : x.expr(wcRef)) : JSON.stringify(x.value));
 
@@ -161,14 +161,16 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
   // Listbox and menu (one tab stop, aria-activedescendant) and the select-only combobox.
   const lc = col && (col.item === 'option' || col.item === 'menuitem') ? col : undefined;
   const cb = core.combo;
-  const wcRef = (p: string) => (p === '$checked' ? 'this.checked' : `this.${wcProp(p)}`);
   const multi = lc?.multiple ? `this.${wcProp(lc.multiple.prop)} === ${js(lc.multiple.value)}` : 'false';
-  const listed = lc?.hiddenWhen ? `!${js(lc.hiddenWhen.values)}.includes(String(this.${wcProp(lc.hiddenWhen.prop)}))` : undefined;
+  const figmaListed = lc?.hiddenWhen ? `!${js(lc.hiddenWhen.values)}.includes(String(this.${wcProp(lc.hiddenWhen.prop)}))`
+    : lc?.shownWhen ? `${js(lc.shownWhen.combos)}.includes(\`\${this.${wcProp(lc.shownWhen.props[0])}}|\${this.${wcProp(lc.shownWhen.props[1])}}\`)` : undefined;
+  // A list is one only where Figma shows its items and some item is on screen (see checkItems).
+  const listed = lc ? (figmaListed ? `(${figmaListed}) && this.hasItems` : 'this.hasItems') : undefined;
   const listAttrs = (k: number) => {
     const kind = lc!.kinds?.copies[k] ?? 'item';
     if (kind === 'separator') return lc!.item === 'option' ? 'aria-hidden="true"' : 'role="separator"';
     if (kind === 'heading') return 'role="presentation"';
-    const focus = `data-ds-item data-ds-index="${k}" data-force-state=\${this.active === ${k} ? 'focus' : nothing}`;
+    const focus = `data-ds-item data-ds-index="${k}" data-force-state=\${this.activeItem === ${k} ? 'focus' : nothing}`;
     if (lc!.item === 'menuitem') return `role="menuitem" id="item-${k}" ${focus}`;
     const on = `this.optionSelected(${k}, ${lc!.copySelected?.[k]?.(wcRef) ?? 'false'})`;
     return `role="option" id="item-${k}" aria-selected=\${${on} ? 'true' : 'false'} .${colState}=\${${on}} ${focus} @click=\${() => this.chooseOption(${k})}`;
@@ -206,7 +208,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
       const nested = !isIcon(p) && p.instanceComponentId ? instance(p) : undefined;
       if (ic) {
         usesIcon = true;
-        el = `<span ${c} aria-hidden="true">\${icon(${l.iconByAxis ? lookupExpr(l.iconByAxis, (p) => (p === '$checked' ? 'this.checked' : `this.${wcProp(p)}`), 'string') : js(ic.name)})}</span>`;
+        el = `<span ${c} aria-hidden="true">\${icon(${l.iconByAxis ? lookupExpr(l.iconByAxis, wcRef, 'string') : js(ic.name)})}</span>`;
       } else if (nested && nested.component !== name) {
         const ntag = tagOf(nested.component);
         imports.add(`import '../${nested.component}/${ntag}';`);
@@ -221,9 +223,12 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
         // Each copy keeps its own boolean.
         const own = boolFor(p.refs?.visible);
         if (own && l.copies?.length) el = `\${this.${own} ? html\`${el}\` : nothing}`;
-        for (const copy of l.copies ?? []) {
+        for (const [ci, copy] of (l.copies ?? []).entries()) {
           const n = instance(copy);
           if (!n) continue;
+          // Copy k: its own class when it differs from the first copy in some variant (see copyRoles).
+          const cr = l.copyRoles?.[ci];
+          const c = `class="${l.role}${cr ? ` ${cr}` : ''}" part="${l.role}" data-copy="${ci + 1}"`;
           const cp = n.props.map((x) => (x.kind === 'force-state' ? `data-force-state=${js(x.value)}` : x.prop === 'aria-label' ? (n.kind === 'switch' || n.kind === 'radio' || n.kind === 'button' || n.kind === 'link' ? `accessible-label=${js(x.value)}` : `.label=\${${js(x.value)}}`) : x.prop === 'defaultChecked' ? '?checked=${true}' : x.prop === 'defaultOpen' ? '?open=${true}' : `.${wcProp(x.prop)}=\${${wcVal(x)}}`)).join(' ');
           const one = `<span ${c}><${ntag}${cp ? ' ' + cp : ''}>${n.text !== undefined ? `\${${wcText(l, js(n.text))}}` : ''}${slottedIcons(n)}</${ntag}></span>`;
           const b = boolFor(copy.refs?.visible);
@@ -293,6 +298,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
   const props = [
     ...(sw ? [
       { prop: 'checked', type: 'boolean', init: 'false', decl: '{ type: Boolean, reflect: true }' },
+      ...(sw.mixedValue ? [{ prop: 'indeterminate', type: 'boolean', init: 'false', decl: '{ type: Boolean, reflect: true }' }] : []),
       { prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }" },
       { prop: 'name', type: 'string | undefined', init: 'undefined', decl: '{ type: String, reflect: true }' },
       { prop: 'value', type: 'string', init: "'on'", decl: '{ type: String }' },
@@ -305,7 +311,8 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     ...(col?.selection === 'single' ? [{ prop: 'selected', type: 'number', init: String(col.initial[0] ?? -1), decl: '{ type: Number, reflect: true }' }] : []),
     ...(col?.selection === 'multi' && !lc ? [{ prop: 'selected', type: 'number[]', init: `[${col.initial.join(', ')}]`, decl: '{ type: Array }' }] : []),
     ...(lc?.item === 'option' ? [{ prop: 'selected', type: 'number[] | undefined', init: 'undefined', decl: '{ type: Array }', doc: 'Indexes of the selected options. Not set: each option keeps the selection Figma gives it.' }] : []),
-    ...(lc ? [{ prop: 'active', type: 'number', init: '-1', decl: '{ state: true }', doc: 'The active item (aria-activedescendant); -1 for none.' }] : []),
+    ...(lc ? [{ prop: 'activeItem', type: 'number', init: '-1', decl: '{ state: true }', doc: 'The active item (aria-activedescendant); -1 for none.' }] : []),
+    ...(lc ? [{ prop: 'hasItems', type: 'boolean', init: 'true', decl: '{ state: true }', doc: 'Some item is on screen; without one the list drops its role.' }] : []),
     ...(lc && !lc.labelPath ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name. Default ${js(lc.defaultLabel ?? name)}.` }] : []),
     ...(cb ? [{ prop: 'accessibleLabel', type: 'string | undefined', init: 'undefined', decl: "{ type: String, attribute: 'accessible-label' }", doc: `Accessible name when no label is shown. Default ${js(cb.defaultLabel)}.` }] : []),
     ...booleans.map((b) => ({ prop: b.prop, type: 'boolean', init: String(String(b.p.default) === 'true'), decl: `{ type: Boolean, attribute: ${js(attrFor(b.prop))} }` })),
@@ -315,18 +322,18 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     ...exposed.map((e) => ({ prop: e.prop, type: `${e.axis ? axisType(e.axis, js) : e.type}${e.derived ? ' | undefined' : ''}`, init: e.derived ? 'undefined' : (e.axis ? axisDefault({ ...e.axis, defaultValue: String(e.default) }, js) : js(e.default)), decl: `{ type: ${e.type === 'boolean' ? 'Boolean' : 'String'}, attribute: ${js(attrFor(e.prop))} }` })),
   ];
   const dataAttrs = [
-    ...(sw ? [`data-${sw.axis.attr}=\${this.checked ? ${js(sw.on)} : ${js(sw.off)}}`] : []),
+    ...(sw ? [`data-${sw.axis.attr}=\${${sw.mixedValue ? `this.indeterminate ? ${js(sw.mixedValue)} : ` : ''}this.checked ? ${js(sw.on)} : ${js(sw.off)}}`] : []),
     ...enumAxes.map((a) => (responsiveWc.has(a.prop) ? `data-${a.attr}=\${this.${a.prop} ?? 'responsive'}` : `data-${a.attr}=\${${axisData(a, `this.${a.prop}`)}}`)),
     ...(hasDisabled ? ['?data-disabled=${this.disabled}', sw || core.rootTag === 'button' ? '?disabled=${this.disabled}' : "aria-disabled=${this.disabled ? 'true' : nothing}"] : []),
     ...(core.busyProp ? [`aria-busy=\${this.${wcProp(core.busyProp)} ? 'true' : nothing}`] : []),
     ...(core.rootTag === 'a' ? ['href=${this.href ?? nothing}'] : []),
-    ...(core.rootTag ? [core.nameFrom ? `aria-label=\${this.accessibleLabel ?? (${core.rootTag === 'a' ? 'this.href ? ' : ''}this.${wcProp(core.nameFrom)}${core.rootTag === 'a' ? ' : nothing' : ''})}` : 'aria-label=${this.accessibleLabel ?? nothing}'] : []),
+    ...(core.rootTag ? [core.nameFrom && !core.nameToggle ? `aria-label=\${this.accessibleLabel ?? (${core.rootTag === 'a' ? 'this.href ? ' : ''}this.${wcProp(core.nameFrom)}${core.rootTag === 'a' ? ' : nothing' : ''})}` : 'aria-label=${this.accessibleLabel ?? nothing}'] : []),
     ...(core.rootTag === 'button' ? ['aria-expanded=${this.accessibleExpanded ?? nothing}'] : []),
     ...(lc ? (() => {
       // Where Figma shows no items (loading, empty), the list is not one: no role, no keyboard, aria-busy while loading.
       const on = (v: string) => (listed ? `\${${listed} ? ${v} : nothing}` : `\${${v}}`);
       const busy = lc.hiddenWhen?.values.find((v) => /load|busy|pending/.test(v));
-      return [`role=${on(js(lc.role))}`, `tabindex=${on("'0'")}`, `aria-activedescendant=\${${listed ? `${listed} && ` : ''}this.active >= 0 ? \`item-\${this.active}\` : nothing}`, ...(lc.labelPath ? [`aria-labelledby=${on("'group-label'")}`] : [`aria-label=${on(`this.accessibleLabel ?? ${js(lc.defaultLabel ?? name)}`)}`]), ...(lc.item === 'option' ? [`aria-multiselectable=\${${listed ? `${listed} && ` : ''}${multi} ? 'true' : nothing}`] : []), ...(busy ? [`aria-busy=\${this.${wcProp(lc.hiddenWhen!.prop)} === ${js(busy)} ? 'true' : nothing}`] : [])];
+      return [`role=${on(js(lc.role))}`, `tabindex=${on("'0'")}`, `aria-activedescendant=\${${listed ? `${listed} && ` : ''}this.activeItem >= 0 ? \`item-\${this.activeItem}\` : nothing}`, ...(lc.labelPath ? [`aria-labelledby=${on("'group-label'")}`] : [`aria-label=${on(`this.accessibleLabel ?? ${js(lc.defaultLabel ?? name)}`)}`]), ...(lc.item === 'option' ? [`aria-multiselectable=\${${listed ? `${listed} && ` : ''}${multi} ? 'true' : nothing}`] : []), ...(busy ? [`aria-busy=\${this.${wcProp(lc.hiddenWhen!.prop)} === ${js(busy)} ? 'true' : nothing}`] : [])];
     })() : []),
     ...(col && !lc ? [`role="${col.role}"`, ...(col.labelPath ? ['aria-labelledby="group-label"'] : []), ...(col.orientation && col.role !== 'group' ? [`aria-orientation=\${this.${wcProp(col.orientation.prop)} === 'vertical' ? 'vertical' : 'horizontal'}`] : [])] : []),
 
@@ -334,7 +341,7 @@ export function wcGeneric(ctx: TemplateContext, name: string, core: GenericCore,
     'data-force-state=${this.forceState ?? nothing}',
   ];
 
-  const swDocs: Record<string, string> = { checked: `On or off. Figma: ${sw?.axis.figma}`, accessibleLabel: 'Accessible name (Figma has no label). Or use aria-labelledby on a wrapping label.', name: 'Form field name', value: 'Form value when on. Default "on"' };
+  const swDocs: Record<string, string> = { checked: `On or off. Figma: ${sw?.axis.figma}`, indeterminate: 'Partly checked (aria-checked="mixed"); a click clears it.', accessibleLabel: 'Accessible name (Figma has no label). Or use aria-labelledby on a wrapping label.', name: 'Form field name', value: 'Form value when on. Default "on"' };
   const component = `${header(js(set.name), sw ? 'switch template' : 'generic template')}// Visuals come from Figma. ${sw ? `Behaviour: WAI-ARIA ${sw.role} pattern (native button, role="${sw.role}", aria-checked), form-associated.` : behaviourLine(packName({ ...(core.combo ? { combo: core.combo } : {}), ...(col ? { collection: col } : {}), disclosure: Boolean(dis || core.trigger), ...(core.rootTag ? { rootTag: core.rootTag } : {}) }))}
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 
@@ -376,7 +383,7 @@ ${lc ? `${lc.item === 'option' ? `  /** Whether option i is selected: the user's
   }
 
   chooseOption(i: number) {
-    this.active = i;
+    this.activeItem = i;
     const current = this.selected ?? this.items().filter((x) => x.getAttribute('aria-selected') === 'true').map((x) => Number(x.dataset.dsIndex));
     const multiple = ${multi};
     this.selected = current.includes(i) ? (multiple ? current.filter((x) => x !== i) : current) : multiple ? [...current, i].sort((a, b) => a - b) : [i];
@@ -384,19 +391,27 @@ ${lc ? `${lc.item === 'option' ? `  /** Whether option i is selected: the user's
   }
 
 ` : ''}  private items() {
-    return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]')];
+    // Only the items on screen: a copy that a variant hides is not in the list a screen reader hears.
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);
+  }
+
+  /** A list that shows no items is not one: the role goes when every item is hidden, also by CSS from outside. */
+  private checkItems() {
+    const slotted = [...this.renderRoot.querySelectorAll('slot')].flatMap((s) => (s as HTMLSlotElement).assignedElements());
+    const has = this.items().length > 0 || slotted.some((x) => x.getClientRects().length > 0);
+    if (has !== this.hasItems) this.hasItems = has;
   }
 
   /** Arrow keys, Home and End move the active item; Enter and Space choose it (WAI-ARIA ${lc.role}). */
   private moveActive = (event: KeyboardEvent) => {${listed ? `\n    if (!(${listed})) return;` : ''}
     const items = this.items();
     if (!items.length) return;
-    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === this.active);
+    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === this.activeItem);
     const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key];
     const to = step !== undefined ? (at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length) : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1;
     if (to >= 0) {
       event.preventDefault();
-      this.active = Number(items[to]!.dataset.dsIndex);
+      this.activeItem = Number(items[to]!.dataset.dsIndex);
       items[to]!.scrollIntoView?.({ block: 'nearest' });
     } else if ((event.key === ' ' || event.key === 'Enter') && at >= 0) {
       event.preventDefault();
@@ -463,7 +478,7 @@ ${lc ? `${lc.item === 'option' ? `  /** Whether option i is selected: the user's
 
   private items() {
     const slotted = [...this.renderRoot.querySelectorAll('slot')].flatMap((s) => (s as HTMLSlotElement).assignedElements());
-    return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]'), ...slotted.filter((e) => e.hasAttribute('data-ds-item'))] as HTMLElement[];
+    return ([...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]'), ...slotted.filter((e) => e.hasAttribute('data-ds-item'))] as HTMLElement[]).filter((x) => x.getClientRects().length > 0);
   }
 
   /** Arrow keys, Home and End move the selection (WAI-ARIA ${col.role === 'tablist' ? 'tabs' : 'radio group'}). */
@@ -496,13 +511,13 @@ ${core.repeats.map((r) => `    {
       const items = (slot?.assignedElements() ?? []).filter((el) => el.localName === ${js(tagOf(r.component))});
       items.forEach((el, i) => {
         const item = el as unknown as Record<string, unknown>;
-${r.driven.filter((d) => d.numbered || (d.same && d.same.kind !== 'icon' && d.same.kind !== 'force-state')).map((d) => `        if (!el.hasAttribute(${js(attrFor(wcProp(d.prop)))})) item[${js(wcProp(d.prop))}] = ${d.numbered ? `\`${d.numbered.prefix}\${i + ${d.numbered.start}}${d.numbered.suffix}\`` : d.same!.kind === 'expr' ? d.same!.expr((p) => (p === '$checked' ? 'this.checked' : `this.${wcProp(p)}`)) : JSON.stringify(d.same!.value)};`).join('\n')}
+${r.driven.filter((d) => d.numbered || (d.same && d.same.kind !== 'icon' && d.same.kind !== 'force-state')).map((d) => `        if (!el.hasAttribute(${js(attrFor(wcProp(d.prop)))})) item[${js(wcProp(d.prop))}] = ${d.numbered ? `\`${d.numbered.prefix}\${i + ${d.numbered.start}}${d.numbered.suffix}\`` : d.same!.kind === 'expr' ? d.same!.expr(wcRef) : JSON.stringify(d.same!.value)};`).join('\n')}
         void i;
       });
     }`).join('\n')}
   };
 
-${sw ? '' : '  override updated() {\n    this.applyRepeated();\n  }\n\n'}` : ''}${core.trigger ? `  private toggleExpanded() {
+${sw ? '' : `  override updated() {\n    this.applyRepeated();\n${lc ? '    this.checkItems();\n' : ''}  }\n\n`}` : ''}${core.trigger ? `  private toggleExpanded() {
     this.${wcProp(core.trigger.prop)} = !this.${wcProp(core.trigger.prop)};
     this.dispatchEvent(new CustomEvent('expanded-change', { detail: this.${wcProp(core.trigger.prop)}, bubbles: true, composed: true }));
   }
@@ -519,19 +534,19 @@ ${sw ? '' : '  override updated() {\n    this.applyRepeated();\n  }\n\n'}` : ''}
   }
 
   private toggle() {
-    if (${[hasDisabled ? 'this.disabled' : '', busyProp ? `this.${busyProp} === 'loading'` : ''].filter(Boolean).join(' || ') || 'false'}) return;
-    ${sw.role === 'radio' ? 'if (this.checked) return;\n    ' : ''}this.checked = !this.checked;
+    if (${[hasDisabled ? 'this.disabled' : '', busyProp ? `this.${busyProp} === 'loading'` : '', sw.readOnly ? `this.${wcProp(sw.readOnly.prop)} === ${js(sw.readOnly.value)}` : ''].filter(Boolean).join(' || ') || 'false'}) return;
+    ${sw.role === 'radio' ? 'if (this.checked) return;\n    ' : ''}${sw.mixedValue ? 'this.indeterminate = false; // as a native checkbox: a click settles the mixed state\n    ' : ''}this.checked = !this.checked;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   }
 
   override render() {
-    return html\`<button type="button" role="${sw.role}" class="root" part="root" aria-checked=\${${sw.mixed ? `this.${wcProp(sw.mixed.prop)} ? 'mixed' : ` : ''}this.checked ? 'true' : 'false'}${sw.role !== 'switch' ? ' @keydown=\${(e: KeyboardEvent) => { if (e.key === \'Enter\') e.preventDefault(); }}' : ''} aria-label=\${this.accessibleLabel ?? nothing} ${dataAttrs.join(' ')} @click=\${this.toggle}>
+    return html\`<button type="button" role="${sw.role}" class="root" part="root" aria-checked=\${${sw.mixed ? `this.${wcProp(sw.mixed.prop)} ? 'mixed' : ` : sw.mixedValue ? "this.indeterminate ? 'mixed' : " : ''}this.checked ? 'true' : 'false'}${sw.readOnly ? ` aria-readonly=\${this.${wcProp(sw.readOnly.prop)} === ${js(sw.readOnly.value)} ? 'true' : nothing}` : ''}${sw.role !== 'switch' ? ' @keydown=\${(e: KeyboardEvent) => { if (e.key === \'Enter\') e.preventDefault(); }}' : ''} aria-label=\${this.accessibleLabel ?? ${core.nameFrom ? `this.${wcProp(core.nameFrom)}` : 'nothing'}} ${dataAttrs.join(' ')} @click=\${this.toggle}>
 ${body}
       </button>\`;
   }
 }` : `  override render() {
     return html\`<${core.rootTag ?? 'div'}${core.rootTag === 'button' ? ' type="button"' : ''} class="root" part="root" ${dataAttrs.join(' ')}>
-${body}
+${core.nameToggle && core.nameFrom ? `        \${this.${wcProp(core.nameToggle)} ? nothing : html\`<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">\${this.${wcProp(core.nameFrom)}}</span>\`}\n` : ''}${body}
       </${core.rootTag ?? 'div'}>\`;
   }
 }`}
@@ -557,6 +572,7 @@ declare global {
     ...texts.map((t) => [t.prop, `args.${t.prop}`] as [string, Bind]),
     ...exposed.map((e) => [e.prop, `args.${e.prop}`] as [string, Bind]),
   ]);
+  const optional = (prop: string) => prop === 'accessibleLabel' || prop === 'href' || exposed.some((e) => e.prop === prop);
   const isBool = (prop: string) => prop === 'disabled' || prop === 'checked' || booleans.some((b) => b.prop === prop) || enumAxes.some((a) => a.boolean && a.prop === prop) || exposed.some((e) => e.type === 'boolean' && e.prop === prop);
   const el = (over: Record<string, Bind> = {}) => {
     const m = baseBinds();
@@ -569,7 +585,9 @@ declare global {
       const name = attrFor(prop);
       if (typeof v === 'boolean') return `?${name}=\${${v}}`;
       if (typeof v !== 'string') return '';
-      if (v.startsWith('args.')) return isBool(prop) ? `?${name}=\${${v}}` : `${name}=\${${v}}`;
+      // An optional prop with no story value stays off the element: Lit writes undefined as an empty attribute, which
+      // would replace the component's own default (a nested instance's size, say) with ''.
+      if (v.startsWith('args.')) return isBool(prop) ? `?${name}=\${${v}}` : optional(prop) ? `${name}=\${${v} ?? nothing}` : `${name}=\${${v}}`;
       return `${name}=${js(v)}`;
     });
     if (force) attrs.push(`data-force-state=${js(force)}`);
@@ -580,7 +598,7 @@ declare global {
     if (!v) return {};
     if (v.role === 'pseudo') return { _force: { force: v.state! } };
     if (v.role === 'disabled') return { disabled: true };
-    if (a === sw?.axis) return { checked: v.value === sw.on };
+    if (a === sw?.axis) return sw.mixedValue && v.value === sw.mixedValue ? { indeterminate: true } : { checked: v.value === sw.on };
     return a.options.length > 1 ? { [wcProp(a.prop)]: a.boolean ? v.value === 'true' : v.value } : {};
   };
   const find = sw ? `const host = canvasElement.querySelector('${tag}')!;
@@ -652,7 +670,7 @@ export const ${n}: Story = {
     matrix(${js(`${core.rowAxis.figma} by ${core.colAxis.figma}`)}, ${js(rows)}, ${js(cols)}, (r, c) => {
 ${rows.map((r) => cols.map((c) => `      if (r === ${js(r)} && c === ${js(c)}) return ${el({ ...overFor(core.rowAxis!, r), ...overFor(core.colAxis!, c) })};`).join('\n')).join('\n')}
       return html\`\`;
-    }),
+    }${bleedOf(core.visual) ? `, ${js(bleedOf(core.visual))}` : ''}),
 };`);
     sections.push({ heading: `${core.rowAxis.figma} and ${core.colAxis.figma}`, story: n });
   }
@@ -711,7 +729,7 @@ export const ${lc.item === 'option' ? 'Selects' : 'MovesFocus'}: Story = {
   play: async ({ canvasElement }) => {
     const root = shadowOf(canvasElement, '${tag}') as unknown as HTMLElement;
     const list = within(root).getByRole('${lc.role}');
-    const items = [...root.querySelectorAll<HTMLElement>('[data-ds-item]')];
+    const items = [...root.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);
     await expect(items.length).toBeGreaterThan(1);${lc.item === 'option' ? `
     const host = canvasElement.querySelector('${tag}')!;
     const onChange = fn();
@@ -807,7 +825,7 @@ export const ExpandsAndCollapses: Story = {
   }
   const layoutImports = ['matrix', 'row', 'labelled', 'shadowOf'].filter((f) => stories.some((st) => st.includes(`${f}(`)));
   const storiesFile = `${header(js(set.name), sw ? 'switch template' : 'generic template')}import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { html } from 'lit';
+import { html${stories.some((st) => st.includes('?? nothing}')) ? ', nothing' : ''} } from 'lit';
 ${sw || dis || core.trigger || core.rootTag === 'button' || (col && col.selection !== 'none') || lc || cb ? "import { expect, fn, userEvent, within } from 'storybook/test';\n" : ''}
 ${layoutImports.length ? `import { ${layoutImports.join(', ')} } from '../../storybook/layout';\n` : ''}import './${tag}';
 
@@ -826,7 +844,7 @@ ${[
   ].join('\n')}
   },
   render: (args) => ${el()},
-  parameters: { figma: { fileKey: ${js(ctx.fileKey)}, nodeId: ${js(set.nodeId)} }, generator: '${sw ? 'switch' : 'generic'}' },
+  parameters: { figma: { fileKey: ${js(set.fileKey ?? ctx.fileKey)}, nodeId: ${js(set.nodeId)} }, generator: '${sw ? 'switch' : 'generic'}' },
 } satisfies Meta;
 
 export default meta;
@@ -840,7 +858,7 @@ ${stories.join('\n\n')}
   const usageAttrs = sw ? `${sw.labelled ? '' : ` accessible-label=${js(sw.label)}`} name=${js(kebab(name))}` : firstAxis ? ` ${attrFor(firstAxis.prop)}=${js(firstAxis.defaultValue)}` : '';
   const description = core.description || leadSentence(set.docFrames);
   const mapping = core.mapping.map((m) => ({ ...m, prop: m.prop === '—' ? m.prop : m.prop === 'checked / defaultChecked' ? 'checked' : wcProp(m.prop) }));
-  const docs = figmaDocsMdx(docTabs(set.docFrames, name), mapping, [...core.assumptions, ...core.gaps], [set], ctx.fileKey);
+  const docs = figmaDocsMdx(docTabs(set.docFrames, name), mapping, [...core.assumptions, ...core.gaps], [set], set.fileKey ?? ctx.fileKey);
   const files: GeneratedFile[] = [
     { path: `${dir}/${tag}.ts`, content: component },
     { path: `${dir}/${name}.css`, content: core.css },

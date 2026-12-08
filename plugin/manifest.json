@@ -7,5 +7,9 @@
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
   "enablePrivatePluginApi": true,
-  "networkAccess": { "allowedDomains": ["none"] }
+  "permissions": ["currentuser"],
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:4600"],
+    "reasoning": "The plugin talks only to the ds-sync app running on the designer's own computer (port 4600): it reads the last synced state and sends reviewed changes. Nothing is sent anywhere else."
+  }
 }

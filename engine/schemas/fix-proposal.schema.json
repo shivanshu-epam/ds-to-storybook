@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shivanshu-epam/ds-to-storybook/engine/schemas/fix-proposal.schema.json",
+  "title": "ds-sync fix proposal for one component",
+  "description": "What the fix-finding skill returns: for each finding, style fixes from Figma's evidence, or why it is the design's or unclear. ds-sync keeps a fix only when the next measurement confirms it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding",
+          "verdict",
+          "reason"
+        ],
+        "properties": {
+          "finding": {
+            "type": "string",
+            "description": "The finding id from the evidence file."
+          },
+          "verdict": {
+            "enum": [
+              "fix",
+              "design",
+              "unsure"
+            ],
+            "description": "fix: the generated CSS is wrong and the fixes below restate Figma; design: Figma itself is inconsistent here and a person should decide; unsure: the evidence does not settle it."
+          },
+          "fixes": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "property",
+                "value"
+              ],
+              "properties": {
+                "layer": {
+                  "type": "string",
+                  "description": "The Figma layer path the fix goes on: the finding's layer when left out. Another layer of the same component (its parent, a sibling) when that is where the cause is."
+                },
+                "property": {
+                  "enum": [
+                    "padding-top",
+                    "padding-right",
+                    "padding-bottom",
+                    "padding-left",
+                    "column-gap",
+                    "row-gap",
+                    "border-radius",
+                    "opacity",
+                    "background-color",
+                    "color",
+                    "font-family",
+                    "font-size",
+                    "font-weight",
+                    "line-height",
+                    "letter-spacing",
+                    "display",
+                    "width",
+                    "height",
+                    "box-shadow",
+                    "min-width",
+                    "min-height",
+                    "max-width",
+                    "max-height",
+                    "flex-grow",
+                    "flex-shrink",
+                    "flex-basis",
+                    "align-self",
+                    "align-items",
+                    "justify-content",
+                    "margin-top",
+                    "margin-right",
+                    "margin-bottom",
+                    "margin-left",
+                    "white-space",
+                    "text-align",
+                    "box-sizing",
+                    "border-width",
+                    "border-style",
+                    "border-color",
+                    "overflow"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "A plain CSS value: no semicolons, braces, angle brackets or !important."
+                }
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "What in the evidence file shows it: Figma values, the CSS rule, a past attempt."
+          }
+        }
+      }
+    }
+  }
+}

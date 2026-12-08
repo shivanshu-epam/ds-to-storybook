@@ -40,12 +40,34 @@ export interface ComponentTarget {
   stateMap?: Record<string, string | null>;
 }
 
+/** What a Figma file holds in a project of several: generated in this order (foundations first). */
+export const FILE_ROLES = ['foundations', 'components', 'icons', 'patterns'] as const;
+export type FileRole = (typeof FILE_ROLES)[number];
+
+/** One Figma file of a project (figma.files). */
+export interface FigmaFileRef {
+  /** Short id, used in reports and token precedence, e.g. "core". */
+  id: string;
+  role: FileRole;
+  fileKey: string;
+  /** Its ds-sync plugin export; read instead of the REST API when present. */
+  export?: string;
+}
+
 export interface Config {
   figma: {
+    /** The file (or, with files, the primary components file: its name and version label the Storybook). */
     fileKey: string;
     apiBase?: string;
     /** A ds-sync Figma plugin export (figma-export.zip): read instead of the REST API when present. */
     export?: string;
+    /** Several Figma files, one design system: foundations, components, icons, patterns. Read each as today and
+     * generate one Storybook from all of them (library instances found by component key). */
+    files?: FigmaFileRef[];
+    /** File ids, first wins, when two files define a token of one name differently (default: role order). */
+    tokenPrecedence?: string[];
+    /** Two files with a component of one name: stop (error, the default) or keep the first file's (prefer-first). */
+    duplicates?: 'error' | 'prefer-first';
   };
   /** Existing code repo to compare against (drift report). Optional for generation. */
   repo?: {
@@ -93,6 +115,10 @@ export interface LoadedConfig extends Config {
 export function loadConfig(path: string): LoadedConfig {
   const abs = resolve(path);
   const config = readJson<Config>(abs);
+  if (config.figma?.files?.length) {
+    checkFiles(path, config.figma);
+    config.figma.fileKey ||= primaryFile(config.figma.files).fileKey;
+  }
   if (!config.figma?.fileKey) throw new Error(`${path}: figma.fileKey is required`);
   const baseDir = dirname(abs);
   return {
@@ -109,4 +135,30 @@ export function parseFigmaFileKey(input: string): string | undefined {
   const m = /figma\.com\/(?:design|file|proto)\/([A-Za-z0-9]{10,})/.exec(s);
   if (m) return m[1];
   return /^[A-Za-z0-9]{10,}$/.test(s) ? s : undefined;
+}
+
+function checkFiles(path: string, f: Config['figma']): void {
+  const files = f.files!;
+  const ids = new Set<string>();
+  for (const [i, x] of files.entries()) {
+    const at = `${path}: figma.files[${i}]`;
+    if (!x || typeof x.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(x.id)) throw new Error(`${at}.id must be a short name (letters, digits, - or _).`);
+    if (ids.has(x.id)) throw new Error(`${at}.id "${x.id}" is used twice.`);
+    ids.add(x.id);
+    if (!(FILE_ROLES as readonly string[]).includes(x.role)) throw new Error(`${at}.role must be one of ${FILE_ROLES.join(', ')}.`);
+    if (typeof x.fileKey !== 'string' || !x.fileKey) throw new Error(`${at}.fileKey is required.`);
+  }
+  if (new Set(files.map((x) => x.fileKey)).size !== files.length) throw new Error(`${path}: figma.files names one Figma file twice.`);
+  for (const id of f.tokenPrecedence ?? []) if (!ids.has(id)) throw new Error(`${path}: figma.tokenPrecedence names "${id}", which is not in figma.files.`);
+  if (f.duplicates !== undefined && f.duplicates !== 'error' && f.duplicates !== 'prefer-first') throw new Error(`${path}: figma.duplicates must be "error" or "prefer-first".`);
+}
+
+/** The file whose name and version label the Storybook: the first components file (else the first file). */
+export const primaryFile = (files: FigmaFileRef[]): FigmaFileRef => files.find((x) => x.role === 'components') ?? files[0]!;
+
+/** The project's Figma files in build order (foundations, components, icons, patterns; config order within a role).
+ * One file (no figma.files): that file as the only components file. */
+export function figmaFiles(c: Pick<Config, 'figma'>): FigmaFileRef[] {
+  if (!c.figma.files?.length) return [{ id: 'main', role: 'components', fileKey: c.figma.fileKey, ...(c.figma.export ? { export: c.figma.export } : {}) }];
+  return c.figma.files.map((x, i) => ({ x, i })).sort((a, b) => FILE_ROLES.indexOf(a.x.role) - FILE_ROLES.indexOf(b.x.role) || a.i - b.i).map(({ x }) => x);
 }

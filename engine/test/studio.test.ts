@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -6,11 +7,17 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { Finding, StyleRun } from '../src/check/findings.ts';
+import type { CheckManifest } from '../src/check/manifest.ts';
+import { writeAccuracy } from '../src/check/report.ts';
+import { emptyDecisions, type DecisionsFile, type StyleFix } from '../src/decisions/decisions.ts';
 import { EXPORT_FORMAT } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
-import { freePort, portFree } from '../src/studio/jobs.ts';
+import { freePort, installed, portFree, StorybookServer, type Spawner } from '../src/studio/jobs.ts';
 import { startStudio, type Studio } from '../src/studio/server.ts';
+import { fingerprintFile, type FpNode, type VariablesMeta } from '../src/studio/fingerprint.ts';
 import { setEnvValue } from '../src/util/core.ts';
+import { design, designZip, type DesignOptions } from './fixtures/design-export.ts';
 import { zip } from './fixtures/zip.ts';
 
 // ds-sync is replaced by a small script: it prints its arguments; with FAKE_HANG set, it runs until it is stopped.
@@ -24,27 +31,52 @@ afterEach(async () => {
   delete process.env.FAKE_HANG;
 });
 
-async function studio(setup?: (dir: string) => void) {
+async function studio(setup?: (dir: string) => void, o: { claude?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ds-studio-'));
   setup?.(dir);
-  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => false, cli: { cmd: process.execPath, args: ['-e', FAKE] } });
+  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')) });
   open.push(s);
   return { s, dir };
 }
 
-interface Res { status: number; body: string; json: () => Record<string, unknown> }
+interface Res { status: number; body: string; json: () => Record<string, unknown>; headers: Record<string, string | string[] | undefined> }
 function call(s: Studio, path: string, o: { method?: string; headers?: Record<string, string>; body?: string | Buffer; token?: boolean } = {}): Promise<Res> {
   return new Promise((ok, fail) => {
     const req = request({ host: '127.0.0.1', port: s.port, path, method: o.method ?? 'GET', headers: { host: `127.0.0.1:${s.port}`, ...(o.token === false ? {} : { 'x-ds-sync-token': s.token }), ...o.headers } }, (res) => {
       const chunks: Buffer[] = [];
       res.on('data', (c: Buffer) => chunks.push(c));
-      res.on('end', () => { const body = Buffer.concat(chunks).toString('utf8'); ok({ status: res.statusCode!, body, json: () => JSON.parse(body) as Record<string, unknown> }); });
+      res.on('end', () => { const body = Buffer.concat(chunks).toString('utf8'); ok({ status: res.statusCode!, body, headers: res.headers, json: () => JSON.parse(body) as Record<string, unknown> }); });
     });
     req.on('error', fail);
     req.end(o.body);
   });
 }
 const post = (s: Studio, path: string, body: unknown) => call(s, path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+
+/** Opens the event stream and keeps every event it sends, until closed. */
+function watch(s: Studio): Promise<{ seen: { type: string; data: unknown }[]; close: () => void }> {
+  return new Promise((ok, fail) => {
+    const seen: { type: string; data: unknown }[] = [];
+    const req = request({ host: '127.0.0.1', port: s.port, path: `/api/events?t=${s.token}`, headers: { host: `127.0.0.1:${s.port}` } }, (res) => {
+      let buf = '';
+      res.setEncoding('utf8');
+      res.on('data', (c: string) => {
+        buf += c;
+        let i: number;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i);
+          buf = buf.slice(i + 2);
+          const type = /^event: (.*)$/m.exec(block)?.[1];
+          const data = /^data: (.*)$/m.exec(block)?.[1];
+          if (type && data !== undefined) seen.push({ type, data: JSON.parse(data) as unknown });
+        }
+      });
+      ok({ seen, close: () => req.destroy() });
+    });
+    req.on('error', fail);
+    req.end();
+  });
+}
 
 /** Collects the event stream until a job ends. */
 function events(s: Studio): Promise<{ type: string; data: unknown }[]> {
@@ -80,7 +112,9 @@ const withConfig = (dir: string) => writeFileSync(join(dir, 'ds-sync.config.json
 describe('ds-sync studio: who may call it', () => {
   it('serves the page to anyone on this machine, and the API only with the session token', async () => {
     const { s } = await studio();
-    expect((await call(s, '/', { token: false })).body).toContain('ds-sync <span>studio</span>');
+    const page = await call(s, '/', { token: false });
+    expect(page.status).toBe(200);
+    expect(page.body).toMatch(/ds-sync/);
     expect((await call(s, '/api/state', { token: false })).status).toBe(401);
     expect((await call(s, '/api/state', { headers: { 'x-ds-sync-token': 'wrong-token' } })).status).toBe(401);
     expect((await call(s, '/api/state')).status).toBe(200);
@@ -207,6 +241,137 @@ describe('ds-sync studio: jobs', () => {
   });
 });
 
+describe('ds-sync studio: Check & fix', () => {
+  // A project checked once: one open finding (a padding), one style fix in force.
+  const checked = (dir: string) => {
+    withConfig(dir);
+    mkdirSync(join(dir, 'storybook'), { recursive: true });
+    mkdirSync(join(dir, '.ds-sync', 'check'), { recursive: true });
+    const manifest: CheckManifest = { note: '', fileKey: 'FILEKEY1', version: 'v1', notChecked: [], components: [{ name: 'Tag', set: 'Tag Set', story: 'components-tag--figma-variants', axes: ['Size'], unreachable: {}, fonts: [], variants: [] }] };
+    const finding: Finding = { id: 'f000000000001', dimension: 'style', component: 'Tag', set: 'Tag Set', variant: 'Size=Large', nodeId: '1:2', layer: '', property: 'padding-left', expected: '16px', actual: '8px', figma: 16, class: 'generator', fix: 'override', status: 'open', reason: 'differs' };
+    const run: StyleRun = { fileKey: 'FILEKEY1', version: 'v1', date: '2026-12-08', components: [], findings: [finding] };
+    writeFileSync(join(dir, '.ds-sync', 'check', 'manifest.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, '.ds-sync', 'check', 'style.json'), JSON.stringify({ ...run, rounds: [{ round: 0, open: 1, fixable: 1, added: 0, removed: 0 }], stopped: 'nothing left to fix', added: 1, failed: [] }));
+    const fix: StyleFix = { layer: '', when: { Size: 'Small' }, property: 'padding-left', value: '8px', figma: 8, was: '6px', findings: ['f000000000002'], status: 'auto', reason: 'Figma 8px', date: '2026-12-08' };
+    const decisions = { ...emptyDecisions(), fixes: { 'Tag Set': { styles: [fix] } } };
+    writeFileSync(join(dir, 'ds-sync.decisions.json'), JSON.stringify(decisions));
+    writeAccuracy({ baseDir: dir, storybookDir: join(dir, 'storybook'), dsSyncVersion: 'test', date: '2026-12-08', decisions });
+  };
+  const decisionsOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'ds-sync.decisions.json'), 'utf8')) as DecisionsFile;
+
+  it('plans generate, install, Storybook, the check with fixes, the story tests, the visual check and the quality report', async () => {
+    const { s } = await studio(withConfig);
+    const stream = events(s);
+    await post(s, '/api/run', { job: 'check', options: { rounds: 2 } });
+    const job = (await stream).at(-1)!.data as { name: string; steps: { title: string; status: string }[] };
+    expect(job.steps.map((x) => x.title)).toEqual([
+      'Figma → Storybook (generate)', 'Install the Storybook\'s dependencies', 'Start Storybook (with its MCP server for agents)',
+      'Check & fix: every layer against Figma; the brain picks a fix for each difference and keeps what the measurement confirms',
+      'Story tests: render, interactions and accessibility in every Figma mode', 'Count the story tests',
+      'Visual check: every Figma variant against its Storybook render', 'Quality report',
+    ]);
+    expect((await post(s, '/api/run', { job: 'check', options: { rounds: 0 } })).status).toBe(400);
+  });
+
+  it('takes the profile\'s defaults: the AI only when it is on and Claude Code is here, within the profile\'s budget', async () => {
+    const checkTitle = async (claude: boolean, settings?: Record<string, unknown>) => {
+      const { s } = await studio(withConfig, { claude });
+      await new Promise((r) => setTimeout(r, 20)); // the studio looks for Claude Code as it starts
+      if (settings) expect((await post(s, '/api/settings', settings)).status).toBe(200);
+      const stream = events(s);
+      expect((await post(s, '/api/run', { job: 'check', options: {} })).status).toBe(202);
+      return ((await stream).at(-1)!.data as { steps: { title: string }[] }).steps[3]!.title;
+    };
+    expect(await checkTitle(true)).toMatch(/^Check & fix: every layer/); // the AI is off by default
+    expect(await checkTitle(false, { checkAi: true })).toMatch(/^Check & fix: every layer/); // no Claude Code: no AI
+    expect(await checkTitle(true, { checkAi: true, aiBudgetRun: 1.5 })).toBe('Check & fix, with AI for what the strategies leave (at most $1.50)');
+  });
+
+  it('keeps the profile in the settings: role, budgets, rounds; a bad value is refused', async () => {
+    const { s } = await studio(withConfig);
+    const before = (await call(s, '/api/settings')).json();
+    expect(before).toMatchObject({ role: '', aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false });
+    expect((before.roles as { id: string }[]).map((r) => r.id)).toEqual(['designer', 'ds-owner', 'developer', 'other']);
+    expect((await post(s, '/api/settings', { role: 'developer', checkRounds: 5, shareLearning: true })).status).toBe(200);
+    expect((await call(s, '/api/settings')).json()).toMatchObject({ role: 'developer', checkRounds: 5, shareLearning: true });
+    const bad = await post(s, '/api/settings', { aiBudgetCall: 9 });
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatch(/at most \$5/);
+  });
+
+  it('lists the findings and the fixes; a person accepts a finding with a reason, reopens it, and reverts a fix', async () => {
+    const { s, dir } = await studio(checked);
+    const base = `/api/projects/${s.projectId}`;
+    const got = (await call(s, `${base}/findings`)).json() as { accuracy: { accurate: boolean; findings: Finding[] }; fixes: { id: string; component: string; status: string }[]; run: { stopped: string } };
+    expect(got.accuracy.accurate).toBe(false);
+    expect(got.accuracy.findings.map((f) => [f.id, f.status])).toContainEqual(['f000000000001', 'open']);
+    expect(got.fixes).toEqual([expect.objectContaining({ component: 'Tag', status: 'auto', property: 'padding-left' })]);
+    expect(got.run.stopped).toBe('nothing left to fix');
+
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001' })).status).toBe(400); // no reason
+    expect((await post(s, `${base}/findings/accept`, { finding: 'fnope', reason: 'x' })).status).toBe(404);
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001', reason: 'Our padding is on purpose' })).status).toBe(200);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.accepted).toEqual([expect.objectContaining({ finding: 'f000000000001', reason: 'Our padding is on purpose', by: expect.any(String) })]);
+    const after = (await call(s, `${base}/findings`)).json() as { accuracy: { accurate: boolean; findings: Finding[] } };
+    expect(after.accuracy.findings.find((f) => f.id === 'f000000000001')!.status).toBe('accepted');
+    expect(after.accuracy.accurate).toBe(true);
+    expect(readFileSync(join(dir, 'storybook', 'ACCURACY.md'), 'utf8')).toMatch(/Our padding is on purpose/);
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001', reason: 'again' })).status).toBe(409);
+
+    expect((await post(s, `${base}/findings/reopen`, { finding: 'f000000000001' })).status).toBe(200);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.accepted).toBeUndefined();
+
+    const fixId = got.fixes[0]!.id;
+    const stream = events(s);
+    const r = await post(s, `${base}/fixes/revert`, { fix: fixId });
+    expect(r.status).toBe(202);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.styles![0]).toMatchObject({ status: 'rejected', by: expect.any(String) });
+    const job = (await stream).at(-1)!.data as { name: string; steps: { title: string }[] };
+    expect(job.steps.map((x) => x.title)).toEqual(['Figma → Storybook (generate)', 'Quality report']);
+    expect((await post(s, `${base}/fixes/revert`, { fix: fixId })).status).toBe(409);
+  });
+});
+
+describe('Storybook', () => {
+  it('counts dependencies as installed only when each is in node_modules at its pinned version', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-sb-'));
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { react: '19.3.1' }, devDependencies: { storybook: '^10.6.0' } }));
+    const pkg = (name: string, version: string) => { mkdirSync(join(dir, 'node_modules', name), { recursive: true }); writeFileSync(join(dir, 'node_modules', name, 'package.json'), JSON.stringify({ name, version })); };
+    // Caches that Vite and Storybook write without installing anything.
+    mkdirSync(join(dir, 'node_modules', '.cache'), { recursive: true });
+    mkdirSync(join(dir, 'node_modules', '.vite-temp'), { recursive: true });
+    expect(installed(dir)).toBeUndefined();
+    pkg('react', '19.2.0');
+    pkg('storybook', '10.6.3');
+    expect(installed(dir)).toBeUndefined(); // react is not the pinned version
+    pkg('react', '19.3.1');
+    expect(installed(dir)).toBe('already installed');
+    expect(installed(join(dir, 'missing'))).toBeUndefined();
+  });
+
+  it("starts the project's own Storybook, without the studio's PORT", async () => {
+    const calls: { cmd: string; args: string[]; env?: NodeJS.ProcessEnv }[] = [];
+    // A child that exits at once: start() reports it, and the call is what this test checks.
+    const spawn: Spawner = (cmd, args, opts) => {
+      calls.push({ cmd, args, env: opts.env });
+      const child = Object.assign(new EventEmitter(), { pid: undefined, exitCode: 1, kill: () => true, stdout: null, stderr: null });
+      return child as unknown as ReturnType<Spawner>;
+    };
+    const dir = mkdtempSync(join(tmpdir(), 'ds-sb-'));
+    const before = process.env.PORT;
+    process.env.PORT = '4600';
+    try {
+      await expect(new StorybookServer(spawn).start(dir, join(dir, 'storybook.log'), () => {}, new AbortController().signal, 6200)).rejects.toThrow(/exit code 1/);
+    } finally {
+      if (before === undefined) delete process.env.PORT; else process.env.PORT = before;
+    }
+    expect(calls[0]!.cmd).toBe('npx');
+    expect(calls[0]!.args.slice(0, 3)).toEqual(['--no', 'storybook', 'dev']);
+    expect(calls[0]!.args).toContain('--exact-port');
+    expect(calls[0]!.env?.PORT).toBeUndefined();
+  });
+});
+
 describe('ports', () => {
   it('counts a port as taken when a server listens on 127.0.0.1 only (an earlier Storybook)', async () => {
     const other = createServer();
@@ -241,5 +406,216 @@ describe('setup helpers', () => {
     expect(readFileSync(f, 'utf8')).toBe('# comment\nB=2\nA=3\nC=4\n');
     setEnvValue(f, 'B', '');
     expect(readFileSync(f, 'utf8')).toBe('# comment\nA=3\nC=4\n');
+  });
+});
+
+// ---- projects, change sets and the Figma plugin ------------------------------------------------------------------------
+
+const until = async <T>(what: string, f: () => Promise<T | undefined>, ms = 15_000): Promise<T> => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await f();
+    if (v !== undefined) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+};
+const upload = (s: Studio, path: string, o: DesignOptions = {}, extra = {}) => call(s, path, { method: 'POST', body: designZip(o, extra), headers: { 'content-type': 'application/zip' } });
+/** The plugin: Origin null, no session token, a bearer token from pairing. */
+const plugin = (s: Studio, path: string, token: string | undefined, o: { method?: string; body?: string | Buffer; headers?: Record<string, string> } = {}) =>
+  call(s, path, { ...o, token: false, headers: { origin: 'null', ...(token ? { authorization: `Bearer ${token}` } : {}), ...o.headers } });
+async function pairPlugin(s: Studio, projectId: string, fileName = 'Acme Design') {
+  const { code } = (await post(s, `/api/projects/${projectId}/pairing`, {})).json() as { code: string };
+  const r = await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: code.toLowerCase(), fileName }), headers: { 'content-type': 'application/json' } });
+  expect(r.status).toBe(200);
+  return { code, ...(r.json() as { token: string; project: { id: string; name: string } }) };
+}
+const settled = (s: Studio, projectId: string, id: string) => until('the analysis', async () => {
+  const r = (await call(s, `/api/projects/${projectId}/changesets/${id}`)).json() as { changeSet: { status: string }; items: { id: string; name: string; status: string; kinds: string[] }[] };
+  return r.changeSet.status === 'analysing' ? undefined : r;
+});
+
+describe('ds-sync studio: projects', () => {
+  it('lists the folder it started in, adds other folders, and keeps the first one', async () => {
+    const { s } = await studio();
+    const list = (await call(s, '/api/projects')).json() as { home: string; projects: { id: string; status: string }[] };
+    expect(list.home).toBe(s.projectId);
+    expect(list.projects.map((p) => [p.id, p.status])).toEqual([[s.projectId, 'not-set-up']]);
+    const other = mkdtempSync(join(tmpdir(), 'ds-other-'));
+    const added = await post(s, '/api/projects', { dir: other, name: 'Other' });
+    expect(added.status).toBe(200);
+    const id = (added.json() as { id: string }).id;
+    expect(((await call(s, '/api/projects')).json() as { projects: unknown[] }).projects).toHaveLength(2);
+    expect((await post(s, `/api/projects/${id}/rename`, { name: 'Renamed' })).status).toBe(200);
+    expect(((await call(s, `/api/projects/${id}/summary`)).json() as { name: string }).name).toBe('Renamed');
+    expect((await post(s, '/api/projects', { dir: 'relative/path' })).status).toBe(400);
+    expect((await post(s, '/api/projects', { dir: join(other, 'missing') })).status).toBe(404);
+    expect((await post(s, '/api/projects', { dir: join(tmpdir(), 'ds-outside-home'), create: true })).status).toBe(400);
+    expect(existsSync(join(tmpdir(), 'ds-outside-home'))).toBe(false);
+    expect((await post(s, `/api/projects/${s.projectId}/remove`, {})).status).toBe(409);
+    expect((await post(s, `/api/projects/${id}/remove`, {})).status).toBe(200);
+    expect((await call(s, `/api/projects/${id}/state`)).status).toBe(404);
+  });
+
+  it('reviews an upload per component, and applies only what was approved', async () => {
+    const { s, dir } = await studio();
+    const id = s.projectId;
+    expect((await upload(s, `/api/projects/${id}/changesets`)).status).toBe(409); // not set up yet
+    expect((await upload(s, `/api/projects/${id}/export`)).status).toBe(200);
+    const sent = await upload(s, `/api/projects/${id}/changesets`, { buttonPadding: 24, chip: true });
+    expect(sent.status).toBe(202);
+    const cs = (sent.json() as { changeSet: string }).changeSet;
+    const { changeSet, items } = await settled(s, id, cs);
+    expect(changeSet.status).toBe('open');
+    const by = Object.fromEntries(items.map((i) => [i.name, i]));
+    expect(Object.keys(by).sort()).toEqual(['Button', 'Chip']);
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/apply`, {})).status).toBe(409); // nothing approved
+    // A decision tells open app tabs to refresh (the counts in the rail and on the dashboard).
+    const w = await watch(s);
+    await new Promise((r) => setTimeout(r, 100)); // the kept events arrive first
+    const states = () => w.seen.filter((e) => e.type === 'state' && (e.data as { projectId?: string }).projectId === id).length;
+    const before = states();
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/decide`, { items: [by.Button!.id], decision: 'approved' })).status).toBe(200);
+    await until('a state event', async () => (states() > before ? true : undefined));
+    w.close();
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/decide`, { items: 'pending', decision: 'rejected', note: 'Not in this release' })).status).toBe(200);
+    const list = (await call(s, `/api/projects/${id}/changesets`)).json() as unknown as { id: string; counts: Record<string, number> }[];
+    expect(list.find((x) => x.id === cs)!.counts).toMatchObject({ total: 2, approved: 1, rejected: 1, pending: 0 });
+    // Apply: generate (the fake CLI) runs on the composed export; the baseline then moves to it.
+    const ev = events(s);
+    expect((await post(s, `/api/projects/${id}/changesets/${cs}/apply`, {})).status).toBe(202);
+    await ev;
+    const after = await until('the apply to finish', async () => {
+      const r = (await call(s, `/api/projects/${id}/changesets/${cs}`)).json() as { changeSet: { status: string }; items: { name: string; status: string }[] };
+      return r.changeSet.status === 'applying' ? undefined : r;
+    });
+    expect(after.changeSet.status).toBe('applied');
+    expect(Object.fromEntries(after.items.map((i) => [i.name, i.status]))).toEqual({ Button: 'applied', Chip: 'rejected' });
+    const baseline = JSON.parse(readFileSync(join(dir, 'ds-sync.baseline.json'), 'utf8')) as { sets: Record<string, unknown> };
+    expect(Object.keys(baseline.sets).sort()).toEqual(['10:0', '20:0']); // the rejected Chip is not in code
+    const state = (await call(s, `/api/projects/${id}/state`)).json() as { pending?: number; config: { reactDir?: string } };
+    expect(state.pending ?? 0).toBe(0);
+    // The rejected Chip is drift: Figma and code differ. Once the code is generated, that is the project's status.
+    let sum = (await call(s, `/api/projects/${id}/summary`)).json() as { status: string; drift: number; failedJob: unknown; changeSet: unknown };
+    expect(sum).toMatchObject({ drift: 1, failedJob: null, changeSet: null });
+    mkdirSync(join(dir, state.config.reactDir ?? 'storybook'), { recursive: true });
+    writeFileSync(join(dir, state.config.reactDir ?? 'storybook', 'contract.json'), JSON.stringify({ components: [{ name: 'Button' }] }));
+    sum = (await call(s, `/api/projects/${id}/summary`)).json() as typeof sum;
+    expect(sum.status).toBe('drift');
+  });
+
+  it('serves Figma\'s renders: the current export\'s, a change set\'s, and what that change set was compared with', async () => {
+    const { s } = await studio();
+    const id = s.projectId;
+    expect((await upload(s, `/api/projects/${id}/export`)).status).toBe(200);
+    const render = (q: string, o: Parameters<typeof call>[2] = {}) => call(s, `/render/p/${id}?${q}`, { token: false, ...o });
+    // Images cannot send the header: the page's cookie (set by any API call) or ?t= instead. Nothing without either.
+    expect((await render('set=10:0')).status).toBe(401);
+    const cookie = String((await call(s, '/api/settings')).headers['set-cookie']).split(';')[0]!;
+    expect(cookie).toMatch(/^ds_sync_studio=/);
+    const first = await render('set=10:0', { headers: { cookie } });
+    expect(first.status).toBe(200);
+    expect(first.headers['content-type']).toBe('image/png');
+    expect(first.headers['cache-control']).toBe('private, no-cache');
+    expect(first.body).toBe('png 10:1 pad=16 badge='); // the set's first variant
+    expect((await render(`set=10:0&t=${s.token}`)).status).toBe(200);
+    expect((await render('set=10:0', { headers: { cookie, 'if-none-match': String(first.headers.etag) } })).status).toBe(304);
+    expect((await render(`set=10:0&variant=${encodeURIComponent('Size=Small, State=Disabled')}`, { headers: { cookie } })).body).toMatch(/^png 10:2 /);
+    expect((await render('set=99:0', { headers: { cookie } })).status).toBe(404);
+    expect((await render('set=10:0&from=nonsense', { headers: { cookie } })).status).toBe(404);
+    expect((await call(s, `/render/p/prj_missing?set=10:0`, { token: false, headers: { cookie } })).status).toBe(404);
+
+    // A change set: its own export ("after"), and the last sync it was compared with ("before").
+    const cs = ((await upload(s, `/api/projects/${id}/changesets`, { buttonPadding: 24, chip: true })).json() as { changeSet: string }).changeSet;
+    await settled(s, id, cs);
+    expect((await render(`set=10:0&from=cs:${cs}`, { headers: { cookie } })).body).toBe('png 10:1 pad=24 badge=');
+    expect((await render(`set=10:0&from=before:${cs}`, { headers: { cookie } })).body).toBe('png 10:1 pad=16 badge=');
+    expect((await render(`set=30:0&from=cs:${cs}`, { headers: { cookie } })).status).toBe(200); // new in Figma
+    expect((await render(`set=30:0&from=before:${cs}`, { headers: { cookie } })).status).toBe(404); // not there before
+    expect((await render('set=10:0&from=cs:chg_other', { headers: { cookie } })).status).toBe(404);
+  });
+});
+
+describe('ds-sync studio: the Figma plugin (/plugin/*)', () => {
+  it('answers the plugin\'s preflight; only /plugin/* takes a null origin, and never another site', async () => {
+    const { s } = await studio();
+    const pre = await call(s, '/plugin/baseline', { method: 'OPTIONS', token: false, headers: { origin: 'null', 'access-control-request-method': 'GET', 'access-control-request-private-network': 'true' } });
+    expect(pre.status).toBe(204);
+    const h = await new Promise<Record<string, unknown>>((ok) => {
+      request({ host: '127.0.0.1', port: s.port, path: '/plugin/baseline', method: 'OPTIONS', headers: { host: `127.0.0.1:${s.port}`, origin: 'null' } }, (res) => { res.resume(); ok(res.headers); }).end();
+    });
+    expect(h).toMatchObject({ 'access-control-allow-origin': '*', 'access-control-allow-private-network': 'true' });
+    expect(String(h['access-control-allow-headers'])).toMatch(/authorization/);
+    expect((await call(s, '/api/state', { headers: { origin: 'null' } })).status).toBe(403);
+    expect((await call(s, '/plugin/baseline', { token: false, headers: { origin: 'https://evil.example' } })).status).toBe(403);
+  });
+
+  it('pairs with a one-time code; the token works for its own project, on /plugin only', async () => {
+    const { s } = await studio();
+    const { code, token, project } = await pairPlugin(s, s.projectId);
+    expect(project.id).toBe(s.projectId);
+    expect(token).toMatch(/^dsp_/);
+    const again = await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code }), headers: { 'content-type': 'application/json' } });
+    expect(again.status).toBe(401); // used
+    expect((await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: 'ZZZZZZ' }) })).status).toBe(401);
+    const expired = s.store.pairingCode(s.projectId, -1000).code;
+    expect((await plugin(s, '/plugin/pair', undefined, { method: 'POST', body: JSON.stringify({ code: expired }) })).status).toBe(401);
+
+    const b = await plugin(s, '/plugin/baseline', token);
+    expect(b.status).toBe(200);
+    expect(b.json()).toMatchObject({ project: { id: s.projectId }, configured: false, changeSet: null });
+    expect((await plugin(s, '/plugin/baseline', s.token)).status).toBe(401); // the session token is not a plugin token
+    expect((await plugin(s, '/plugin/baseline', undefined, { headers: { 'x-ds-sync-token': s.token } })).status).toBe(401);
+    expect((await call(s, '/api/state', { token: false, headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
+    const conns = (await call(s, `/api/projects/${s.projectId}/pairing`)).json() as { connections: { fileName: string }[] };
+    expect(conns.connections.map((c) => c.fileName)).toEqual(['Acme Design']);
+    expect((await post(s, `/api/projects/${s.projectId}/pairing/revoke`, {})).status).toBe(200);
+    expect((await plugin(s, '/plugin/baseline', token)).status).toBe(401);
+  });
+
+  it('takes a review from the plugin: the first send sets the project up, the next is a change set with its approvals', async () => {
+    const { s, dir } = await studio();
+    const { token } = await pairPlugin(s, s.projectId);
+    const send = (o: DesignOptions, extra = {}, user = 'Dana Designer') => plugin(s, '/plugin/changes', token, { method: 'POST', body: designZip(o, extra), headers: { 'content-type': 'application/zip', 'x-ds-sync-user': user } });
+    const first = await send({});
+    expect(first.status).toBe(200);
+    expect(first.json()).toMatchObject({ initial: true });
+    expect(existsSync(join(dir, 'ds-sync.config.json'))).toBe(true);
+    // Before the first review, the export the code comes from is the last sync the plugin compares with.
+    const adopted = (await plugin(s, '/plugin/baseline', token)).json() as { adopted?: boolean; version: string | null; syncedAt: string | null; sets: Record<string, unknown> };
+    expect(adopted).toMatchObject({ adopted: true });
+    expect(adopted.version).toMatch(/^export-/);
+    expect(Object.keys(adopted.sets).sort()).toEqual(['10:0', '20:0']);
+    expect(existsSync(join(dir, 'ds-sync.baseline.json'))).toBe(false); // nothing written by a read
+
+    const edited: DesignOptions = { buttonPadding: 24, chip: true };
+    const { manifest, pages } = design(edited);
+    const fp = fingerprintFile(pages as FpNode[], manifest.variables!.meta as unknown as VariablesMeta);
+    const review = { format: 'ds-sync/figma-export@2', binding: { projectId: s.projectId }, scope: 'full', baseline: {}, changeSet: { items: [
+      { set: '10:0', name: 'Button', status: 'approved', fingerprint: fp.sets['10:0']!.fp.hash, by: 'Dana Designer', at: '2026-12-07T10:00:00Z' },
+      { set: '30:0', name: 'Chip', status: 'approved', fingerprint: 'stale-fingerprint', by: 'Dana Designer', at: '2026-12-07T10:00:00Z' },
+    ] } };
+    const second = await send(edited, review);
+    expect(second.status).toBe(202);
+    const cs = (second.json() as { changeSet: string }).changeSet;
+    const status = await until('the analysis', async () => {
+      const r = (await plugin(s, `/plugin/status?changeSet=${cs}`, token)).json() as { status: string; items: { name: string; status: string; nodeIds: string[] }[] };
+      return r.status === 'analysing' ? undefined : r;
+    });
+    expect(status.status).toBe('open');
+    // The first review adopted the export the code came from as the last sync, dated as that export (as the plugin saw it).
+    expect(JSON.parse(readFileSync(join(dir, 'ds-sync.baseline.json'), 'utf8'))).toMatchObject({ adopted: true, version: adopted.version, syncedAt: adopted.syncedAt });
+    // The approval holds where the set arrived as reviewed; the Chip changed after it was approved, so it waits.
+    expect(Object.fromEntries(status.items.map((i) => [i.name, i.status]))).toEqual({ Button: 'approved', Chip: 'pending' });
+    expect(status.items.find((i) => i.name === 'Button')!.nodeIds).toContain('10:0');
+    const b = (await plugin(s, '/plugin/baseline', token)).json() as { configured: boolean; sets: Record<string, unknown>; changeSet: { id: string } };
+    expect(b).toMatchObject({ configured: true, changeSet: { id: cs } });
+    expect(Object.keys(b.sets).sort()).toEqual(['10:0', '20:0']);
+
+    // Another project's token sees none of this.
+    const other = mkdtempSync(join(tmpdir(), 'ds-other-'));
+    const otherId = ((await post(s, '/api/projects', { dir: other })).json() as { id: string }).id;
+    const { token: otherToken } = await pairPlugin(s, otherId);
+    expect((await plugin(s, `/plugin/status?changeSet=${cs}`, otherToken)).status).toBe(404);
   });
 });

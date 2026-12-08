@@ -7,12 +7,13 @@
  * install of the generated project, on a white page (a transparent page drops semi-transparent
  * elements in Chromium). Figma's transparent PNG is drawn on white too, then both are compared with pixelmatch.
  */
-import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
+
+import { chromiumOf, openVariants } from './browser.ts';
 
 export interface VisualManifest {
   fileKey: string;
@@ -187,34 +188,21 @@ export async function runVisual(source: VisualSource, o: VisualOptions): Promise
     Object.assign(urls, (await source.images(manifest.fileKey, batch, 'png', manifest.version, scale)).images);
     o.log(`Figma renders: ${Math.min(i + 50, ids.length)}/${ids.length}`);
   }
+  // No render at all is not thousands of differences: nothing can be compared (a plugin export made with renders off).
+  if (ids.length && !Object.values(urls).some(Boolean)) {
+    throw new Error(`Figma has no render of any of the ${ids.length} variants, so there is nothing to compare. A plugin export made with "Include variant renders" off has none: export again with it on, or set FIGMA_TOKEN so the check asks Figma for them.`);
+  }
 
   // 2. Storybook renders, with the generated project's Playwright.
-  let chromium: { launch: (o?: object) => Promise<any> };
-  try {
-    ({ chromium } = createRequire(join(o.dir, 'package.json'))('playwright') as { chromium: typeof chromium });
-  } catch {
-    throw new Error(`Playwright is not installed in ${o.dir}. Run "npm install" there first.`);
-  }
-  const browser = await chromium.launch();
+  const browser = await chromiumOf(o.dir).launch();
   const results: VariantResult[] = [];
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: scale });
     for (const c of components) {
-      const storyUrl = `${o.url.replace(/\/$/, '')}/iframe.html?id=${c.story}&viewMode=story`;
-      try {
-        await page.goto(storyUrl, { waitUntil: 'networkidle' });
-      } catch {
-        throw new Error(`Cannot open ${storyUrl}. Start the Storybook first (npm run storybook in ${o.dir}) or pass --url.`);
-      }
-      try {
-        // "attached", not "visible": a divider or a line is a Figma frame with no height, and still a rendered variant.
-        await page.waitForSelector('[data-figma-variant]', { state: 'attached', timeout: 15000 });
-      } catch {
+      if (!(await openVariants(page, o.url, c.story, o.dir))) {
         for (const v of c.variants) results.push({ component: c.name, nodeId: v.nodeId, name: v.name, diff: 100, figmaSize: [v.width, v.height], codeSize: [0, 0], error: 'Story did not render (regenerate, then restart Storybook).' });
         continue;
       }
-      await page.evaluate('document.fonts.ready');
-      await page.addStyleTag({ content: 'html, body { overflow-x: clip !important; } html, body, #storybook-root { background: #ffffff !important; } *, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }' });
       const dir = join(o.outDir, c.name);
       mkdirSync(dir, { recursive: true });
       for (const v of c.variants) {

@@ -87,7 +87,7 @@ Then `ds-sync quality` writes the four accuracy gates as the Storybook's first p
 - **looks right:** every variant is matched or explained;
 - **sourced:** descriptions and usage are reviewed.
 
-It reads the story-test results from `test-results.json` in the Storybook folder: `npx vitest run --reporter=json --outputFile=test-results.json`. `scripts/demo.sh` in the ds-sync repository runs it all in one command.
+It reads the story-test results from `test-results.json` in the Storybook folder: `npm run test:report` there (the generated project's reporter; Vitest's own JSON reporter can fail on very large systems). `scripts/demo.sh` in the ds-sync repository runs it all in one command.
 
 Each React Storybook is ready for AI coding agents:
 - `AGENTS.md`, with the rules and the component index;

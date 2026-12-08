@@ -10,7 +10,9 @@ Inputs, in the generated project and the ds-sync working folder (`.ds-sync/` by 
 
 - test output (`npm test` in the generated folder), per project: `storybook` is the default Figma modes, `storybook (<attribute>: <mode>)` each other mode;
 - `.ds-sync/visual/summary.json` and `report.html` from `ds-sync visual`;
-- `GENERATION-REPORT.md` in the generated folder (nested consistency, fonts, decisions, gaps).
+- `GENERATION-REPORT.md` in the generated folder (nested consistency, fonts, decisions, gaps);
+- `ACCURACY.md` in the generated folder and `.ds-sync/check/findings.json` from `ds-sync check`: every layer of every variant measured against Figma, each difference with its class (generator, design, renderer, needs-decision), its status (open, fixed, explained, accepted) and its reason. A finding whose reason lists strategies ("Fixes restating Figma's values (restate, exact) did not change it") was tried and failed: it is a generator issue;
+- `.ds-sync/brain/` (`npx ds-sync brain status`): which fix strategies worked for which kind of difference. For running the fix loop itself, use the improve-accuracy skill.
 
 For each failure, give one line: component, check, class, evidence, where the fix belongs.
 

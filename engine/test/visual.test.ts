@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PNG } from 'pngjs';
 
 import { storyId } from '../src/generate/index.ts';
-import { classify, classifyPixels, compare, explained, mergeSummary, verdict } from '../src/visual/visual.ts';
+import { classify, classifyPixels, compare, explained, mergeSummary, runVisual, verdict } from '../src/visual/visual.ts';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -68,5 +68,13 @@ describe('visual check', () => {
     expect(mergeSummary(file, m, [{ component: 'B', diff: 2 }], ['B'])).toEqual([{ component: 'A', diff: 1 }, { component: 'B', diff: 2 }]);
     expect(mergeSummary(file, { ...m, version: '2' }, [{ component: 'B', diff: 2 }], ['B'])).toEqual([{ component: 'B', diff: 2 }]);
     expect(mergeSummary(file, m, [{ component: 'B', diff: 2 }])).toEqual([{ component: 'B', diff: 2 }]);
+  });
+
+  it('stops, instead of reporting every variant as different, when Figma has no render at all', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-visual-'));
+    const variants = [{ nodeId: '1:2', name: 'A', width: 10, height: 10 }, { nodeId: '1:3', name: 'B', width: 10, height: 10 }];
+    writeFileSync(join(dir, 'visual-manifest.json'), JSON.stringify({ fileKey: 'K', version: '1', components: [{ name: 'Tag', story: 'tag--variants', variants }], notCovered: [] }));
+    const none = { images: async (_k: string, ids: string[]) => ({ images: Object.fromEntries(ids.map((id) => [id, null])) }), fetchBinary: async () => Buffer.alloc(0) };
+    await expect(runVisual(none, { dir, url: 'http://localhost:1', outDir: join(dir, 'out'), log: () => {} })).rejects.toThrow(/no render of any of the 2 variants.*Include variant renders/);
   });
 });

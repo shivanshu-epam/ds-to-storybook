@@ -51,7 +51,16 @@ export interface TemplateResult {
 /** "Read-Only" -> "read-only", "Primary" -> "primary". */
 export const kebab = (v: string) => v.trim().replace(/([a-z])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 
-export const pascal = (v: string) => v.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+/**
+ * "has icon" → "HasIcon". Always a valid identifier: a leading number moves to the end ("50% height" → "Height50",
+ * "16:9" → "N169"), since JavaScript names and CSS module keys cannot start with a digit.
+ */
+export const pascal = (v: string) => {
+  const p = v.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+  const m = /^(\d+)(.*)$/.exec(p);
+  if (!m) return p;
+  return m[2] && /^[A-Za-z]/.test(m[2]) ? m[2] + m[1] : `N${p}`;
+};
 
 /** Selector for a pseudo state that stories can also force with data-force-state. */
 export function forced(state: string, native: string, target = 'root'): StateSelector {
@@ -148,7 +157,7 @@ export function docsJson(ctx: TemplateContext, setsUsed: IRComponentSet[], name:
     {
       component: name,
       description,
-      figma: { fileKey: ctx.fileKey, sets: setsUsed.map((s) => ({ name: s.name, nodeId: s.nodeId })) },
+      figma: { fileKey: setsUsed[0]?.fileKey ?? ctx.fileKey, sets: setsUsed.map((s) => ({ name: s.name, nodeId: s.nodeId })) },
       mapping,
       notes,
       tabs: docTabs(frames, name),

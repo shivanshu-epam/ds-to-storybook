@@ -77,6 +77,10 @@ export interface IRPart {
   icon?: boolean;
   /** Main component node id for instances. */
   instanceComponentId?: string;
+  /** The main component's key (the same in every file that uses it as a library component). */
+  instanceKey?: string;
+  /** The main component lives in another Figma file (a library): the project view resolves it by key. */
+  remote?: boolean;
   /** Component properties bound to this layer (names without the #id suffix). */
   refs?: { visible?: string; characters?: string; mainComponent?: string };
   /** Hidden in this variant (an optional part, usually toggled by a boolean property). */
@@ -133,6 +137,8 @@ export interface IRExposedInstance {
 
 export interface IRVariant {
   nodeId: string;
+  /** The variant's component key: how other files' instances find it. */
+  key?: string;
   name: string;
   values: Record<string, string>;
   style: IRStyle;
@@ -178,6 +184,8 @@ export interface IRComponentSet {
   nodeId: string;
   name: string;
   key?: string;
+  /** The Figma file the set lives in, when a project reads several (figma.files); otherwise the IR's fileKey. */
+  fileKey?: string;
   description: string;
   page: string;
   properties: IRProperty[];
@@ -214,4 +222,7 @@ export interface FigmaIR {
   styles?: { id: string; name: string; type: 'FILL' | 'TEXT' | 'EFFECT' | 'GRID'; description?: string }[];
   /** Targets that could not be found in Figma. */
   missing: { targetId: string; reason: string }[];
+  /** A project of several Figma files (figma.files): each file and the version read. fileKey and version above are the
+   * primary (components) file's. */
+  files?: { id: string; role: string; fileKey: string; fileName: string; version: string }[];
 }

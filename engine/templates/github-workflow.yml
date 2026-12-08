@@ -157,8 +157,10 @@ jobs:
               if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
               # The browser that matches this project's Playwright version (not whatever npx would fetch).
               npx playwright install --with-deps chromium
-              # A JSON report next to the console output, for the fidelity audit.
-              npm run typecheck && npm test -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/tests-$(basename "$dir").json"
+              # A JSON report next to the console output, for the fidelity audit: the project's own reporter (failure
+              # messages cut, written per file; Vitest's JSON reporter fails on very large reports), else Vitest's.
+              reporter=json; [ -f .storybook/test-report.ts ] && reporter=./.storybook/test-report.ts
+              npm run typecheck && npm test -- --reporter=default --reporter="$reporter" --outputFile.json="$RUNNER_TEMP/tests-$(basename "$dir").json"
             ) || status=1
             echo "::endgroup::"
           done

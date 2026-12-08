@@ -1,112 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
 <style>
-  body { font: 12px/1.5 Inter, system-ui, sans-serif; margin: 12px; color: #1e1e1e; }
-  h1 { font-size: 13px; margin: 0 0 4px; }
-  p { margin: 4px 0 8px; }
-  fieldset { border: 1px solid #e6e6e6; border-radius: 6px; margin: 8px 0; padding: 6px 8px; max-height: 120px; overflow: auto; }
-  legend { padding: 0 4px; }
-  label { display: block; }
-  button { margin: 8px 8px 0 0; padding: 6px 12px; border-radius: 6px; border: 1px solid #c7c7c7; background: #fff; cursor: pointer; }
-  button.primary { background: #0d99ff; border-color: #0d99ff; color: #fff; }
-  button:disabled { opacity: 0.5; cursor: default; }
-  #status { min-height: 36px; }
-  .error { color: #b42318; }
+/* m3-tokens:start */
+:root { --md-ref-typeface-brand: Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; --md-ref-typeface-plain: Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; --ds-font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --md-sys-typescale-display-small-size: 36px; --md-sys-typescale-display-small-line-height: 44px; --md-sys-typescale-headline-large-size: 32px; --md-sys-typescale-headline-large-line-height: 40px; --md-sys-typescale-headline-medium-size: 28px; --md-sys-typescale-headline-medium-line-height: 36px; --md-sys-typescale-headline-small-size: 24px; --md-sys-typescale-headline-small-line-height: 32px; --md-sys-typescale-title-large-size: 22px; --md-sys-typescale-title-large-line-height: 28px; --md-sys-typescale-title-medium-size: 16px; --md-sys-typescale-title-medium-line-height: 24px; --md-sys-typescale-title-medium-weight: 500; --md-sys-typescale-title-small-size: 14px; --md-sys-typescale-title-small-line-height: 20px; --md-sys-typescale-title-small-weight: 500; --md-sys-typescale-body-large-size: 16px; --md-sys-typescale-body-large-line-height: 24px; --md-sys-typescale-body-medium-size: 14px; --md-sys-typescale-body-medium-line-height: 20px; --md-sys-typescale-body-small-size: 12px; --md-sys-typescale-body-small-line-height: 16px; --md-sys-typescale-label-large-size: 14px; --md-sys-typescale-label-large-line-height: 20px; --md-sys-typescale-label-large-weight: 500; --md-sys-typescale-label-medium-size: 12px; --md-sys-typescale-label-medium-line-height: 16px; --md-sys-typescale-label-medium-weight: 500; --md-sys-typescale-label-small-size: 11px; --md-sys-typescale-label-small-line-height: 16px; --md-sys-typescale-label-small-weight: 500; --md-sys-shape-corner-none: 0; --md-sys-shape-corner-extra-small: 4px; --md-sys-shape-corner-small: 8px; --md-sys-shape-corner-medium: 12px; --md-sys-shape-corner-large: 16px; --md-sys-shape-corner-extra-large: 28px; --md-sys-shape-corner-full: 9999px; --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15); --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15); --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15); --md-sys-state-hover-opacity: 0.08; --md-sys-state-focus-opacity: 0.1; --md-sys-state-pressed-opacity: 0.1; --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1); --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); --md-sys-motion-duration-short: 150ms; --md-sys-motion-duration-medium: 300ms; }
+:root { --md-sys-color-primary: #565d7e; --md-sys-color-on-primary: #ffffff; --md-sys-color-primary-container: #dde1ff; --md-sys-color-on-primary-container: #3e4565; --md-sys-color-inverse-primary: #bec5eb; --md-sys-color-secondary: #5d5e67; --md-sys-color-on-secondary: #ffffff; --md-sys-color-secondary-container: #e2e1ec; --md-sys-color-on-secondary-container: #45464f; --md-sys-color-tertiary: #6c5967; --md-sys-color-on-tertiary: #ffffff; --md-sys-color-tertiary-container: #f5dbec; --md-sys-color-on-tertiary-container: #53414f; --md-sys-color-error: #904a49; --md-sys-color-on-error: #ffffff; --md-sys-color-error-container: #ffdad8; --md-sys-color-on-error-container: #733333; --md-sys-color-background: #fcf8fb; --md-sys-color-on-background: #1b1b1d; --md-sys-color-surface: #fcf8fb; --md-sys-color-on-surface: #1b1b1d; --md-sys-color-surface-variant: #e4e1e7; --md-sys-color-on-surface-variant: #46464b; --md-sys-color-surface-dim: #dcd9db; --md-sys-color-surface-bright: #fcf8fb; --md-sys-color-surface-container-lowest: #ffffff; --md-sys-color-surface-container-low: #f6f3f5; --md-sys-color-surface-container: #f0edef; --md-sys-color-surface-container-high: #eae7ea; --md-sys-color-surface-container-highest: #e5e1e4; --md-sys-color-inverse-surface: #303032; --md-sys-color-inverse-on-surface: #f3f0f2; --md-sys-color-outline: #77767c; --md-sys-color-outline-variant: #c7c6cb; --md-sys-color-shadow: #000000; --md-sys-color-scrim: #000000; --md-sys-color-surface-tint: #565d7e; --ds-color-success: #456647; --ds-color-on-success: #ffffff; --ds-color-success-container: #cff5cd; --ds-color-on-success-container: #224227; --ds-color-warning: #7b5821; --ds-color-on-warning: #ffffff; --ds-color-warning-container: #ffe7cc; --ds-color-on-warning-container: #533501; --ds-color-info: #486177; --ds-color-on-info: #ffffff; --ds-color-info-container: #dcedff; --ds-color-on-info-container: #253e52; --ds-kind-added: #658465; --ds-kind-added-container: #d5f7d2; --ds-kind-on-added-container: #304d33; --ds-kind-removed: #a86c6a; --ds-kind-removed-container: #ffe9e7; --ds-kind-on-removed-container: #6b3837; --ds-kind-api: #747b9a; --ds-kind-api-container: #ebedff; --ds-kind-on-api-container: #3f4562; --ds-kind-variants: #5b8384; --ds-kind-variants-container: #cbf6f7; --ds-kind-on-variants-container: #244d4e; --ds-kind-styles: #9b7547; --ds-kind-styles-container: #ffead7; --ds-kind-on-styles-container: #604017; --ds-kind-content: #8f748c; --ds-kind-content-container: #ffe7fa; --ds-kind-on-content-container: #563f55; --ds-kind-docs: #787c84; --ds-kind-docs-container: #eaeef6; --ds-kind-on-docs-container: #42474e; --ds-kind-tokens: #a3705d; --ds-kind-tokens-container: #ffe9e2; --ds-kind-on-tokens-container: #663c2b; --ds-viz-1: #838aad; --ds-viz-2: #6a9394; --ds-viz-3: #769376; --ds-viz-4: #ac8455; --ds-viz-5: #9f839c; --ds-viz-6: #b77c7a; }
+.figma-dark { --md-sys-color-primary: #bec5eb; --md-sys-color-on-primary: #282f4d; --md-sys-color-primary-container: #3e4565; --md-sys-color-on-primary-container: #dde1ff; --md-sys-color-inverse-primary: #565d7e; --md-sys-color-secondary: #c6c5d0; --md-sys-color-on-secondary: #2f3038; --md-sys-color-secondary-container: #45464f; --md-sys-color-on-secondary-container: #e2e1ec; --md-sys-color-tertiary: #d8c0d0; --md-sys-color-on-tertiary: #3c2b38; --md-sys-color-tertiary-container: #53414f; --md-sys-color-on-tertiary-container: #f5dbec; --md-sys-color-error: #ffb3b0; --md-sys-color-on-error: #571d1e; --md-sys-color-error-container: #733333; --md-sys-color-on-error-container: #ffdad8; --md-sys-color-background: #131315; --md-sys-color-on-background: #e5e1e4; --md-sys-color-surface: #131315; --md-sys-color-on-surface: #e5e1e4; --md-sys-color-surface-variant: #46464b; --md-sys-color-on-surface-variant: #c7c6cb; --md-sys-color-surface-dim: #131315; --md-sys-color-surface-bright: #39393b; --md-sys-color-surface-container-lowest: #0e0e10; --md-sys-color-surface-container-low: #1b1b1d; --md-sys-color-surface-container: #201f21; --md-sys-color-surface-container-high: #2a2a2c; --md-sys-color-surface-container-highest: #353436; --md-sys-color-inverse-surface: #e5e1e4; --md-sys-color-inverse-on-surface: #303032; --md-sys-color-outline: #919095; --md-sys-color-outline-variant: #46464b; --md-sys-color-shadow: #000000; --md-sys-color-scrim: #000000; --md-sys-color-surface-tint: #bec5eb; --ds-color-success: #abd0aa; --ds-color-on-success: #17371c; --ds-color-success-container: #29492d; --ds-color-on-success-container: #c7ecc5; --ds-color-warning: #edbf7e; --ds-color-on-warning: #452b00; --ds-color-warning-container: #5b3c06; --ds-color-on-warning-container: #ffddb2; --ds-color-info: #b0c9e2; --ds-color-on-info: #193346; --ds-color-info-container: #2c4559; --ds-color-on-info-container: #cce5ff; --ds-kind-added: #a3c4a2; --ds-kind-added-container: #27442a; --ds-kind-on-added-container: #c4e6c2; --ds-kind-removed: #f0aaa7; --ds-kind-removed-container: #602f2f; --ds-kind-on-removed-container: #ffd2d0; --ds-kind-api: #b4badc; --ds-kind-api-container: #363c58; --ds-kind-on-api-container: #d5dbfe; --ds-kind-variants: #9ac3c4; --ds-kind-variants-container: #1a4445; --ds-kind-on-variants-container: #bae5e6; --ds-kind-styles: #e0b380; --ds-kind-styles-container: #55370f; --ds-kind-on-styles-container: #ffd6a8; --ds-kind-content: #d1b2cd; --ds-kind-content-container: #4d364c; --ds-kind-on-content-container: #f4d3ef; --ds-kind-docs: #b7bcc4; --ds-kind-docs-container: #393e45; --ds-kind-on-docs-container: #d9dde5; --ds-kind-tokens: #e9ae98; --ds-kind-tokens-container: #5b3323; --ds-kind-on-tokens-container: #ffd3c4; --ds-viz-1: #a8afd4; --ds-viz-2: #8fb8b9; --ds-viz-3: #9bb89a; --ds-viz-4: #d4a976; --ds-viz-5: #c6a7c2; --ds-viz-6: #e0a09e; }
+@media (prefers-color-scheme: dark) { :root:not(.figma-light) { --md-sys-color-primary: #bec5eb; --md-sys-color-on-primary: #282f4d; --md-sys-color-primary-container: #3e4565; --md-sys-color-on-primary-container: #dde1ff; --md-sys-color-inverse-primary: #565d7e; --md-sys-color-secondary: #c6c5d0; --md-sys-color-on-secondary: #2f3038; --md-sys-color-secondary-container: #45464f; --md-sys-color-on-secondary-container: #e2e1ec; --md-sys-color-tertiary: #d8c0d0; --md-sys-color-on-tertiary: #3c2b38; --md-sys-color-tertiary-container: #53414f; --md-sys-color-on-tertiary-container: #f5dbec; --md-sys-color-error: #ffb3b0; --md-sys-color-on-error: #571d1e; --md-sys-color-error-container: #733333; --md-sys-color-on-error-container: #ffdad8; --md-sys-color-background: #131315; --md-sys-color-on-background: #e5e1e4; --md-sys-color-surface: #131315; --md-sys-color-on-surface: #e5e1e4; --md-sys-color-surface-variant: #46464b; --md-sys-color-on-surface-variant: #c7c6cb; --md-sys-color-surface-dim: #131315; --md-sys-color-surface-bright: #39393b; --md-sys-color-surface-container-lowest: #0e0e10; --md-sys-color-surface-container-low: #1b1b1d; --md-sys-color-surface-container: #201f21; --md-sys-color-surface-container-high: #2a2a2c; --md-sys-color-surface-container-highest: #353436; --md-sys-color-inverse-surface: #e5e1e4; --md-sys-color-inverse-on-surface: #303032; --md-sys-color-outline: #919095; --md-sys-color-outline-variant: #46464b; --md-sys-color-shadow: #000000; --md-sys-color-scrim: #000000; --md-sys-color-surface-tint: #bec5eb; --ds-color-success: #abd0aa; --ds-color-on-success: #17371c; --ds-color-success-container: #29492d; --ds-color-on-success-container: #c7ecc5; --ds-color-warning: #edbf7e; --ds-color-on-warning: #452b00; --ds-color-warning-container: #5b3c06; --ds-color-on-warning-container: #ffddb2; --ds-color-info: #b0c9e2; --ds-color-on-info: #193346; --ds-color-info-container: #2c4559; --ds-color-on-info-container: #cce5ff; --ds-kind-added: #a3c4a2; --ds-kind-added-container: #27442a; --ds-kind-on-added-container: #c4e6c2; --ds-kind-removed: #f0aaa7; --ds-kind-removed-container: #602f2f; --ds-kind-on-removed-container: #ffd2d0; --ds-kind-api: #b4badc; --ds-kind-api-container: #363c58; --ds-kind-on-api-container: #d5dbfe; --ds-kind-variants: #9ac3c4; --ds-kind-variants-container: #1a4445; --ds-kind-on-variants-container: #bae5e6; --ds-kind-styles: #e0b380; --ds-kind-styles-container: #55370f; --ds-kind-on-styles-container: #ffd6a8; --ds-kind-content: #d1b2cd; --ds-kind-content-container: #4d364c; --ds-kind-on-content-container: #f4d3ef; --ds-kind-docs: #b7bcc4; --ds-kind-docs-container: #393e45; --ds-kind-on-docs-container: #d9dde5; --ds-kind-tokens: #e9ae98; --ds-kind-tokens-container: #5b3323; --ds-kind-on-tokens-container: #ffd3c4; --ds-viz-1: #a8afd4; --ds-viz-2: #8fb8b9; --ds-viz-3: #9bb89a; --ds-viz-4: #d4a976; --ds-viz-5: #c6a7c2; --ds-viz-6: #e0a09e; } }
+/* m3-tokens:end */
+
+/* Material 3, plain CSS (the plugin cannot load files or fonts). Colour roles and tokens above are generated from the
+   app's theme (engine/app/scripts/m3-tokens.mjs). */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column; overflow: hidden;
+  font-family: var(--md-ref-typeface-plain); font-size: var(--md-sys-typescale-body-medium-size); line-height: var(--md-sys-typescale-body-medium-line-height);
+  color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface);
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+svg { flex: none; }
+
+/* Top app bar */
+.top { display: flex; align-items: center; gap: 12px; padding: 12px 16px 4px; }
+.top .title { flex: 1; min-width: 0; }
+.top h1 { margin: 0; font-size: var(--md-sys-typescale-title-large-size); line-height: var(--md-sys-typescale-title-large-line-height); font-weight: 400; }
+.top .file { color: var(--md-sys-color-on-surface-variant); font-size: var(--md-sys-typescale-body-small-size); line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Primary tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--md-sys-color-surface-variant); padding: 0 8px; }
+.tab { position: relative; flex: 1; height: 48px; border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: var(--md-sys-typescale-title-small-size); font-weight: 500; color: var(--md-sys-color-on-surface-variant); border-radius: 0; }
+.tab::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--md-sys-motion-duration-short); }
+.tab:hover::before { opacity: var(--md-sys-state-hover-opacity); }
+.tab:active::before { opacity: var(--md-sys-state-pressed-opacity); }
+.tab[aria-selected='true'] { color: var(--md-sys-color-primary); }
+.tab[aria-selected='true']::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--md-sys-color-primary); }
+.badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); font-size: 11px; line-height: 16px; font-weight: 500; }
+
+main { flex: 1; overflow: auto; padding: 12px 16px 16px; }
+.panel { display: flex; flex-direction: column; gap: 12px; }
+
+/* Text */
+.title-small { font-size: var(--md-sys-typescale-title-small-size); line-height: 20px; font-weight: 500; margin: 0; }
+.title-medium { font-size: var(--md-sys-typescale-title-medium-size); line-height: 24px; font-weight: 500; margin: 0; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.small { font-size: var(--md-sys-typescale-body-small-size); line-height: 16px; }
+p { margin: 0; }
+code { font-family: var(--ds-font-mono); font-size: 12px; background: var(--md-sys-color-surface-container-high); padding: 1px 4px; border-radius: 4px; }
+
+/* Cards */
+.card { border-radius: var(--md-sys-shape-corner-medium); padding: 12px 16px; background: var(--md-sys-color-surface-container-low); }
+.card.outlined { background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline-variant); }
+.card.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.card.error { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.card-head { display: flex; align-items: center; gap: 12px; }
+
+/* Buttons */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 24px; border-radius: var(--md-sys-shape-corner-full);
+  border: 0; cursor: pointer; font-size: var(--md-sys-typescale-label-large-size); font-weight: 500; letter-spacing: 0.1px; white-space: nowrap; overflow: hidden; }
+.btn::before { content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--md-sys-motion-duration-short); }
+.btn:hover::before { opacity: var(--md-sys-state-hover-opacity); }
+.btn:active::before { opacity: var(--md-sys-state-pressed-opacity); }
+.btn.has-icon { padding-left: 16px; }
+.btn.filled { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.btn.filled:hover { box-shadow: var(--md-sys-elevation-1); }
+.btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.btn.outlined { background: none; color: var(--md-sys-color-primary); border: 1px solid var(--md-sys-color-outline); }
+.btn.text { background: none; color: var(--md-sys-color-primary); padding: 0 12px; }
+.btn.danger { color: var(--md-sys-color-error); }
+.btn:disabled { cursor: default; background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); box-shadow: none; border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+.btn.text:disabled, .btn.outlined:disabled { background: none; }
+.btn:disabled::before { display: none; }
+.icon-btn { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--md-sys-color-on-surface-variant); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: 0; }
+.icon-btn:hover::before { opacity: var(--md-sys-state-hover-opacity); }
+.icon-btn:active::before { opacity: var(--md-sys-state-pressed-opacity); }
+.icon-btn[aria-pressed='true'].approve { background: var(--ds-color-success-container); color: var(--ds-color-on-success-container); }
+.icon-btn[aria-pressed='true'].reject { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+
+/* Chips */
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: var(--md-sys-shape-corner-small); border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: var(--md-sys-typescale-label-medium-size); font-weight: 500; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; }
+.chip.status { border: 0; height: 28px; padding: 0 10px 0 6px; font-size: var(--md-sys-typescale-label-large-size); }
+.chip.pending { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.chip.approved { background: var(--ds-color-success-container); color: var(--ds-color-on-success-container); }
+.chip.rejected { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.chip.online { background: var(--ds-color-success-container); color: var(--ds-color-on-success-container); border: 0; }
+.chip.offline { background: var(--md-sys-color-surface-container-highest); border: 0; }
+.chip.warn { background: var(--ds-color-warning-container); color: var(--ds-color-on-warning-container); border: 0; }
+/* Change kinds: one name, icon and colour per kind, as in the app */
+.kind { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: var(--md-sys-shape-corner-full); white-space: nowrap;
+  font-size: var(--md-sys-typescale-label-medium-size); font-weight: 500; }
+.kind svg { color: var(--k); }
+.k-added { --k: var(--ds-kind-added); background: var(--ds-kind-added-container); color: var(--ds-kind-on-added-container); }
+.k-removed { --k: var(--ds-kind-removed); background: var(--ds-kind-removed-container); color: var(--ds-kind-on-removed-container); }
+.k-api { --k: var(--ds-kind-api); background: var(--ds-kind-api-container); color: var(--ds-kind-on-api-container); }
+.k-variants { --k: var(--ds-kind-variants); background: var(--ds-kind-variants-container); color: var(--ds-kind-on-variants-container); }
+.k-styles { --k: var(--ds-kind-styles); background: var(--ds-kind-styles-container); color: var(--ds-kind-on-styles-container); }
+.k-content { --k: var(--ds-kind-content); background: var(--ds-kind-content-container); color: var(--ds-kind-on-content-container); }
+.k-docs { --k: var(--ds-kind-docs); background: var(--ds-kind-docs-container); color: var(--ds-kind-on-docs-container); }
+.k-tokens { --k: var(--ds-kind-tokens); background: var(--ds-kind-tokens-container); color: var(--ds-kind-on-tokens-container); }
+/* Review progress: approved, rejected, waiting as one bar */
+.tally { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.tally-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--md-sys-color-surface-container-highest); }
+.tally-bar span { min-width: 3px; }
+.tally-n { display: flex; gap: 10px; align-items: center; } .tally-n > span { display: inline-flex; align-items: center; gap: 2px; }
+.tally-n .ok svg { color: var(--ds-color-success); } .tally-n .no svg { color: var(--md-sys-color-error); }
+.tally-bar .a { background: var(--ds-color-success); } .tally-bar .r { background: var(--md-sys-color-error); } .tally-bar .w { background: var(--md-sys-color-outline-variant); }
+
+/* Lists */
+.group { margin: 4px 0 0; }
+.group h2 { margin: 8px 0 6px; font-size: var(--md-sys-typescale-title-small-size); font-weight: 500; color: var(--md-sys-color-on-surface-variant); display: flex; align-items: center; gap: 8px; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.item { display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; padding: 12px 8px 8px 12px; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-surface-container-low); }
+.item.approved { box-shadow: inset 4px 0 0 var(--ds-color-success); background: color-mix(in srgb, var(--ds-color-success-container) 14%, var(--md-sys-color-surface-container-low)); }
+.item.rejected { box-shadow: inset 4px 0 0 var(--md-sys-color-error); background: color-mix(in srgb, var(--md-sys-color-error-container) 12%, var(--md-sys-color-surface-container-low)); }
+.lead { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.lead.removed { background: var(--ds-kind-removed-container); color: var(--ds-kind-on-removed-container); }
+.lead.added { background: var(--ds-kind-added-container); color: var(--ds-kind-on-added-container); }
+.item .body { min-width: 0; }
+.item .headline { font-size: var(--md-sys-typescale-body-large-size); line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.item .foot { grid-column: 2; display: flex; align-items: center; gap: 2px; }
+.item .note { grid-column: 2; }
+.item .note input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); background: var(--md-sys-color-surface); }
+.warn-text { color: var(--ds-color-warning); font-size: var(--md-sys-typescale-body-small-size); margin-top: 4px; display: flex; gap: 4px; align-items: center; }
+.check-list { max-height: 168px; overflow: auto; display: flex; flex-direction: column; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 40px; padding: 0 4px; cursor: pointer; border-radius: 8px; }
+.check:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--md-sys-color-primary); }
+
+/* Text field */
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+.field input { height: 56px; padding: 0 16px; border: 1px solid var(--md-sys-color-outline); border-radius: var(--md-sys-shape-corner-extra-small); background: transparent;
+  font-family: var(--ds-font-mono); font-size: 22px; letter-spacing: 6px; text-transform: uppercase; }
+.field input:focus { outline: none; border: 2px solid var(--md-sys-color-primary); padding: 0 15px; }
+
+/* Progress */
+.progress { height: 4px; border-radius: 2px; background: var(--md-sys-color-surface-container-highest); overflow: hidden; position: relative; }
+.progress .bar { position: absolute; top: 0; bottom: 0; background: var(--md-sys-color-primary); border-radius: 2px; transition: width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-standard); }
+.progress.indeterminate .bar { width: 40%; animation: slide 1.4s var(--md-sys-motion-easing-standard) infinite; }
+@keyframes slide { from { left: -40%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .progress.indeterminate .bar { animation: none; left: 0; width: 100%; opacity: 0.5; } }
+
+/* Bottom bar and snackbar */
+.bottom { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--md-sys-color-surface-container); }
+.bottom .summary { flex: 1; font-size: var(--md-sys-typescale-body-small-size); color: var(--md-sys-color-on-surface-variant); }
+.snackbar { position: fixed; left: 16px; right: 16px; bottom: 76px; padding: 14px 16px; border-radius: var(--md-sys-shape-corner-extra-small); background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface); box-shadow: var(--md-sys-elevation-3); opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity var(--md-sys-motion-duration-short), transform var(--md-sys-motion-duration-short); }
+.snackbar.show { opacity: 1; transform: none; }
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 16px; color: var(--md-sys-color-on-surface-variant); }
+.empty svg { color: var(--md-sys-color-primary); }
+ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 </style>
-<h1>Export for ds-sync</h1>
-<p>Saves <strong>figma-export.zip</strong>: this file's components, styles, variables and renders, read inside Figma (no API limits, any plan). Put it next to <code>ds-sync.config.json</code> and set <code>"figma": { "export": "figma-export.zip" }</code>.</p>
-<label><input type="checkbox" id="renders" checked /> Include variant renders (for the visual check; on large files, try a first export without them)</label>
-<fieldset><legend>Pages</legend><div id="pages">Loading…</div></fieldset>
-<p id="status" role="status" aria-live="polite"></p>
-<div>
-  <button class="primary" id="export">Export for ds-sync</button>
-  <button id="variables">Export variables only</button>
-  <button id="cancel" disabled>Cancel</button>
-  <button id="close">Close</button>
-</div>
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ds-sync</h1>
+    <div class="file" id="fileName">Reading this file…</div>
+  </div>
+  <span class="chip offline" id="conn" role="status"></span>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="ds-sync">
+  <button class="tab" role="tab" id="tab-changes" aria-controls="panel-changes" aria-selected="true">Changes <span class="badge" id="changesBadge" hidden></span></button>
+  <button class="tab" role="tab" id="tab-export" aria-controls="panel-export" aria-selected="false" tabindex="-1">Export</button>
+  <button class="tab" role="tab" id="tab-connection" aria-controls="panel-connection" aria-selected="false" tabindex="-1">Connection</button>
+</nav>
+
+<main>
+  <!-- Changes: what differs from the last sync, reviewed per component -->
+  <section class="panel" id="panel-changes" role="tabpanel" aria-labelledby="tab-changes">
+    <div class="card" id="baselineCard"></div>
+    <div class="row">
+      <button class="btn filled has-icon" id="scan"></button>
+      <button class="btn text" id="cancelScan" hidden>Cancel</button>
+      <span class="spacer"></span>
+      <button class="btn text" id="approveAll" hidden>Approve all</button>
+    </div>
+    <div class="progress" id="scanProgress" hidden><div class="bar"></div></div>
+    <p class="small muted" id="scanStatus" role="status" aria-live="polite"></p>
+    <div id="changeList"></div>
+  </section>
+
+  <!-- Export: the whole file, as before -->
+  <section class="panel" id="panel-export" role="tabpanel" aria-labelledby="tab-export" hidden>
+    <p class="muted">Saves <strong>figma-export.zip</strong>: this file's components, styles, variables and renders, read inside Figma (no API limits, any plan). Upload it in the ds-sync app, or put it next to <code>ds-sync.config.json</code>.</p>
+    <div class="card outlined">
+      <label class="check"><input type="checkbox" id="renders" checked /> <span>Include variant renders <span class="small muted">(for the visual check; on large files, try a first export without them)</span></span></label>
+    </div>
+    <div class="card outlined">
+      <div class="row"><p class="title-small">Pages</p><span class="spacer"></span><button class="btn text" id="allPages">Select all</button></div>
+      <div class="check-list" id="pages">Loading…</div>
+    </div>
+    <div class="progress indeterminate" id="exportProgress" hidden><div class="bar"></div></div>
+    <p class="small" id="exportStatus" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button class="btn filled has-icon" id="export"></button>
+      <button class="btn outlined" id="variables">Variables only</button>
+      <button class="btn text" id="cancel" disabled>Cancel</button>
+    </div>
+  </section>
+
+  <!-- Connection: pairing with the ds-sync app on this computer -->
+  <section class="panel" id="panel-connection" role="tabpanel" aria-labelledby="tab-connection" hidden>
+    <div class="card" id="pairCard"></div>
+    <div id="pairForm" class="panel" hidden>
+      <ol class="steps muted">
+        <li>Start the app on this computer: <code>npx @shivanshu.mathur/ds-sync studio</code></li>
+        <li>In the app, open your project → <strong>Connect Figma</strong> → <strong>Create pairing code</strong>.</li>
+        <li>Type the code here.</li>
+      </ol>
+      <div class="field">
+        <label for="code">Pairing code</label>
+        <input id="code" maxlength="6" autocomplete="off" spellcheck="false" inputmode="text" aria-describedby="pairStatus" />
+      </div>
+      <div class="row"><button class="btn filled has-icon" id="pair"></button><span class="small muted" id="pairStatus" role="status" aria-live="polite"></span></div>
+    </div>
+    <div class="card outlined">
+      <div class="card-head"><span id="appIcon"></span><div style="flex:1"><p class="title-small" id="appTitle">The ds-sync app</p><p class="small muted" id="appText"></p></div><button class="btn text" id="probe">Check</button></div>
+    </div>
+    <p class="small muted">Network: this plugin talks only to the ds-sync app on this computer (<code>localhost:4600</code>). Without it, review here and use <strong>Save as .zip</strong>, then upload the file in the app.</p>
+    <div class="row"><button class="btn text danger" id="unpair" hidden>Unpair this file</button></div>
+  </section>
+</main>
+
+<footer class="bottom" id="footer" hidden>
+  <span class="summary" id="summary" aria-live="polite"></span>
+  <button class="btn text" id="saveZip"></button>
+  <button class="btn filled has-icon" id="send"></button>
+</footer>
+<div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
 <script>
-  // CRC-32 for the zip entries.
-  const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-  const crc32 = (bytes) => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-  const enc = new TextEncoder();
-  async function deflate(bytes) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
+// m3-icons:start
+const ICONS = {"check":"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z","close":"m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z","my_location":"M450-42v-75q-137-14-228-105T117-450H42v-60h75q14-137 105-228t228-105v-75h60v75q137 14 228 105t105 228h75v60h-75q-14 137-105 228T510-117v75h-60Zm244.5-223.5Q784-355 784-480t-89.5-214.5Q605-784 480-784t-214.5 89.5Q176-605 176-480t89.5 214.5Q355-176 480-176t214.5-89.5Zm-321-108Q330-417 330-480t43.5-106.5Q417-630 480-630t106.5 43.5Q630-543 630-480t-43.5 106.5Q543-330 480-330t-106.5-43.5ZM544-416q26-26 26-64t-26-64q-26-26-64-26t-64 26q-26 26-26 64t26 64q26 26 64 26t64-26Zm-64-64Z","sync":"M167-160v-60h130l-15-12q-64-51-93-111t-29-134q0-106 62.5-190.5T387-784v62q-75 29-121 96.5T220-477q0 63 23.5 109.5T307-287l30 21v-124h60v230H167Zm407-15v-63q76-29 121-96.5T740-483q0-48-23.5-97.5T655-668l-29-26v124h-60v-230h230v60H665l15 14q60 56 90 120t30 123q0 106-62 191T574-175Z","upload":"M450-313v-371L330-564l-43-43 193-193 193 193-43 43-120-120v371h-60ZM220-160q-24 0-42-18t-18-42v-143h60v143h520v-143h60v143q0 24-18 42t-42 18H220Z","download":"M480-313 287-506l43-43 120 120v-371h60v371l120-120 43 43-193 193ZM220-160q-24 0-42-18t-18-42v-143h60v143h520v-143h60v143q0 24-18 42t-42 18H220Z","link":"M450-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h170v60H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h170v60ZM325-450v-60h310v60H325Zm185 170v-60h170q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H510v-60h170q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H510Z","link_off":"m750-291-49-49q51-10 85-48t34-89q0-58-41-99t-99-41H525v-60h155q83 0 141.5 58.5T880-477q0 62-36 112t-94 74ZM594-447l-60-60h101v60h-41ZM814-56 63-807l43-43L857-99l-43 43ZM450-280H280q-83 0-141.5-58.5T80-480q0-72 44.5-127T238-676l56 56h-14q-58 0-99 41t-41 99q0 58 41 99t99 41h170v60ZM325-450v-60h79l60 60H325Z","refresh":"M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-129h60v254H546v-60h168q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q83 0 152-47.5T728-393h62q-29 105-115 169t-195 64Z","add_circle":"M453-280h60v-166h167v-60H513v-174h-60v174H280v60h173v166Zm27.27 200q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z","remove_circle":"M280-453h400v-60H280v60ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z","edit":"M180-180h44l472-471-44-44-472 471v44Zm-60 60v-128l575-574q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L248-120H120Zm659-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z","error":"M503.5-289.48q9.5-9.48 9.5-23.5t-9.48-23.52q-9.48-9.5-23.5-9.5t-23.52 9.48q-9.5 9.48-9.5 23.5t9.48 23.52q9.48 9.5 23.5 9.5t23.52-9.48ZM453-433h60v-253h-60v253Zm27.27 353q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z","cloud_done":"m412-279 230-230-40-40-189 189-100-100-41 41 140 140ZM251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H251Zm0-60h500q45 0 77-32t32-77q0-45-32-77t-77-32h-63v-84q0-91-61-154t-149-63q-88 0-149.5 63T267-522h-19q-62 0-105 43.5T100-371q0 63 44 107t107 44Zm229-260Z","cloud_off":"M818-56 703-171H248q-88 0-148-59T40-377q0-80 50.5-134T217-577q2-14 6.5-31.5T236-640L70-806l42-42L861-99l-43 43ZM248-231h397L285-591q-11 15-14.5 34t-3.5 37h-19q-62 0-105 39.5t-43 101q0 61.5 43 105T248-231Zm216-181Zm390 210-47-47q25-17 39-38t14-50q0-43-31-73.5T755-441h-67v-81q0-88-61-147.5T478.47-729q-28.47 0-60.97 9T358-691l-42-42q36-29 77.5-42.5T478-789q111 0 190.5 79T748-520v21q72-1 122 45t50 117q0 35-16.5 73.5T854-202ZM583-470Z","done_all":"M294-242 70-466l43-43 181 181 43 43-43 43Zm170 0L240-466l43-43 181 181 384-384 43 43-427 427Zm0-170-43-43 257-257 43 43-257 257Z","block":"M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM480-140q61.01 0 117.51-20.5Q654-181 699-220L220-699q-38 46-59 102.17T140-480q0 142.37 98.81 241.19Q337.63-140 480-140Zm259-121q37-45 59-101.49 22-56.5 22-117.51 0-142.38-98.81-241.19T480-820q-60.66 0-116.83 21T261-739l478 478ZM480-480Z","schedule":"m627-287 45-45-159-160v-201h-60v225l174 181ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Zm0-400Zm0 340q140 0 240-100t100-240q0-140-100-240T480-820q-140 0-240 100T140-480q0 140 100 240t240 100Z","palette":"M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-85 32-158t87.5-127q55.5-54 130-84.5T489-880q79 0 150 26.5T763.5-780q53.5 47 85 111.5T880-527q0 108-63 170.5T650-294h-75q-18 0-31 14t-13 31q0 27 14.5 46t14.5 44q0 38-21 58.5T480-80Zm0-400Zm-198 11q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm126-170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm214 0q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm131 170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15ZM480-140q11 0 15.5-4.5T500-159q0-14-14.5-26T471-238q0-46 30-81t76-35h73q76 0 123-44.5T820-527q0-132-100-212.5T489-820q-146 0-247.5 98.5T140-480q0 141 99.5 240.5T480-140Z","info":"M453-280h60v-240h-60v240Zm50.5-323.2q9.5-9.2 9.5-22.8 0-14.45-9.48-24.22-9.48-9.78-23.5-9.78t-23.52 9.78Q447-640.45 447-626q0 13.6 9.48 22.8 9.48 9.2 23.5 9.2t23.52-9.2ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Zm.23-60Q622-140 721-239.5t99-241Q820-622 721.19-721T480-820q-141 0-240.5 98.81T140-480q0 141 99.5 240.5t241 99.5Zm-.5-340Z","tune":"M427-120v-225h60v83h353v60H487v82h-60Zm-307-82v-60h247v60H120Zm187-166v-82H120v-60h187v-84h60v226h-60Zm120-82v-60h413v60H427Zm166-165v-225h60v82h187v60H653v83h-60Zm-473-83v-60h413v60H120Z","grid_view":"M120-510v-330h330v330H120Zm0 390v-330h330v330H120Zm390-390v-330h330v330H510Zm0 390v-330h330v330H510ZM180-570h210v-210H180v210Zm390 0h210v-210H570v210Zm0 390h210v-210H570v210Zm-390 0h210v-210H180v210Zm390-390Zm0 180Zm-180 0Zm0-180Z","format_paint":"M437-80q-24 0-42-17.63-18-17.62-18-42.37v-200H220q-24 0-42-18t-18-42v-303q0-55 39.66-96 39.65-41 95.34-41h505v440q0 24-18 42t-42 18H583v200q0 24.75-18 42.37Q547-80 523-80h-86ZM220-554h520v-226h-56v171h-60v-171h-71v85h-60v-85H295q-32 0-53.5 23T220-703v149Zm0 154h520v-94H220v94Zm0 0v-94 94Z","text_fields":"M290-160v-540H80v-100h520v100H390v540H290Zm360 0v-340H520v-100h360v100H750v340H650Z","notes":"M120-240v-60h480v60H120Zm0-210v-60h720v60H120Zm0-210v-60h720v60H120Z","data_object":"M570-160v-60h120q21 0 35.5-14.38Q740-248.75 740-270v-100q0-37 22.5-66t57.5-40v-8q-35-10-57.5-39.5T740-590v-100q0-21.25-14.37-35.63Q711.25-740 690-740H570v-60h120q46 0 78 32.08 32 32.09 32 77.92v100q0 21.25 14.38 35.62Q828.75-540 850-540h30v120h-30q-21.25 0-35.62 14.37Q800-391.25 800-370v100q0 45.83-32.08 77.92Q735.83-160 690-160H570Zm-300 0q-46 0-78-32.08-32-32.09-32-77.92v-100q0-21.25-14.37-35.63Q131.25-420 110-420H80v-120h30q21.25 0 35.63-14.38Q160-568.75 160-590v-100q0-45.83 32.08-77.92Q224.17-800 270-800h120v60H270q-21 0-35.5 14.37Q220-711.25 220-690v100q0 37-22.5 66.5T140-484v8q35 11 57.5 40t22.5 66v100q0 21.25 14.38 35.62Q248.75-220 270-220h120v60H270Z"};
+// m3-icons:end
+const APP = 'http://localhost:4600';
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (name, size = 20) => `<svg viewBox="0 -960 960 960" width="${size}" height="${size}" fill="currentColor" aria-hidden="true"><path d="${ICONS[name] || ''}"/></svg>`;
+const post = (m) => parent.postMessage({ pluginMessage: m }, '*');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const when = (iso) => { try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
+const PART = { api: 'Properties', variants: 'Variants', look: 'Styles', content: 'Text', docs: 'Description' };
+// Each kind's colour class and icon, the same as the app's change chips.
+const KIND = { Properties: ['api', 'tune'], Variants: ['variants', 'grid_view'], Styles: ['styles', 'format_paint'], Text: ['content', 'text_fields'], Description: ['docs', 'notes'],
+  New: ['added', 'add_circle'], Removed: ['removed', 'remove_circle'], Values: ['tokens', 'data_object'], Modes: ['tokens', 'data_object'] };
+const kindChip = (k) => { const [c, i] = KIND[k] || ['docs', 'info']; return `<span class="kind k-${c}">${icon(i, 14)}${esc(k)}</span>`; };
+const STATUS = { pending: ['schedule', 'Waiting'], approved: ['check', 'Approved'], rejected: ['block', 'Rejected'] };
+const APP_STATUS = { pending: 'waiting in the app', approved: 'approved in the app', rejected: 'rejected in the app', applied: 'applied to code' };
 
-  // Zip entries as they arrive, so large files are never held as one string.
-  let entries = [];
-  async function addEntry(name, bytes) {
-    const data = await deflate(bytes);
-    entries.push({ name: enc.encode(name), crc: crc32(bytes), size: bytes.length, data });
-  }
-  function buildZip() {
-    const parts = [];
-    const central = [];
-    let offset = 0;
-    for (const e of entries) {
-      const head = new DataView(new ArrayBuffer(30));
-      head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(8, 8, true);
-      head.setUint32(14, e.crc, true); head.setUint32(18, e.data.length, true); head.setUint32(22, e.size, true); head.setUint16(26, e.name.length, true);
-      parts.push(head, e.name, e.data);
-      const c = new DataView(new ArrayBuffer(46));
-      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(10, 8, true);
-      c.setUint32(16, e.crc, true); c.setUint32(20, e.data.length, true); c.setUint32(24, e.size, true); c.setUint16(28, e.name.length, true); c.setUint32(42, offset, true);
-      central.push(c, e.name);
-      offset += 30 + e.name.length + e.data.length;
+/** Everything the UI knows. */
+const S = {
+  fileName: '', fileKey: '', user: null, pages: [], binding: null, token: null, reviewKey: '', review: {},
+  baseline: null, baselineSource: 'none', online: false, appState: 'unknown', scan: null, scanning: false, busy: false,
+  appChangeSet: null, appStatus: null, poll: null, renders: true,
+};
+
+function snack(text, ms = 4000) {
+  const el = $('#snackbar');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(snack.t);
+  snack.t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ---- the app on this computer ----------------------------------------------------------------------------------------
+
+const auth = () => (S.token ? { authorization: `Bearer ${S.token}` } : {});
+
+async function call(path, opts = {}) {
+  const r = await fetch(`${APP}${path}`, { ...opts, headers: { ...auth(), ...(opts.headers || {}) } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
+  return data;
+}
+
+/** Reaches the app: online with a valid pairing gives the app's baseline (saved in the file for offline scans). */
+async function connect() {
+  S.appState = 'checking';
+  render();
+  try {
+    if (!S.token) {
+      await fetch(`${APP}/plugin/baseline`); // any answer (401 when not paired) means the app is running
+      S.appState = 'running';
+      S.online = false;
+    } else {
+      const b = await call('/plugin/baseline');
+      S.online = true;
+      S.appState = 'running';
+      S.baseline = { version: b.version, syncedAt: b.syncedAt, sets: b.sets || {}, collections: b.collections || {} };
+      S.baselineSource = 'app';
+      S.appChangeSet = b.changeSet;
+      S.configured = b.configured;
+      if (S.binding && b.project && b.project.name !== S.binding.projectName) S.binding.projectName = b.project.name;
+      post({ type: 'cache-baseline', baseline: S.baseline });
+      if (b.changeSet) poll(b.changeSet.id);
     }
-    const size = central.reduce((n, p) => n + p.byteLength, 0);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
-    end.setUint32(12, size, true); end.setUint32(16, offset, true);
-    return new Blob([...parts, ...central, end], { type: 'application/zip' });
+  } catch (e) {
+    S.online = false;
+    if (e.status === 401) { S.appState = 'running'; S.pairingLost = true; }
+    else S.appState = 'stopped';
+  }
+  render();
+}
+
+async function poll(id) {
+  clearTimeout(S.poll);
+  try {
+    const d = await call(`/plugin/status?changeSet=${encodeURIComponent(id)}`);
+    const before = S.appStatus && S.appStatus.status;
+    S.appStatus = d;
+    if (['analysing', 'open', 'applying'].includes(d.status)) S.poll = setTimeout(() => poll(id), 4000);
+    if (d.status === 'applied' && before !== 'applied') { snack('Applied in ds-sync: the last sync moved forward.'); await connect(); }
+    render();
+  } catch (e) { /* the app stopped: the next connect says so */ }
+}
+
+// ---- changes ---------------------------------------------------------------------------------------------------------
+
+/** What differs from the baseline, with this person's decisions (kept only while the content is what they saw). */
+function rows() {
+  if (!S.scan) return [];
+  const base = S.baseline || { sets: {}, collections: {} };
+  const scanned = new Set(S.scan.pages);
+  const out = [];
+  for (const s of S.scan.sets) {
+    const b = base.sets[s.id];
+    if (b && b.hash === s.fp.hash) continue;
+    out.push({ key: s.id, id: s.id, name: s.name, where: s.page, kind: 'set', change: b ? 'modified' : 'added', kinds: b ? Object.keys(PART).filter((k) => b.parts[k] !== s.fp.parts[k]).map((k) => PART[k]) : ['New'], fingerprint: s.fp.hash });
+  }
+  const seen = new Set(S.scan.sets.map((s) => s.id));
+  for (const [id, b] of Object.entries(base.sets)) if (!seen.has(id) && scanned.has(b.page)) out.push({ key: id, id, name: b.name, where: b.page, kind: 'set', change: 'removed', kinds: ['Removed'], fingerprint: '' });
+  for (const c of S.scan.collections) {
+    const b = base.collections[c.id];
+    if (b && b.hash === c.fp.hash) continue;
+    out.push({ key: `collection:${c.id}`, id: c.id, name: c.name, where: 'Variables', kind: 'collection', change: b ? 'modified' : 'added', kinds: [b ? (b.parts.head !== c.fp.parts.head ? 'Modes' : 'Values') : 'New'], fingerprint: c.fp.hash });
+  }
+  const ids = new Set(S.scan.collections.map((c) => c.id));
+  for (const [id, b] of Object.entries(base.collections)) if (!ids.has(id)) out.push({ key: `collection:${id}`, id, name: b.name, where: 'Variables', kind: 'collection', change: 'removed', kinds: ['Removed'], fingerprint: '' });
+  for (const r of out) {
+    const d = S.review[r.key];
+    r.status = d && d.fingerprint === r.fingerprint ? d.status : 'pending';
+    r.stale = !!d && d.fingerprint !== r.fingerprint;
+    r.note = d && d.fingerprint === r.fingerprint ? d.note || '' : '';
+    const appItem = S.appStatus && S.appStatus.items.find((i) => i.nodeIds.includes(r.id));
+    r.app = appItem ? appItem.status : null;
+  }
+  return out;
+}
+
+function decide(key, status) {
+  const r = rows().find((x) => x.key === key);
+  if (!r) return;
+  if (r.status === status) delete S.review[key];
+  else S.review[key] = { status, fingerprint: r.fingerprint, by: S.user || 'designer', at: new Date().toISOString(), note: status === 'rejected' ? r.note : '' };
+  post({ type: 'save-review', key: S.reviewKey, review: S.review });
+  render();
+}
+
+function reviewItems() {
+  return rows().filter((r) => r.status !== 'pending').map((r) => ({ set: r.key, name: r.name, status: r.status, fingerprint: r.fingerprint, by: S.review[r.key].by, at: S.review[r.key].at, ...(r.note ? { note: r.note } : {}) }));
+}
+
+// ---- rendering ---------------------------------------------------------------------------------------------------------
+
+function renderChanges() {
+  const b = S.baseline;
+  const src = S.baselineSource === 'app' ? 'from the ds-sync app' : S.baselineSource === 'file' ? 'saved in this file (app not reachable)' : '';
+  $('#baselineCard').innerHTML = b && b.syncedAt
+    ? `<div class="card-head">${icon('cloud_done', 24)}<div><p class="title-small">Last sync ${esc(when(b.syncedAt))}</p><p class="small muted">${esc(src)} · ${Object.keys(b.sets).length} components</p></div></div>`
+    : `<div class="card-head">${icon('info', 24)}<div><p class="title-small">Not synced yet</p><p class="small muted">Every component counts as new. ${S.binding ? '' : 'Pair with the app (Connection) to compare with what is in code.'}</p></div></div>`;
+  $('#scan').innerHTML = `${icon('refresh', 18)}<span>${S.scan ? 'Scan again' : 'Scan for changes'}</span>`;
+  $('#scan').className = `btn ${S.scan ? 'outlined' : 'filled'} has-icon`;
+  $('#scan').disabled = S.scanning || S.busy;
+  $('#cancelScan').hidden = !S.scanning;
+  $('#scanProgress').hidden = !S.scanning;
+
+  const list = rows();
+  $('#approveAll').hidden = !list.some((r) => r.status === 'pending');
+  const badge = $('#changesBadge');
+  const pending = list.filter((r) => r.status === 'pending').length;
+  badge.hidden = !pending;
+  badge.textContent = pending;
+  if (!S.scan) { $('#changeList').innerHTML = `<div class="empty">${icon('sync', 40)}<p class="title-medium">See what changed since the last sync</p><p class="small">Scan reads every page of this file. You then approve or reject each component; only approved changes reach code.</p></div>`; }
+  else if (!list.length) { $('#changeList').innerHTML = `<div class="empty">${icon('done_all', 40)}<p class="title-medium">Everything matches the last sync</p><p class="small">${count(S.scan.sets.length, 'component')} and ${count(S.scan.collections.length, 'variable collection')} checked.</p></div>`; }
+  else {
+    const groups = [['added', 'New', 'add_circle'], ['modified', 'Changed', 'edit'], ['removed', 'Removed', 'remove_circle']];
+    $('#changeList').innerHTML = groups.map(([change, label, ic]) => {
+      const g = list.filter((r) => r.change === change);
+      if (!g.length) return '';
+      return `<section class="group"><h2>${label} <span class="chip">${g.length}</span></h2><ul class="list">${g.map((r) => {
+        const [sic, slabel] = STATUS[r.status];
+        return `<li class="item ${r.status}" data-key="${esc(r.key)}">
+          <div class="lead ${change}">${icon(r.kind === 'collection' ? 'palette' : ic, 22)}</div>
+          <div class="body">
+            <div class="headline">${esc(r.name)}</div>
+            <div class="small muted">${r.kind === 'collection' ? 'Variable collection' : esc(r.where)}</div>
+            <div class="chips">${r.kinds.map(kindChip).join('')}</div>
+            ${r.stale ? `<div class="warn-text">${icon('error', 16)} Changed since it was reviewed: review again.</div>` : ''}
+            ${r.app ? `<div class="small muted" style="margin-top:4px">In ds-sync: ${esc(APP_STATUS[r.app] || r.app)}</div>` : ''}
+          </div>
+          <div class="foot">
+            <span class="chip status ${r.status}">${icon(sic, 18)} ${slabel}</span>
+            <span class="spacer"></span>
+            <button class="icon-btn approve" data-act="approved" aria-pressed="${r.status === 'approved'}" aria-label="Approve ${esc(r.name)}" title="Approve">${icon('check')}</button>
+            <button class="icon-btn reject" data-act="rejected" aria-pressed="${r.status === 'rejected'}" aria-label="Reject ${esc(r.name)}" title="Reject">${icon('close')}</button>
+            ${r.kind === 'set' && r.change !== 'removed' ? `<button class="icon-btn" data-act="locate" aria-label="Show ${esc(r.name)} on the canvas" title="Show on canvas">${icon('my_location')}</button>` : ''}
+          </div>
+          ${r.status === 'rejected' ? `<div class="note"><input data-note aria-label="Why ${esc(r.name)} is rejected (optional)" placeholder="Why? (optional, the app shows it)" value="${esc(r.note)}" maxlength="300" /></div>` : ''}
+        </li>`;
+      }).join('')}</ul></section>`;
+    }).join('');
   }
 
-  const status = document.getElementById('status');
-  const say = (text, error) => { status.textContent = text; status.className = error ? 'error' : ''; };
-  const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); };
-  const buttons = () => document.querySelectorAll('button.primary, #variables');
-  let pending = Promise.resolve();
+  // Footer: what is decided, and where it goes.
+  const decided = list.filter((r) => r.status !== 'pending');
+  const approved = list.filter((r) => r.status === 'approved').length;
+  $('#footer').hidden = !S.scan || !list.length || $('#panel-changes').hidden;
+  const rejected = list.filter((r) => r.status === 'rejected').length;
+  $('#summary').innerHTML = `<span class="tally"><span class="tally-bar" role="img" aria-label="${approved} approved, ${rejected} rejected, ${pending} waiting">${
+    [['a', approved], ['r', rejected], ['w', pending]].filter(([, n]) => n).map(([c, n]) => `<span class="${c}" style="flex-grow:${n}"></span>`).join('')
+  }</span><span class="tally-n"><span class="ok">${icon('check', 14)}${approved}</span><span class="no">${icon('close', 14)}${rejected}</span><span>${pending} waiting</span></span></span>`;
+  const canSend = S.online && S.token;
+  $('#send').hidden = !canSend;
+  $('#send').innerHTML = `${icon('upload', 18)}<span>Send review</span>`;
+  $('#send').disabled = !decided.length || S.busy || S.scanning;
+  $('#saveZip').textContent = canSend ? 'Save as .zip' : 'Save review as .zip';
+  $('#saveZip').className = canSend ? 'btn text' : 'btn filled';
+  $('#saveZip').disabled = !decided.length || S.busy || S.scanning;
+}
 
-  onmessage = (e) => {
-    const msg = e.data.pluginMessage;
-    if (msg.type === 'ready') {
-      document.getElementById('pages').innerHTML = msg.pages.map((p) => `<label><input type="checkbox" name="page" value="${p.id}" checked /> ${p.name.replace(/[<&]/g, '')}</label>`).join('');
-    } else if (msg.type === 'begin') {
-      entries = [];
-      say(`Exporting ${msg.total} page(s)…`);
-    } else if (msg.type === 'progress') {
-      say(msg.text);
-    } else if (msg.type === 'entry') {
-      const bytes = msg.text !== undefined ? enc.encode(msg.text) : new Uint8Array(msg.bytes);
-      pending = pending.then(() => addEntry(msg.name, bytes));
-    } else if (msg.type === 'done') {
-      pending.then(() => {
-        download(buildZip(), 'figma-export.zip');
-        const s = msg.summary;
-        say(`Saved figma-export.zip: ${s.pages} pages (${s.layers.toLocaleString()} layers), ${s.sets} component sets, ${s.styles} styles, ${s.variables} variables, ${s.svg} SVG and ${s.png} PNG renders.${s.warnings ? ` ${s.warnings} layer(s) Figma could not read were skipped (listed in the export).` : ''}`);
-        idle();
-      });
-    } else if (msg.type === 'variables') {
-      download(new Blob([msg.json], { type: 'application/json' }), 'figma-variables.json');
-      say('Saved figma-variables.json. Set generate.variablesExport to it.');
-      idle();
-    } else if (msg.type === 'error') {
-      say(msg.message === 'Export cancelled.' ? 'Cancelled. Nothing was saved.' : 'Export failed: ' + msg.message, msg.message !== 'Export cancelled.');
-      idle();
+function renderConnection() {
+  const paired = !!(S.binding && S.token);
+  const chip = $('#conn');
+  if (paired && S.online) { chip.className = 'chip online'; chip.innerHTML = `${icon('cloud_done', 16)} ${esc(S.binding.projectName || 'Paired')}`; }
+  else if (paired) { chip.className = 'chip offline'; chip.innerHTML = `${icon('cloud_off', 16)} Offline`; }
+  else if (S.binding) { chip.className = 'chip warn'; chip.innerHTML = `${icon('link_off', 16)} Pair on this computer`; }
+  else { chip.className = 'chip offline'; chip.innerHTML = `${icon('link_off', 16)} Not paired`; }
+
+  $('#pairCard').className = `card ${paired ? 'tonal' : S.pairingLost ? 'error' : ''}`;
+  $('#pairCard').innerHTML = paired
+    ? `<div class="card-head">${icon('link', 24)}<div><p class="title-small">Paired with ${esc(S.binding.projectName || 'a ds-sync project')}</p><p class="small">Reviews from this file go to that project. The pairing is saved in the file, so teammates see it; each computer pairs once.</p></div></div>`
+    : S.binding
+      ? `<div class="card-head">${icon('link_off', 24)}<div><p class="title-small">This file belongs to ${esc(S.binding.projectName || 'a ds-sync project')}</p><p class="small">${S.pairingLost ? 'The app no longer accepts this computer\'s pairing (it was removed). ' : ''}Pair this computer with a code from the app.</p></div></div>`
+      : `<div class="card-head">${icon('link_off', 24)}<div><p class="title-small">Not paired</p><p class="small muted">Pair to compare with what is in code and send reviews straight to the app.</p></div></div>`;
+  $('#pairForm').hidden = paired;
+  $('#pair').innerHTML = `${icon('link', 18)}<span>Pair</span>`;
+  $('#unpair').hidden = !S.binding;
+  const st = S.appState;
+  $('#appIcon').innerHTML = icon(st === 'running' ? 'cloud_done' : st === 'checking' ? 'schedule' : 'cloud_off', 24);
+  $('#appText').textContent = st === 'running' ? `Running at ${APP.replace('http://', '')}${S.online ? ', connected.' : '.'}` : st === 'checking' ? 'Checking…' : 'Not running on this computer. Start it, then Check.';
+}
+
+function render() {
+  $('#fileName').textContent = S.fileName ? `${S.fileName}${S.user ? ` · ${S.user}` : ''}` : '';
+  renderChanges();
+  renderConnection();
+  $('#export').innerHTML = `${icon('download', 18)}<span>Export for ds-sync</span>`;
+}
+
+// ---- tabs ------------------------------------------------------------------------------------------------------------
+
+const TABS = ['changes', 'export', 'connection'];
+function selectTab(name, focus) {
+  for (const t of TABS) {
+    const tab = $(`#tab-${t}`);
+    tab.setAttribute('aria-selected', String(t === name));
+    tab.tabIndex = t === name ? 0 : -1;
+    $(`#panel-${t}`).hidden = t !== name;
+  }
+  if (focus) $(`#tab-${name}`).focus();
+  render();
+}
+for (const t of TABS) $(`#tab-${t}`).onclick = () => selectTab(t);
+$('.tabs').addEventListener('keydown', (e) => {
+  const i = TABS.findIndex((t) => $(`#tab-${t}`).getAttribute('aria-selected') === 'true');
+  if (e.key === 'ArrowRight') selectTab(TABS[(i + 1) % TABS.length], true);
+  else if (e.key === 'ArrowLeft') selectTab(TABS[(i + TABS.length - 1) % TABS.length], true);
+});
+
+// ---- zip (entries as they arrive, so large files are never one string) --------------------------------------------
+
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = (bytes) => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const enc = new TextEncoder();
+async function deflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+let entries = [];
+async function addEntry(name, bytes) {
+  const data = await deflate(bytes);
+  entries.push({ name: enc.encode(name), crc: crc32(bytes), size: bytes.length, data });
+}
+function buildZip() {
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const head = new DataView(new ArrayBuffer(30));
+    head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(8, 8, true);
+    head.setUint32(14, e.crc, true); head.setUint32(18, e.data.length, true); head.setUint32(22, e.size, true); head.setUint16(26, e.name.length, true);
+    parts.push(head, e.name, e.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(10, 8, true);
+    c.setUint32(16, e.crc, true); c.setUint32(20, e.data.length, true); c.setUint32(24, e.size, true); c.setUint16(28, e.name.length, true); c.setUint32(42, offset, true);
+    central.push(c, e.name);
+    offset += 30 + e.name.length + e.data.length;
+  }
+  const size = central.reduce((n, p) => n + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, size, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); };
+let pending = Promise.resolve();
+
+// ---- messages from Figma -----------------------------------------------------------------------------------------------
+
+const exportSay = (text, error) => { $('#exportStatus').textContent = text; $('#exportStatus').style.color = error ? 'var(--md-sys-color-error)' : ''; };
+function setBusy(on) {
+  S.busy = on;
+  for (const id of ['#export', '#variables']) $(id).disabled = on;
+  $('#cancel').disabled = !on;
+  $('#exportProgress').hidden = !on;
+  render();
+}
+
+onmessage = async (e) => {
+  const msg = e.data.pluginMessage;
+  if (!msg) return;
+  if (msg.type === 'ready') {
+    Object.assign(S, { fileName: msg.fileName, fileKey: msg.fileKey, user: msg.user, pages: msg.pages, binding: msg.binding, token: msg.token, reviewKey: msg.reviewKey, review: msg.review || {}, pairingLost: false });
+    if (msg.baseline && S.baselineSource !== 'app') { S.baseline = msg.baseline; S.baselineSource = 'file'; }
+    $('#pages').innerHTML = msg.pages.map((p) => `<label class="check"><input type="checkbox" name="page" value="${esc(p.id)}" checked /> <span>${esc(p.name)}</span></label>`).join('');
+    render();
+    connect();
+  } else if (msg.type === 'scan-progress') {
+    $('#scanStatus').textContent = `Reading ${msg.text}…`;
+    const bar = $('#scanProgress .bar');
+    bar.style.left = '0';
+    bar.style.width = `${Math.max(4, Math.round((100 * msg.done) / Math.max(1, msg.total)))}%`;
+  } else if (msg.type === 'scan-result') {
+    S.scanning = false;
+    S.scan = msg;
+    const n = rows().length;
+    $('#scanStatus').textContent = `Scanned ${count(msg.sets.length, 'component')} and ${count(msg.collections.length, 'variable collection')} on ${count(msg.pages.length, 'page')}: ${n ? count(n, 'change') : 'no changes'}.${msg.warnings ? ` ${count(msg.warnings, 'layer')} Figma could not read ${msg.warnings === 1 ? 'was' : 'were'} skipped.` : ''}`;
+    render();
+  } else if (msg.type === 'begin') {
+    entries = [];
+    exportSay(`Exporting ${msg.total} page(s)…`);
+  } else if (msg.type === 'progress') {
+    exportSay(msg.text);
+  } else if (msg.type === 'entry') {
+    const bytes = msg.text !== undefined ? enc.encode(msg.text) : new Uint8Array(msg.bytes);
+    pending = pending.then(() => addEntry(msg.name, bytes));
+  } else if (msg.type === 'done') {
+    await pending;
+    const zip = buildZip();
+    const s = msg.summary;
+    if (msg.purpose === 'send') {
+      exportSay(`Sending ${(zip.size / 1e6).toFixed(1)} MB to ds-sync…`);
+      try {
+        const r = await fetch(`${APP}/plugin/changes`, { method: 'POST', headers: { ...auth(), 'content-type': 'application/zip' }, body: zip });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+        if (data.initial) snack(data.message);
+        else { snack('Sent. ds-sync is comparing it with the code; follow it in the app.'); poll(data.changeSet); }
+        exportSay('');
+      } catch (err) {
+        snack(`Could not send: ${err.message}. Save as .zip instead, and upload it in the app.`, 7000);
+        exportSay('');
+        connect();
+      }
+    } else {
+      download(zip, 'figma-export.zip');
+      if (msg.purpose === 'save') snack('Saved figma-export.zip with your review. In the ds-sync app: Changes → Upload export.', 6000);
+      else exportSay(`Saved figma-export.zip: ${s.pages} pages (${s.layers.toLocaleString()} layers), ${s.sets} component sets, ${s.styles} styles, ${s.variables} variables, ${s.svg} SVG and ${s.png} PNG renders.${s.warnings ? ` ${s.warnings} layer(s) Figma could not read were skipped (listed in the export).` : ''}`);
     }
-  };
+    setBusy(false);
+  } else if (msg.type === 'variables') {
+    download(new Blob([msg.json], { type: 'application/json' }), 'figma-variables.json');
+    exportSay('Saved figma-variables.json. Set generate.variablesExport to it.');
+    setBusy(false);
+  } else if (msg.type === 'error') {
+    const stopped = /cancelled\.$/.test(msg.message);
+    if (msg.during === 'scan' || S.scanning) { S.scanning = false; $('#scanStatus').textContent = stopped ? 'Scan cancelled.' : `Scan failed: ${msg.message}`; }
+    else exportSay(stopped ? 'Cancelled. Nothing was saved.' : `Failed: ${msg.message}`, !stopped);
+    setBusy(false);
+  }
+};
 
-  const cancel = document.getElementById('cancel');
-  const busy = () => { buttons().forEach((b) => (b.disabled = true)); cancel.disabled = false; };
-  const idle = () => { buttons().forEach((b) => (b.disabled = false)); cancel.disabled = true; };
-  cancel.onclick = () => { cancel.disabled = true; say('Cancelling…'); parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*'); };
-  document.getElementById('export').onclick = () => {
-    busy();
-    const pages = [...document.querySelectorAll('input[name=page]:checked')].map((i) => i.value);
-    parent.postMessage({ pluginMessage: { type: 'export', options: { pages, renders: document.getElementById('renders').checked, scale: 2 } } }, '*');
-  };
-  document.getElementById('variables').onclick = () => {
-    busy();
-    parent.postMessage({ pluginMessage: { type: 'variables' } }, '*');
-  };
-  document.getElementById('close').onclick = () => parent.postMessage({ pluginMessage: { type: 'close' } }, '*');
+// ---- actions -----------------------------------------------------------------------------------------------------------
+
+$('#scan').onclick = () => { S.scanning = true; $('#scanStatus').textContent = 'Starting…'; render(); post({ type: 'scan' }); };
+$('#cancelScan').onclick = () => post({ type: 'cancel' });
+$('#approveAll').onclick = () => {
+  for (const r of rows()) if (r.status === 'pending') S.review[r.key] = { status: 'approved', fingerprint: r.fingerprint, by: S.user || 'designer', at: new Date().toISOString() };
+  post({ type: 'save-review', key: S.reviewKey, review: S.review });
+  render();
+};
+$('#changeList').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const key = btn.closest('[data-key]').dataset.key;
+  if (btn.dataset.act === 'locate') post({ type: 'select', id: key });
+  else decide(key, btn.dataset.act);
+});
+$('#changeList').addEventListener('change', (e) => {
+  if (!e.target.matches('[data-note]')) return;
+  const key = e.target.closest('[data-key]').dataset.key;
+  if (S.review[key]) { S.review[key].note = e.target.value.slice(0, 300); post({ type: 'save-review', key: S.reviewKey, review: S.review }); }
+});
+
+// Sending or saving a review exports the whole file (the app keeps what is not approved as it was) with the review.
+function exportReview(purpose) {
+  setBusy(true);
+  const review = { baseline: S.baseline ? { version: S.baseline.version, syncedAt: S.baseline.syncedAt } : {}, items: reviewItems() };
+  post({ type: 'export', options: { pages: S.pages.map((p) => p.id), renders: $('#renders').checked, scale: 2, review, purpose } });
+}
+$('#send').onclick = () => exportReview('send');
+$('#saveZip').onclick = () => exportReview('save');
+
+$('#export').onclick = () => {
+  setBusy(true);
+  const pages = [...document.querySelectorAll('input[name=page]:checked')].map((i) => i.value);
+  post({ type: 'export', options: { pages, renders: $('#renders').checked, scale: 2 } });
+};
+$('#variables').onclick = () => { setBusy(true); post({ type: 'variables' }); };
+$('#cancel').onclick = () => { $('#cancel').disabled = true; exportSay('Cancelling…'); post({ type: 'cancel' }); };
+$('#allPages').onclick = () => document.querySelectorAll('input[name=page]').forEach((i) => { i.checked = true; });
+
+$('#pair').onclick = async () => {
+  const code = $('#code').value.trim().toUpperCase();
+  if (code.length !== 6) { $('#pairStatus').textContent = 'The code has 6 characters.'; return; }
+  $('#pair').disabled = true;
+  $('#pairStatus').textContent = 'Pairing…';
+  try {
+    const r = await fetch(`${APP}/plugin/pair`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, fileName: S.fileName }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    $('#code').value = '';
+    $('#pairStatus').textContent = '';
+    snack(`Paired with ${data.project.name}.`);
+    post({ type: 'pair', binding: { projectId: data.project.id, projectName: data.project.name }, token: data.token });
+    selectTab('changes');
+  } catch (err) {
+    $('#pairStatus').textContent = err instanceof TypeError ? 'The app is not running on this computer.' : err.message;
+  } finally {
+    $('#pair').disabled = false;
+  }
+};
+$('#code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#pair').click(); });
+$('#unpair').onclick = () => { S.online = false; S.baselineSource = S.baseline ? 'file' : 'none'; post({ type: 'unpair' }); snack('Unpaired. Reviews can still be saved as .zip.'); };
+$('#probe').onclick = () => connect();
+
+render();
 </script>
+</body>
+</html>

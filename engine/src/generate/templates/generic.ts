@@ -8,7 +8,9 @@
  * - Behaviour (keyboard, focus, ARIA roles) is NOT inferred: the report and docs say so.
  */
 import { codeAxis, codeBoolean } from '../../code/map.ts';
-import { decidedComponent, decidedDescription, decidedInternal, decidedName, decidedValue } from '../../decisions/decisions.ts';
+import { buildCheck, renderedRoles, type ComponentCheck } from '../../check/manifest.ts';
+import { fixesCss } from '../../check/fixes.ts';
+import { decidedComponent, decidedDescription, decidedFixes, decidedInternal, decidedName, decidedValue } from '../../decisions/decisions.ts';
 import type { IRComponentSet, IRPart, IRProperty, IRVariant } from '../../ir/types.ts';
 import { JS_RESERVED } from '../../util/reserved.ts';
 import { generateStyles, type Found, type RoleDef, type StateAxis, type StyleModel, type VariantAxis } from '../styles.ts';
@@ -218,6 +220,7 @@ export function propPlan(set: IRComponentSet): PropPlan {
 }
 
 /** On/off value pairs (kebab-cased Figma values) that mark a binary state axis. */
+const MIXED_VALUE = /^(indeterminate|intermediate|mixed|partial)$/;
 const ON_OFF: [string, string][] = [['off', 'on'], ['false', 'true'], ['unchecked', 'checked'], ['unselected', 'selected'], ['inactive', 'active']];
 
 /** Switch behaviour pack (WAI-ARIA switch): which Figma axis holds the on/off state. */
@@ -235,6 +238,13 @@ export interface SwitchBehavior {
   role: 'switch' | 'checkbox' | 'radio';
   /** Checkbox only: a True/False axis for the mixed state (indeterminate), which sets aria-checked="mixed". */
   mixed?: AxisInfo;
+  /**
+   * Checkbox only: the third value of the checked axis itself (Selection=Unchecked/Checked/Indeterminate). The
+   * indeterminate prop selects it and sets aria-checked="mixed".
+   */
+  mixedValue?: string;
+  /** A state value that makes the control read-only (State=Read-only): aria-readonly, and it does not toggle. */
+  readOnly?: { prop: string; value: string };
   /** The component has its own label text (a Figma text property): that text is its accessible name, not aria-label. */
   labelled?: boolean;
 }
@@ -279,6 +289,24 @@ export interface VisualVariant {
   paintBox?: [number, number, number, number];
 }
 
+/**
+ * How far the variants paint outside their own box, as top, right, bottom, left (an open toggletip's popover, a
+ * shadow): a story grid pads its cells by this much, so one cell's overflow does not cover its neighbours or labels.
+ */
+export function bleedOf(visual: VisualVariant[] = []): [number, number, number, number] | undefined {
+  let [t, r, b, l] = [0, 0, 0, 0];
+  for (const v of visual) {
+    if (!v.paintBox) continue;
+    const [left, top, w, h] = v.paintBox;
+    t = Math.max(t, top);
+    r = Math.max(r, w - left - v.width);
+    b = Math.max(b, h - top - v.height);
+    l = Math.max(l, left);
+  }
+  const out = [t, r, b, l].map((x) => Math.max(0, Math.ceil(x))) as [number, number, number, number];
+  return out.some((x) => x > 0) ? out : undefined;
+}
+
 /** Dialog pack: the native <dialog> and the layers that name it, describe it, close it, and hold its content and actions. */
 export interface DialogLayers {
   title?: string;
@@ -314,15 +342,18 @@ export interface Combo {
   kind: 'combobox' | 'menu-button';
 }
 
-export function switchAxis(axes: AxisInfo[]): { axis: AxisInfo; on: string; off: string } | undefined {
+export function switchAxis(axes: AxisInfo[], allowMixed = false): { axis: AxisInfo; on: string; off: string; mixedValue?: string } | undefined {
   // Prefer an axis named for the on/off state; never one that names another state (expanded, loading, error, mixed).
   const other = /expand|open|load|error|indeterm|intermed|mixed|full|only|disabled/i;
   const named = /check|select|value|toggle|^(is[ _-]?)?on$|active/i;
   const ordered = [...axes.filter((a) => named.test(a.figma)), ...axes.filter((a) => !named.test(a.figma) && !other.test(a.figma))];
   for (const a of ordered) {
-    if (a.kind !== 'variant' || a.values.length !== 2) continue;
+    if (a.kind !== 'variant') continue;
     const vals = a.values.map((v) => v.value);
-    for (const [off, on] of ON_OFF) if (vals.includes(off) && vals.includes(on)) return { axis: a, on, off };
+    // A checkbox's axis may hold its mixed state too (Selection=Unchecked/Checked/Indeterminate).
+    const mixedValue = allowMixed && vals.length === 3 ? vals.find((v) => MIXED_VALUE.test(v)) : undefined;
+    if (vals.length !== 2 && !mixedValue) continue;
+    for (const [off, on] of ON_OFF) if (vals.includes(off) && vals.includes(on)) return { axis: a, on, off, ...(mixedValue ? { mixedValue } : {}) };
   }
   return undefined;
 }
@@ -381,6 +412,8 @@ export interface GenericCore {
   storyLabel?: string;
   /** Text prop that names a button or link whose label layer some variants hide (icon-only): it becomes aria-label. */
   nameFrom?: string;
+  /** Named from content instead (a badge inside): the boolean whose off state shows the nameFrom text visually hidden. */
+  nameToggle?: string;
   /** Disclosure pack: the expanded prop and the header (button) and panel layer roles. */
   disclosure?: { prop: string; header: string; panel: string; headerPath: string; triggerPath?: string };
   /** Content slots (instance swaps and placeholders). */
@@ -414,6 +447,8 @@ export interface GenericCore {
   dialog?: DialogLayers;
   /** The Figma variants the "Figma Variants" story renders, for ds-sync visual. */
   visual?: VisualVariant[];
+  /** What ds-sync check measures in each variant: every rendered layer's box and Figma's values for it. */
+  check?: ComponentCheck;
   /** Props each placed nested instance gets (keyed by the layer's IRPart): constants, lookups and pass-throughs. */
   nestedProps?: Map<IRPart, InstanceProp[]>;
   /** Props taken from exposed nested instances. */
@@ -485,7 +520,7 @@ export function reactAttrs(props: InstanceProp[], text?: string): string[] {
       : p.kind === 'boolean' ? (p.value ? p.prop : `${p.prop}={false}`)
       : p.kind === 'icon' ? `${p.prop}={<Icon name="${p.value}" />}`
       : p.kind === 'toggle' ? `${p.slot}={${p.value && p.icon ? sizedIcon(p.icon, p.size) : 'null'}}`
-      : p.kind === 'expr' ? `${p.prop}={${p.expr((x) => (x === '$checked' ? 'on' : x))}}`
+      : p.kind === 'expr' ? `${p.prop}={${p.expr((x) => (x === '$checked' ? 'on' : x === '$mixed' ? 'indeterminate' : x))}}`
       : `data-force-state="${p.value}"`,
   );
   if (text !== undefined) attrs.push(`children=${JSON.stringify(text)}`);
@@ -512,6 +547,11 @@ export interface Collection {
   defaultLabel?: string;
   /** Listbox and menu: the axis values in which Figma shows no items (loading, empty). The role is dropped there. */
   hiddenWhen?: { prop: string; values: string[] };
+  /**
+   * Listbox and menu, when no single axis explains it: the combinations of two axes in which Figma shows the items
+   * (Ant's Menu / Submenu shows them only for Mode=Inline with Active=True). Elsewhere the role is dropped.
+   */
+  shownWhen?: { props: [string, string]; combos: string[] };
   selection: 'none' | 'single' | 'multi';
   /** The item's state prop the group sets (isSelected, isChecked), when items have no behaviour of their own. */
   stateProp?: string;
@@ -532,7 +572,12 @@ const listy = (c?: Collection) => c?.item === 'option' || c?.item === 'menuitem'
 function listBody(c: Collection): string {
   const lines = [
     '  const labelId = useId();',
-    '  const [active, setActive] = useState(-1);',
+    '  const [activeItem, setActiveItem] = useState(-1);',
+    '  // A list that shows no items is not one: the role goes when every item is hidden, also by CSS from outside',
+    "  // (a parent's Figma override can hide them all). Checked after each render.",
+    '  const listRef = useRef<HTMLDivElement>(null);',
+    '  const [hasItems, setHasItems] = useState(true);',
+    "  useEffect(() => { const el = listRef.current; setHasItems(!el || [...el.querySelectorAll<HTMLElement>('[data-ds-item]')].some((x) => x.getClientRects().length > 0)); });",
   ];
   // Typed lists: an empty one ("[]") is never[] to TypeScript, and includes(string) would not compile.
   if (c.kinds) lines.push(`  const kindOf = (value: unknown) => ((${JSON.stringify(c.kinds.separator)} as string[]).includes(String(value)) ? 'separator' : (${JSON.stringify(c.kinds.heading)} as string[]).includes(String(value)) ? 'heading' : 'item');`);
@@ -551,28 +596,29 @@ function listBody(c: Collection): string {
     "    if (kind === 'separator') return { 'aria-hidden': true };",
     "    if (kind === 'heading') return { role: 'presentation' };",
     '    const on = selectedIndexes ? selectedIndexes.includes(i) : Boolean(figmaSelected);',
-    `    return { role: 'option', id: \`\${labelId}-\${i}\`, 'aria-selected': on, ${c.stateProp}: on, 'data-ds-item': '', 'data-ds-index': i, ...(i === active ? { 'data-force-state': 'focus' } : {}), onClick: (event: { currentTarget: Element }) => { setActive(i); toggle(i, event.currentTarget.closest('[role=listbox]')); } };`,
+    `    return { role: 'option', id: \`\${labelId}-\${i}\`, 'aria-selected': on, ${c.stateProp}: on, 'data-ds-item': '', 'data-ds-index': i, ...(i === activeItem ? { 'data-force-state': 'focus' } : {}), onClick: (event: { currentTarget: Element }) => { setActiveItem(i); toggle(i, event.currentTarget.closest('[role=listbox]')); } };`,
     '  };',
   )
   else lines.push(
     "  const itemProps = (i: number, _figma?: boolean, kind: string = 'item') => {",
     "    if (kind === 'separator') return { role: 'separator' };",
     "    if (kind === 'heading') return { role: 'presentation' };",
-    "    return { role: 'menuitem', id: `${labelId}-${i}`, 'data-ds-item': '', 'data-ds-index': i, ...(i === active ? { 'data-force-state': 'focus' } : {}) };",
+    "    return { role: 'menuitem', id: `${labelId}-${i}`, 'data-ds-item': '', 'data-ds-index': i, ...(i === activeItem ? { 'data-force-state': 'focus' } : {}) };",
     '  };',
   )
   lines.push(
     '  /** Arrow keys, Home and End move the active item; Enter and Space choose it. */',
     '  const moveActive = (event: KeyboardEvent<HTMLDivElement>) => {',
     '    onKeyDown?.(event);',
-    "    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-ds-item]')];",
+    "    // Only the items on screen: a copy that a variant hides is not in the list a screen reader hears.",
+    "    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);",
     '    if (!items.length) return;',
-    '    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === active);',
+    '    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === activeItem);',
     "    const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key];",
     "    const to = step !== undefined ? (at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length) : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1;",
     '    if (to >= 0) {',
     '      event.preventDefault();',
-    '      setActive(Number(items[to]!.dataset.dsIndex));',
+    '      setActiveItem(Number(items[to]!.dataset.dsIndex));',
     "      items[to]!.scrollIntoView?.({ block: 'nearest' });",
     "    } else if ((event.key === ' ' || event.key === 'Enter') && at >= 0) {",
     '      event.preventDefault();',
@@ -582,11 +628,13 @@ function listBody(c: Collection): string {
   )
   // An empty list or menu is not one: where Figma shows no items (loading, empty), the role and its keyboard go.
   const h = c.hiddenWhen;
+  const sw = c.shownWhen;
   const busy = h?.values.find((v) => /load|busy|pending/.test(v));
   const name = c.labelPath ? "'aria-labelledby': labelId" : `'aria-label': ${JSON.stringify(c.defaultLabel ?? 'List')}`;
   lines.push(
     ...(h ? [`  const listed = !${JSON.stringify(h.values)}.includes(String(${h.prop}));`] : []),
-    `  const listProps = ${h ? 'listed ? ' : ''}{ role: '${c.role}', tabIndex: 0, 'aria-activedescendant': active >= 0 ? \`\${labelId}-\${active}\` : undefined, ${name}, ${c.item === 'option' ? "'aria-multiselectable': multiple || undefined, " : ''}onKeyDown: moveActive }${h ? ` : { onKeyDown${busy ? `, 'aria-busy': ${h.prop} === ${JSON.stringify(busy)} || undefined` : ''} }` : ''};`,
+    ...(sw ? [`  const listed = ${JSON.stringify(sw.combos)}.includes(\`\${${sw.props[0]}}|\${${sw.props[1]}}\`);`] : []),
+    `  const listProps = ${h || sw ? 'listed && ' : ''}hasItems ? { ref: listRef, role: '${c.role}', tabIndex: 0, 'aria-activedescendant': activeItem >= 0 ? \`\${labelId}-\${activeItem}\` : undefined, ${name}, ${c.item === 'option' ? "'aria-multiselectable': multiple || undefined, " : ''}onKeyDown: moveActive } : { ref: listRef, onKeyDown${busy ? `, 'aria-busy': ${h!.prop} === ${JSON.stringify(busy)} || undefined` : ''} };`,
   );
   return lines.join('\n') + '\n';
 }
@@ -661,7 +709,8 @@ function collectionBody(c: Collection): string {
       '  const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {',
       '    onKeyDown?.(event);',
       "    const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[event.key];",
-      "    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-ds-item]')];",
+      "    // Only the items on screen: a copy that a variant hides is not in the list a screen reader hears.",
+    "    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);",
       '    const at = items.findIndex((x) => x === document.activeElement || x.contains(document.activeElement));',
       "    const to = at < 0 ? -1 : step !== undefined ? (at + step + items.length) % items.length : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1;",
       '    if (to < 0) return;',
@@ -755,12 +804,14 @@ export function instanceRef(entry: RegistryEntry, part: IRPart, icons: Map<strin
   if (entry.kind === 'checkbox') return checkboxRef(entry, part);
   const plan = propPlan(entry.set);
   const variant = entry.set.variants.find((v) => v.nodeId === part.instanceComponentId);
-  const sw = entry.kind === 'switch' || entry.kind === 'radio' ? switchAxis(plan.axes) : undefined;
+  const sw = entry.kind === 'switch' || entry.kind === 'radio' ? switchAxis(plan.axes, entry.template === 'checkbox-single') : undefined;
   const props = (variant ? variantProps(plan.axes.filter((a) => a !== sw?.axis), variant.values) : []).map((x) => (entry.kind === 'input' && x.prop === 'type' ? { ...x, prop: 'appearance' } : x));
   const over = part.instanceProps ?? {};
   const notes: string[] = [];
   if (sw && variant) {
-    if (kebab(variant.values[sw.axis.figma] ?? '') === sw.on) props.push({ prop: 'defaultChecked', kind: 'boolean', value: true });
+    const at = kebab(variant.values[sw.axis.figma] ?? '');
+    if (at === sw.on) props.push({ prop: 'defaultChecked', kind: 'boolean', value: true });
+    else if (sw.mixedValue && at === sw.mixedValue) props.push({ prop: 'indeterminate', kind: 'boolean', value: true });
   }
   // A nested button or link with no text (or in an icon-only variant) is named from its Figma layer name.
   const iconOnly = variant && plan.axes.some((x) => /icon.?only/i.test(x.figma) && /^true$/i.test(variant.values[x.figma] ?? ''));
@@ -940,20 +991,27 @@ export interface VariantLookup {
   values: Record<string, string>;
   fallback: string;
   override?: { prop: string; value: string; result: string };
-  /** When a prop is "$checked": the switch's on/off state, as its Figma values. */
-  checked?: { on: string; off: string };
+  /** When a prop is "$checked": the switch's on/off state, as its Figma values (and the mixed one, read from "$mixed"). */
+  checked?: { on: string; off: string; mixed?: string };
+}
+
+/** The checked state as its Figma value ("$checked"), with the mixed state first when the axis has one ("$mixed"). */
+function checkedRef(l: VariantLookup, ref: (prop: string) => string, p: string): string {
+  if (p !== '$checked' || !l.checked) return ref(p);
+  const onOff = `${ref(p)} ? ${JSON.stringify(l.checked.on)} : ${JSON.stringify(l.checked.off)}`;
+  return l.checked.mixed ? `(${ref('$mixed')} ? ${JSON.stringify(l.checked.mixed)} : ${onOff})` : `(${onOff})`;
 }
 
 /** Expression for a lookup; ref turns a prop name into code (React: the variable; Lit: this.prop). */
 export function lookupExpr(l: VariantLookup, ref: (prop: string) => string, type: string): string {
-  const r = (p: string) => (p === '$checked' && l.checked ? `(${ref(p)} ? ${JSON.stringify(l.checked.on)} : ${JSON.stringify(l.checked.off)})` : ref(p));
+  const r = (p: string) => checkedRef(l, ref, p);
   const table = `((${JSON.stringify(l.values)} as Record<string, ${type}>)[String(${r(l.prop)})] ?? ${JSON.stringify(l.fallback)})`;
   return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${JSON.stringify(l.override.result)} : ${table})` : table;
 }
 
 /** Like lookupExpr, for tables whose values and fallback are code literals (JSON): booleans, strings. */
 export function lookupValueExpr(l: VariantLookup, ref: (prop: string) => string, type: string): string {
-  const r = (p: string) => (p === '$checked' && l.checked ? `(${ref(p)} ? ${JSON.stringify(l.checked.on)} : ${JSON.stringify(l.checked.off)})` : ref(p));
+  const r = (p: string) => checkedRef(l, ref, p);
   const entries = Object.entries(l.values);
   const table = entries.length ? `(({ ${entries.map(([k, v]) => `${JSON.stringify(k)}: ${v}`).join(', ')} } as Record<string, ${type}>)[String(${r(l.prop)})] ?? ${l.fallback})` : l.fallback;
   return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${l.override.result} : ${table})` : table;
@@ -966,6 +1024,9 @@ export interface LayerInfo {
   role: string;
   /** Further instances with the same path in the default variant (repeated items such as list rows). They share the role's CSS. */
   copies?: IRPart[];
+  /** Per copy (index k-1 for copy k): its own CSS class when it differs from the first copy in some variant (shown, size,
+   * or place among its siblings); undefined when it shares the role's CSS. Rendered with data-copy="k". */
+  copyRoles?: (string | undefined)[];
   /** Text (or a nested component's label) that Figma changes with one variant property: prop, value -> text, default text. */
   textByAxis?: VariantLookup;
   /** Icon that Figma swaps with one variant property: prop, value -> icon name, default icon. */
@@ -1026,7 +1087,7 @@ const GENERIC_LIKE = new Set<RegistryEntry['kind']>(['generic', 'disclosure', 'b
  * of them. Adds the React APIs a component uses but does not import, whichever template wrote it. */
 export function withReactImports(tsx: string): string {
   const imported = new Set([...tsx.matchAll(/^import (?:type )?\{([^}]*)\} from 'react';$/gm)].flatMap((m) => m[1]!.split(',').map((x) => x.trim().replace(/^type /, ''))));
-  const missing = ['Children', 'cloneElement', 'isValidElement', 'useId', 'useState'].filter((n) => !imported.has(n) && new RegExp(`\\b${n}\\(|\\b${n}\\.`).test(tsx));
+  const missing = ['Children', 'cloneElement', 'isValidElement', 'useEffect', 'useId', 'useRef', 'useState'].filter((n) => !imported.has(n) && new RegExp(`\\b${n}[(<.]`).test(tsx));
   if (!missing.length) return tsx;
   const line = `import { ${missing.join(', ')} } from 'react';\n`;
   const first = tsx.search(/^import /m);
@@ -1037,6 +1098,9 @@ export function withReactImports(tsx: string): string {
 export const INTERACTIVE_KINDS = new Set<string>(['button', 'link', 'action', 'switch', 'radio', 'radio-field', 'radio-group', 'checkbox', 'disclosure', 'combobox', 'input']);
 
 /** Union of layers across all variants, in a stable order (default variant first). */
+/** The copies of a repeated instance a variant shows (or shows through a boolean property), in Figma's order. */
+export const renderedCopies = (v: IRVariant, path: string): IRPart[] => v.parts.filter((p) => p.path === path && p.type === 'INSTANCE' && (!p.hidden || Boolean(p.refs?.visible)));
+
 export function layers(set: IRComponentSet, defaultVariant: IRVariant): LayerInfo[] {
   // A layer that is a text in some variants and an icon or instance in others (Type=Slash "/" vs Type=Chevron)
   // becomes one entry per type; each shows only in its own variants.
@@ -1060,8 +1124,14 @@ export function layers(set: IRComponentSet, defaultVariant: IRVariant): LayerInf
     let role = base;
     for (let i = 2; used.has(role); i++) role = `${base}${i}`;
     used.add(role);
-    // Copies hidden in Figma (and not shown by a property) are not rendered.
-    const same = defaultVariant.parts.filter((p) => p.path === part.path && p.type === 'INSTANCE' && (!p.hidden || p.refs?.visible));
+    // Copies hidden in Figma (and not shown by a property) are not rendered. As many copies are rendered as the variant
+    // with the most has (Menu Mode=Inline lists more items than the default Mode=Horizontal); per-copy CSS hides the
+    // ones a variant does not have (copyRoles in genericTemplate).
+    const same = part.type === 'INSTANCE' ? renderedCopies(defaultVariant, part.path) : [];
+    if (part.type === 'INSTANCE') {
+      const most = set.variants.map((v) => renderedCopies(v, part.path)).reduce((a, b) => (b.length > a.length ? b : a), same);
+      if (most.length > same.length) same.push(...most.slice(same.length));
+    }
     const splitType = split(part);
     return { path: part.path, parent: part.parent, part, role, ...(same.length > 1 && part.type === 'INSTANCE' ? { copies: same.slice(1) } : {}), ...(splitType ? { splitType } : {}) };
   });
@@ -1098,7 +1168,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     opts = { ...opts, behavior: undefined };
   }
   const toggleRole = opts.behavior === 'switch' ? 'switch' as const : opts.behavior === 'checkbox-single' ? 'checkbox' as const : opts.behavior === 'radio-single' ? 'radio' as const : undefined;
-  const found = toggleRole ? switchAxis(axes) : undefined;
+  const found = toggleRole ? switchAxis(axes, toggleRole === 'checkbox') : undefined;
   if (opts.behavior === 'switch' && !found) gaps.push('Switch template: no on/off variant axis found (for example Value=Off/On), so no switch behaviour was generated.');
   const sw: SwitchBehavior | undefined = found && {
     ...found,
@@ -1107,7 +1177,8 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     focusColor: ctx.resolver.byName(/(^|\/)(border\/)?(interactive\/)?focus(ed)?$/) ?? 'currentColor',
     role: toggleRole!,
     ...(toggleRole !== 'switch' && set.properties.some((x) => x.type === 'TEXT') ? { labelled: true } : {}),
-    ...(() => { const mixed = toggleRole === 'checkbox' ? axes.find((a) => a !== found.axis && a.boolean && /indeterm|intermed|mixed/i.test(a.figma)) : undefined; return mixed ? { mixed } : {}; })(),
+    ...(() => { const mixed = toggleRole === 'checkbox' && !found.mixedValue ? axes.find((a) => a !== found.axis && a.boolean && /indeterm|intermed|mixed/i.test(a.figma)) : undefined; return mixed ? { mixed } : {}; })(),
+    ...(() => { const ro = toggleRole !== 'switch' ? axes.find((a) => a !== found.axis && a.kind === 'state' && a.values.some((v) => /^read-?only$/.test(v.value))) : undefined; return ro ? { readOnly: { prop: ro.prop, value: ro.values.find((v) => /^read-?only$/.test(v.value))!.value } } : {}; })(),
   };
   // Button and link packs: the generic layers inside a native <button> or <a> root (WAI-ARIA button and link patterns).
   const rootTag = opts.behavior === 'button' ? 'button' as const : opts.behavior === 'link' ? 'a' as const : 'div' as const;
@@ -1138,7 +1209,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     ? sw.role === 'radio'
       ? `Behaviour from the WAI-ARIA radio pattern, recognised from the ${sw.axis.figma} axis: a native button with role="radio" and aria-checked. Clicking or Space selects it; it does not deselect itself (a radio group selects another one and moves focus with the arrow keys). Figma ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.on)?.figma} is checked.`
       : sw.role === 'checkbox'
-      ? `Behaviour from the WAI-ARIA checkbox pattern, recognised from the ${sw.axis.figma} axis: a native button with role="checkbox" and aria-checked${sw.mixed ? ` ("mixed" when ${sw.mixed.prop} is set, from Figma ${sw.mixed.figma})` : ''}. Tab focuses it; Space toggles it. Figma ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.on)?.figma} is checked.`
+      ? `Behaviour from the WAI-ARIA checkbox pattern, recognised from the ${sw.axis.figma} axis: a native button with role="checkbox" and aria-checked${sw.mixed ? ` ("mixed" when ${sw.mixed.prop} is set, from Figma ${sw.mixed.figma})` : sw.mixedValue ? ` ("mixed" when indeterminate is set, from Figma ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.mixedValue)?.figma})` : ''}. Tab focuses it; Space toggles it. Figma ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.on)?.figma} is checked.${sw.readOnly ? ` ${sw.readOnly.prop}="${sw.readOnly.value}" sets aria-readonly and does not toggle.` : ''}`
       : `Behaviour from the WAI-ARIA switch pattern: a native button with role="switch" and aria-checked. Tab focuses it; Space and Enter toggle it. Figma ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.on)?.figma} is checked.`
     : 'Generated with the generic template: visuals come from Figma; keyboard, focus and ARIA behaviour are not specified.');
   const propAxes = axes.filter((a) => a.options.length > 1 && a !== sw?.axis && a !== radio?.axis);
@@ -1161,20 +1232,40 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
 
   // Styles
   const all = layers(set, defaultVariant);
+  /** A layer and the layers around it, by each part's parent (layer names may contain "/", so the path cannot be split). */
+  const ancestry = (path: string): string[] => {
+    const byPath = new Map(set.variants.flatMap((v) => v.parts.map((x) => [x.path, x.parent] as const)));
+    const out: string[] = [];
+    for (let c: string | undefined = path; c; c = byPath.get(c)) out.push(c);
+    return out;
+  };
   const byPath = new Map(all.map((l) => [l.path, l]));
   // A button or link whose label text is hidden in some variants (icon-only) has no name there: its label text names
   // it (aria-label, which a caller's own aria-label overrides). Found from structure: the layer bound to a text
   // property, or one of its ancestors, is hidden or missing in a variant.
-  const nameFrom = rootTag === 'div' ? undefined : (() => {
+  const nameFrom = rootTag === 'div' && !sw ? undefined : (() => {
     for (const t of texts) {
       const layer = all.find((l) => l.part.type === 'TEXT' && l.part.refs?.characters === t.p.name);
       if (!layer) continue;
-      const chain = layer.path.split('/').map((_, i, xs) => xs.slice(0, i + 1).join('/'));
+      const chain = ancestry(layer.path);
       if (set.variants.some((v) => chain.some((path) => { const p = v.parts.find((x) => x.path === path); return !p || p.hidden; }))) return t.prop;
+      // A boolean property can turn the text off too (Ant's Breadcrumb Link: Label=false leaves only the icon).
+      if (set.variants.some((v) => chain.some((path) => v.parts.find((x) => x.path === path)?.refs?.visible))) return t.prop;
     }
     return undefined;
   })();
-  if (nameFrom) assumptions.push(`Where a variant hides the label (icon-only), the ${rootTag === 'a' ? 'link' : 'button'} is named by its ${nameFrom} text (aria-label); pass aria-label to name it differently.`);
+  // A badge inside the control (Ant's Float Button: "21") is text people see as part of it, so the name must contain
+  // it (WCAG 2.5.3): the control is named from its content, with the label text in a visually hidden span while its
+  // boolean has it turned off. Only for a label toggled by a boolean; a variant that hides it keeps aria-label.
+  const nameToggle = nameFrom && rootTag !== 'div' && !sw && all.some((l) => l.part.type === 'INSTANCE' && /badge/i.test(`${l.part.instanceOf ?? ''} ${l.part.instanceComponentId ? opts.lookup?.(l.part.instanceComponentId)?.set.name ?? '' : ''}`)) ? (() => {
+    const t = texts.find((x) => x.prop === nameFrom)!;
+    const layer = all.find((l) => l.part.type === 'TEXT' && l.part.refs?.characters === t.p.name)!;
+    const chain = ancestry(layer.path);
+    const ref = set.variants.flatMap((v) => chain.map((path) => v.parts.find((x) => x.path === path)?.refs?.visible)).find(Boolean);
+    return booleans.find((b) => b.p.name === ref)?.prop;
+  })() : undefined;
+  if (nameToggle) assumptions.push(`The ${rootTag === 'a' ? 'link' : 'button'} holds a badge, so it is named from its content: the ${nameFrom} text (visually hidden while ${nameToggle} is off) and the badge's own text, as people see it.`);
+  if (nameFrom) assumptions.push(`Where a variant hides the label (${sw ? 'skeleton, or the label turned off' : 'icon-only'}), the ${sw ? sw.role : rootTag === 'a' ? 'link' : 'button'} is named by its ${nameFrom} text (aria-label); pass aria-label to name it differently.`);
   // The component names itself now: the "give it a name" gap no longer applies.
   if (nameFrom) for (let i = gaps.length - 1; i >= 0; i--) if (/icon-only variant: give each icon-only/.test(gaps[i]!)) gaps.splice(i, 1);
   // Slots (phase 2): content the consumer provides, with the Figma instance as the default.
@@ -1276,7 +1367,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     const valueOf = (a: AxisInfo, v: IRVariant) => a.values.find((x) => x.figma === v.values[a.figma])?.value;
     // The switch's on/off axis is the "checked" state, not a prop: it is looked up as "$checked".
     const axesForLookup: AxisInfo[] = [...propAxes, ...(sw ? [{ ...sw.axis, prop: '$checked' }] : [])];
-    const checked = sw ? { on: sw.on, off: sw.off } : undefined;
+    const checked = sw ? { on: sw.on, off: sw.off, ...(sw.mixedValue ? { mixed: sw.mixedValue } : {}) } : undefined;
     const single = (rows: (readonly [IRVariant, string])[]) => {
       for (const a of axesForLookup) {
         const map = new Map<string, Set<string>>();
@@ -1342,7 +1433,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   // Variants in their base state: pseudo states and disabled reach nested components through CSS and data attributes.
   const baseVariants = set.variants.filter((v) => axes.every((a) => a.kind !== 'state' || (a.values.find((x) => x.figma === v.values[a.figma])?.role ?? 'base') === 'base'));
   const lookupValue = (lk: VariantLookup, v: IRVariant): string => {
-    const val = (p: string) => { if (p === '$checked') return sw ? valueOfAxis(sw.axis, v) : undefined; const a = propAxes.find((x) => x.prop === p); return a ? valueOfAxis(a, v) : undefined; };
+    const val = (p: string) => { if (p === '$checked' || p === '$mixed') return sw ? valueOfAxis(sw.axis, v) : undefined; const a = propAxes.find((x) => x.prop === p); return a ? valueOfAxis(a, v) : undefined; };
     if (lk.override && String(val(lk.override.prop)) === lk.override.value) return lk.override.result;
     return lk.values[String(val(lk.prop))] ?? lk.fallback;
   };
@@ -1495,10 +1586,24 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     const kindOfValue = (v: string): ItemKind => (/separator|divider/.test(v) ? 'separator' : /heading|header|title/.test(v) ? 'heading' : 'item');
     const kinds = kindAxis ? { prop: kindAxis.prop, separator: kindAxis.options.filter((o) => kindOfValue(o) === 'separator'), heading: kindAxis.options.filter((o) => kindOfValue(o) === 'heading'), copies: r.parts.map((x) => kindOfValue(kebab(variantOf(x)[kindAxis.figma] ?? kindAxis.defaultValue))) } : undefined;
     // Variants that show none of the items (Loading, Empty): which values of one axis they are.
-    const empty = set.variants.filter((v) => !v.parts.some((x) => x.path === path && !x.hidden));
+    // The items' own layer or any layer around them can be hidden (Ant's Menu / Submenu hides the list around them).
+    const chain = ancestry(path);
+    const empty = set.variants.filter((v) => chain.some((c) => { const x = v.parts.find((y) => y.path === c); return !x || x.hidden; }));
     const hiddenAxis = empty.length && empty.length < set.variants.length ? axes.find((a) => { const vals = new Set(empty.map((v) => v.values[a.figma])); return set.variants.every((v) => vals.has(v.values[a.figma]) === empty.includes(v)); }) : undefined;
-    const hiddenWhen = hiddenAxis ? { prop: hiddenAxis.prop, values: [...new Set(empty.map((v) => (hiddenAxis.boolean ? String(/^true$/i.test(v.values[hiddenAxis.figma] ?? '')) : kebab(v.values[hiddenAxis.figma] ?? ''))))] } : undefined;
-    const label = { defaultLabel: humanize(set.name.replace(/^[_.\s]+/, '').replace(/([a-z])([A-Z])/g, '$1 $2')), ...(hiddenWhen ? { hiddenWhen } : {}) };
+    const asCode = (a: AxisInfo, v: IRVariant) => (a.boolean ? String(/^true$/i.test(v.values[a.figma] ?? '')) : kebab(v.values[a.figma] ?? ''));
+    const hiddenWhen = hiddenAxis ? { prop: hiddenAxis.prop, values: [...new Set(empty.map((v) => asCode(hiddenAxis, v)))] } : undefined;
+    // No single axis: the first pair of axes that decides it, and the combinations that show the items.
+    const shownWhen = ((): Collection['shownWhen'] => {
+      if (hiddenWhen || !empty.length || empty.length === set.variants.length) return undefined;
+      for (const [i, a] of axes.entries()) for (const b of axes.slice(i + 1)) {
+        const seen = new Map<string, boolean>();
+        if (set.variants.every((v) => { const k = `${asCode(a, v)}|${asCode(b, v)}`; const e = empty.includes(v); return (seen.get(k) ?? (seen.set(k, e), e)) === e; })) {
+          return { props: [a.prop, b.prop], combos: [...seen].filter(([, e]) => !e).map(([k]) => k) };
+        }
+      }
+      return undefined;
+    })();
+    const label = { defaultLabel: humanize(set.name.replace(/^[_.\s]+/, '').replace(/([a-z])([A-Z])/g, '$1 $2')), ...(hiddenWhen ? { hiddenWhen } : {}), ...(shownWhen ? { shownWhen } : {}) };
     if (sel) {
       // The set can switch between one and several selected options (Selection Type = Single / Multi).
       const multiAxis = axes.find((a) => !a.boolean && /select|type|mode/i.test(a.figma) && a.options.some((o) => /multi/.test(o)));
@@ -1526,7 +1631,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
             : 'role="group" around items that have their own behaviour.');
   if (collection && !collection.labelPath && !collection.defaultLabel) gaps.push(`${name}: no label layer found for the group; name it with aria-label or aria-labelledby.`);
   /** JSX expression for a layer's text: the Figma text, or a lookup when a variant property changes it. */
-  const reactRef = (p: string) => (p === '$checked' ? 'on' : p);
+  const reactRef = (p: string) => (p === '$checked' ? 'on' : p === '$mixed' ? 'indeterminate' : p);
   const textExpr = (l: LayerInfo, plain: string) => (l.textByAxis ? lookupExpr(l.textByAxis, reactRef, 'string') : plain);
   /** A text prop's default: its Figma default, or for a promoted layer that differs per variant, that variant's text. */
   const textInit = (t: { prop: string; p: IRProperty }) => {
@@ -1549,6 +1654,46 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
       return seq.join('|') !== dom.filter((p) => seq.includes(p)).join('|');
     });
   }));
+  // Repeated copies (layers() renders as many as the fullest variant has). A parent whose copies sit between other
+  // siblings in some variant (Dropdown Menu: the submenu item comes after the divider) orders each child by its own
+  // place; a copy that differs from the first one in some variant (shown or not, size, place) gets a CSS role of its own.
+  const childNodes = (v: IRVariant, parent: string) => v.parts.filter((p) => p.parent === parent);
+  const interleaved = new Set([...new Set(all.filter((l) => l.copies?.length).map((l) => l.parent))].filter((parent) => set.variants.some((v) => {
+    const seq = childNodes(v, parent).filter((p) => !(p.type === 'INSTANCE' && p.hidden && !p.refs?.visible));
+    return all.some((l) => {
+      if (l.parent !== parent || !l.copies?.length) return false;
+      const at = seq.flatMap((p, i) => (p.path === l.path && p.type === 'INSTANCE' ? [i] : []));
+      return at.length > 1 && at[at.length - 1]! - at[0]! + 1 !== at.length;
+    });
+  })));
+  const nodeOrder = (v: IRVariant, parent: string, node: IRPart | undefined) => {
+    const i = node ? childNodes(v, parent).indexOf(node) : -1;
+    return i < 0 ? undefined : i;
+  };
+  const near = (a: number | undefined, b: number | undefined) => Math.abs((a ?? 0) - (b ?? 0)) <= 0.5;
+  const copyDiffers = (a: IRPart, b: IRPart) => !near(a.style.width, b.style.width) || !near(a.style.height, b.style.height)
+    || a.style.sizingH !== b.style.sizingH || a.style.sizingV !== b.style.sizingV || Boolean(a.style.absolute) !== Boolean(b.style.absolute)
+    || (Boolean(a.style.absolute) && (!near(a.style.x, b.style.x) || !near(a.style.y, b.style.y)));
+  {
+    const names = new Set(all.map((l) => l.role));
+    for (const l of all) {
+      if (!l.copies?.length) continue;
+      l.copyRoles = l.copies.map((_, i) => {
+        const k = i + 1;
+        const own = interleaved.has(l.parent) || set.variants.some((v) => {
+          const rc = renderedCopies(v, l.path);
+          const a = rc[0], b = rc[k];
+          return Boolean(a) !== Boolean(b) || Boolean(a && b && copyDiffers(a, b));
+        });
+        if (!own) return undefined;
+        let name = `${l.role}Copy${k}`;
+        for (let j = 2; names.has(name); j++) name = `${l.role}Copy${k}x${j}`;
+        names.add(name);
+        return name;
+      });
+      if (l.copyRoles.every((x) => x === undefined)) delete l.copyRoles;
+    }
+  }
   /**
    * Layers inside nested components that a variant restyles (Figma instance overrides): Blade's Amount sets the size
    * of Amount Base's digits per variant. Each becomes a role that sets only the overridden properties.
@@ -1611,6 +1756,16 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     return rules.join('');
   }
   /** Nested components placed over the layout (a focus ring): Figma stretches them with constraints, so they fill their box. */
+  /** Layers whose children Figma overlaps (negative item spacing) in some variant, and the root when it does. */
+  const overlaps = (path: string | undefined) => set.variants.some((v) => {
+    const st = path === undefined ? v.style : partIn(v, path)?.style;
+    return Boolean(st?.layoutMode && (st.itemSpacing?.value ?? 0) < 0);
+  });
+  /** The negative margin that stands in for Figma's negative spacing (see "--ds-overlap" in the style generator). */
+  function overlapRules(): string {
+    const sel = [...(overlaps(undefined) ? ['.root'] : []), ...all.filter((l) => overlaps(l.path)).map((l) => `.root .${l.role}`)];
+    return sel.map((x) => `\n${x} > * + * {\n  margin-left: var(--ds-overlap-x, 0px);\n  margin-top: var(--ds-overlap-y, 0px);\n}\n`).join('');
+  }
   function overlayFill(): string {
     const over = all.filter((l) => l.part.type === 'INSTANCE' && !isIcon(l.part) && l.part.instanceComponentId && inst(l.part) && set!.variants.some((v) => {
       const p = partIn(v, l.path);
@@ -1620,31 +1775,52 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     return over.map((l) => `\n.root .${l.role} > *, .root .${l.role} ::part(root) {\n  height: 100%;\n  width: 100%;\n}\n`).join('');
   }
   const roles: RoleDef[] = [
-    { role: 'root', kind: 'node', display: rootDisplay, find: (v): Found => ({ style: v.style }) },
-    ...all.map<RoleDef>((l) => {
+    { role: 'root', kind: 'node', display: rootDisplay, ...(overlaps(undefined) ? { overlap: true } : {}), find: (v): Found => ({ style: v.style }) },
+    ...all.flatMap<RoleDef>((l) => {
       const bound = Boolean(l.part.refs?.visible && boolFor(l.part.refs.visible));
       const nestedComponent = l.part.type === 'INSTANCE' && !isIcon(l.part) && Boolean(l.part.instanceComponentId && inst(l.part));
       const display = nestedComponent || l.part.style.layoutMode ? 'flex' : isIcon(l.part) ? 'inline-flex' : l.part.type === 'TEXT' ? 'block' : 'block';
-      return {
+      const parentStyleIn = (v: IRVariant) => (l.parent ? partIn(v, l.parent)?.style : v.style);
+      // Copy k of a repeated instance: its own size, place and presence per variant (display: none where a variant has
+      // fewer copies). It also carries the role's class, so it only adds what differs.
+      const copyDefs = (l.copyRoles ?? []).flatMap<RoleDef>((name, i) => (name ? [{
+        role: name,
+        kind: 'node',
+        display,
+        ...(nestedComponent ? { layoutOnly: true } : {}),
+        ...(interleaved.has(l.parent) ? { order: (v: IRVariant) => nodeOrder(v, l.parent, renderedCopies(v, l.path)[i + 1]) } : {}),
+        ...(l.parent ? { parent: byPath.get(l.parent)?.role } : {}),
+        presence: true,
+        find: (v): Found | undefined => {
+          const p = renderedCopies(v, l.path)[i + 1];
+          const parentStyle = parentStyleIn(v);
+          return p ? { style: p.style, part: p, ...(parentStyle ? { parentStyle } : {}) } : undefined;
+        },
+      }] : []));
+      return [{
         role: l.role,
         kind: 'node',
         display,
+        ...(overlaps(l.path) ? { overlap: true } : {}),
         ...(nestedComponent ? { layoutOnly: true } : {}),
         // An instance of a component that is not generated renders as an empty box: it keeps its Figma size, so the layout around it does.
         ...(l.part.type === 'INSTANCE' && !isIcon(l.part) && !nestedComponent && !l.slot ? { fixedSize: true } : {}),
         ...(SHAPES.has(l.part.type) && all.some((c) => c.parent === l.path && c.part.type === 'INSTANCE') ? { shapeGroup: true } : {}),
         ...(isIcon(l.part) && SHAPES.has(byPath.get(l.parent)?.part.type ?? '') ? { inheritColor: true } : {}),
-        ...(reordered.has(l.parent) ? { order: (v: IRVariant) => { const i = siblingOrder(v, l.parent).indexOf(l.path); return i < 0 ? undefined : i; } } : {}),
+        ...(interleaved.has(l.parent)
+          ? { order: (v: IRVariant) => nodeOrder(v, l.parent, l.copies?.length ? renderedCopies(v, l.path)[0] : partIn(v, l.path, l.splitType)) }
+          : reordered.has(l.parent) ? { order: (v: IRVariant) => { const i = siblingOrder(v, l.parent).indexOf(l.path); return i < 0 ? undefined : i; } } : {}),
         ...(l.parent ? { parent: byPath.get(l.parent)?.role } : {}),
         presence: !bound,
         includeHidden: bound,
         find: (v): Found | undefined => {
-          const p = partIn(v, l.path, l.splitType);
+          // The first copy a variant shows (a hidden first copy does not hide the others).
+          const p = l.copies?.length && !bound ? renderedCopies(v, l.path)[0] : partIn(v, l.path, l.splitType);
           if (!p) return undefined;
-          const parentStyle = l.parent ? partIn(v, l.parent)?.style : v.style;
+          const parentStyle = parentStyleIn(v);
           return { style: p.style, part: p, ...(parentStyle ? { parentStyle } : {}) };
         },
-      };
+      }, ...copyDefs];
     }),
     ...innerRoles(),
   ];
@@ -1801,15 +1977,18 @@ ${indent}/>`;
         imports.add(`import { ${nested.component} } from '${nested.importPath}';`);
         if (nested.usesIcon) usesIcon = true;
         gaps.push(...nested.notes);
-        const one = (n: InstanceRef) => {
+        const one = (n: InstanceRef, k = 0) => {
           const attrs = l.textByAxis && n.text !== undefined ? n.attrs.map((x) => (x.startsWith('children=') ? `children={${textExpr(l, '')}}` : x)) : n.attrs;
-          return `<span ${cls}><${n.component}${attrs.length ? ' ' + attrs.join(' ') : ''}${l === controlLayer ? ' {...control}' : ''} /></span>`;
+          // Copy k: data-copy says which Figma copy it is (the check matches copies by it); its own class when it has one.
+          const own = k ? l.copyRoles?.[k - 1] : undefined;
+          const c = k ? `className={${own ? `\`\${styles.${l.role}} \${styles.${own}}\`` : `styles.${l.role}`}} data-layer="${l.role}" data-copy="${k}"` : cls;
+          return `<span ${c}><${n.component}${attrs.length ? ' ' + attrs.join(' ') : ''}${l === controlLayer ? ' {...control}' : ''} /></span>`;
         };
         // Repeated instances (for example three radio fields in a group) render once each, sharing the role's CSS.
         // Each copy keeps its own boolean (Figma table rows bind column1…column7 to separate cells).
         if (l.copies?.length) {
           const guard = (part: IRPart, x: string) => { const b = boolFor(part.refs?.visible); return b ? `{${b} && (${x})}` : x; };
-          const all2 = [[p, nested] as const, ...l.copies.map((c) => [c, inst(c)] as const)].filter((x): x is readonly [IRPart, InstanceRef] => Boolean(x[1]));
+          const all2 = [[p, nested, 0] as const, ...l.copies.map((c, i) => [c, inst(c), i + 1] as const)].filter((x): x is readonly [IRPart, InstanceRef, number] => Boolean(x[1]));
           const rp = repeats.get(l.path);
           if (rp) {
             usesRepeat = true;
@@ -1825,9 +2004,9 @@ ${indent}/>`;
             const args = (k: number) => (lc ? `${k}, ${lc.copySelected?.[k]?.(reactRef) ?? 'false'}, ${JSON.stringify(lc.kinds?.copies[k] ?? 'item')}` : String(k));
             const own = (k: number, x: string) => (items ? x.replace(/ \/><\/span>$/, ` {...(itemProps(${args(k)}) as object)} /></span>`) : x);
             const childArgs = lc ? `i, (child.props as { ${lc.stateProp ?? 'selected'}?: boolean }).${lc.stateProp ?? 'selected'}, ${lc.kinds ? `kindOf((child.props as { ${lc.kinds.prop}?: string }).${lc.kinds.prop})` : "'item'"}` : 'i';
-            return `${indent}{${rp.prop} !== undefined\n${indent}  ? Children.map(${rp.prop}, (child, i) => <span ${cls} key={i}>{isValidElement(child) && child.type === ${rp.component} ? cloneElement(child, { ...${driven}, ...(child.props as object)${items ? `, ...(itemProps(${childArgs}) as object)` : ''} }) : child}</span>)\n${indent}  : (\n${indent}    <>\n${all2.map(([part, n], k) => `${indent}      ${guard(part, own(k, one(n)))}`).join('\n')}\n${indent}    </>\n${indent}  )}`;
+            return `${indent}{${rp.prop} !== undefined\n${indent}  ? Children.map(${rp.prop}, (child, i) => <span ${cls} key={i}>{isValidElement(child) && child.type === ${rp.component} ? cloneElement(child, { ...${driven}, ...(child.props as object)${items ? `, ...(itemProps(${childArgs}) as object)` : ''} }) : child}</span>)\n${indent}  : (\n${indent}    <>\n${all2.map(([part, n, c], k) => `${indent}      ${guard(part, own(k, one(n, c)))}`).join('\n')}\n${indent}    </>\n${indent}  )}`;
           }
-          return `${indent}<>\n${all2.map(([part, n]) => `${indent}  ${guard(part, one(n))}`).join('\n')}\n${indent}</>`;
+          return `${indent}<>\n${all2.map(([part, n, c]) => `${indent}  ${guard(part, one(n, c))}`).join('\n')}\n${indent}</>`;
         }
         el = one(nested);
       } else {
@@ -1887,6 +2066,7 @@ ${indent}/>`;
       `  /** On or off (controlled). Figma: ${sw.axis.figma}. */\n  checked?: boolean;`,
       '  /** Initial state when uncontrolled. Default false. */\n  defaultChecked?: boolean;',
       `  /** Called with the new state when the user toggles the ${sw.role}. */\n  onCheckedChange?: (checked: boolean) => void;`,
+      ...(sw.mixedValue ? [`  /** Partly checked (aria-checked="mixed"); set it from the items it stands for. Figma: ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.mixedValue)?.figma}. */\n  indeterminate?: boolean;`] : []),
     ] : []),
     ...propAxes.map((a) => `  /** ${a.description ? `${a.description} ` : ''}Figma: ${a.figma}. ${responsive.has(a) ? 'Not set: follows the viewport.' : `Default ${a.defaultValue}.`}${a === sw?.busy ? ' "loading" sets aria-busy and blocks toggling.' : ''} */\n  ${a.prop}?: ${axisType(a, q)};`),
     ...(hasDisabled ? ['  /** Figma: State=Disabled. */\n  disabled?: boolean;'] : []),
@@ -1924,9 +2104,9 @@ ${indent}/>`;
     ] : []),
     `  /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */\n  'data-force-state'?: string;`,
   ];
-  const ownProps = [...(sw ? ['checked', 'defaultChecked', 'value', 'onChange'] : []), ...propAxes.map((a) => a.prop), ...(hasDisabled ? ['disabled'] : []), ...booleans.map((b) => b.prop), ...texts.map((t) => t.prop), ...exposedProps.map((e) => e.prop), ...slotList.map((x) => x.prop), ...repeatList.map((r) => r.prop), ...(collection && collection.selection !== 'none' ? ['selected', 'defaultSelected', 'onSelectedChange'] : []), ...(trig ? ['defaultExpanded', 'onExpandedChange'] : []), ...(disclosure ? ['defaultExpanded', 'onExpandedChange'] : []), ...(combo ? ['open', 'defaultOpen', 'onOpenChange'] : [])];
+  const ownProps = [...(sw ? ['checked', 'defaultChecked', 'value', 'onChange', ...(sw.mixedValue ? ['indeterminate'] : [])] : []), ...propAxes.map((a) => a.prop), ...(hasDisabled ? ['disabled'] : []), ...booleans.map((b) => b.prop), ...texts.map((t) => t.prop), ...exposedProps.map((e) => e.prop), ...slotList.map((x) => x.prop), ...repeatList.map((r) => r.prop), ...(collection && collection.selection !== 'none' ? ['selected', 'defaultSelected', 'onSelectedChange'] : []), ...(trig ? ['defaultExpanded', 'onExpandedChange'] : []), ...(disclosure ? ['defaultExpanded', 'onExpandedChange'] : []), ...(combo ? ['open', 'defaultOpen', 'onOpenChange'] : [])];
   const destructure = [
-    ...(sw ? ['checked', 'defaultChecked = false', 'onCheckedChange', 'onClick', ...(sw.role !== 'switch' ? ['onKeyDown'] : [])] : []),
+    ...(sw ? ['checked', 'defaultChecked = false', ...(sw.mixedValue ? ['indeterminate = false'] : []), 'onCheckedChange', 'onClick', ...(sw.role !== 'switch' ? ['onKeyDown'] : [])] : []),
     ...propAxes.map((a) => (a === disclosure?.axis ? `${a.prop}: ${a.prop}Prop` : a === combo?.axis ? `${a.prop}: ${a.prop}Prop = ${axisDefault(a, q)}` : responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)),
     ...(combo ? ['open', 'defaultOpen', 'onOpenChange', 'onKeyDown', "'aria-label': ariaLabel"] : []),
     ...(disclosure ? [`defaultExpanded = ${disclosure.axis.defaultValue === 'true'}`, 'onExpandedChange'] : []),
@@ -1945,8 +2125,8 @@ ${indent}/>`;
   ];
   const dataAttrs = [
     // A link without href has no link role, and ARIA does not allow a name on it: only a real link is named.
-    ...(nameFrom ? [`aria-label={typeof ${nameFrom} === 'string'${rootTag === 'a' ? ' && rest.href !== undefined' : ''} ? ${nameFrom} : undefined}`] : []),
-    ...(sw ? [`data-${sw.axis.attr}={on ? ${q(sw.on)} : ${q(sw.off)}}`] : []),
+    ...(nameFrom && !nameToggle ? [`aria-label={typeof ${nameFrom} === 'string'${rootTag === 'a' ? ' && rest.href !== undefined' : ''} ? ${nameFrom} : undefined}`] : []),
+    ...(sw ? [`data-${sw.axis.attr}={${sw.mixedValue ? `indeterminate ? ${q(sw.mixedValue)} : ` : ''}on ? ${q(sw.on)} : ${q(sw.off)}}`] : []),
     ...propAxes.map((a) => (responsive.has(a) ? `data-${a.attr}={${a.prop} ?? 'responsive'}` : `data-${a.attr}={${axisData(a, a.prop)}}`)),
     ...(hasDisabled ? ["data-disabled={disabled ? '' : undefined}", sw || rootTag === 'button' ? 'disabled={disabled}' : 'aria-disabled={disabled || undefined}'] : []),
     ...(sw?.busy ? ['aria-busy={busy || undefined}'] : []),
@@ -1974,11 +2154,12 @@ ${propLines.join('\n')}
 export function ${name}({ ${destructure.join(', ')} }: ${name}Props) {
   const [inner, setInner] = useState(defaultChecked);
   const on = checked ?? inner;
-${sw.busy ? `  const busy = ${sw.busy.prop} === 'loading';\n` : ''}  return (
+${sw.busy ? `  const busy = ${sw.busy.prop} === 'loading';\n` : ''}${sw.readOnly ? `  const readOnly = ${sw.readOnly.prop} === ${q(sw.readOnly.value)};\n` : ''}  return (
     <button
       type="button"
       role="${sw.role}"
-      aria-checked={${sw.mixed ? `${sw.mixed.prop} ? 'mixed' : on` : 'on'}}${sw.role !== 'switch' ? `
+      aria-checked={${sw.mixed ? `${sw.mixed.prop} ? 'mixed' : on` : sw.mixedValue ? "indeterminate ? 'mixed' : on" : 'on'}}${sw.readOnly ? `
+      aria-readonly={readOnly || undefined}` : ''}${sw.role !== 'switch' ? `
       onKeyDown={(event) => {
         onKeyDown?.(event);
         // The ${sw.role} pattern toggles with Space only; a native button would also toggle on Enter.
@@ -1989,7 +2170,7 @@ ${sw.busy ? `  const busy = ${sw.busy.prop} === 'loading';\n` : ''}  return (
       {...rest}
       onClick={(event) => {
         onClick?.(event);
-        if (event.defaultPrevented${sw.busy ? ' || busy' : ''}) return;
+        if (event.defaultPrevented${sw.busy ? ' || busy' : ''}${sw.readOnly ? ' || readOnly' : ''}) return;
         ${sw.role === 'radio' ? 'if (on) return;\n        ' : ''}if (checked === undefined) setInner(!on);
         onCheckedChange?.(!on);
       }}
@@ -2025,7 +2206,7 @@ ${collection ? collectionBody(collection) : ''}${combo ? comboBody(combo, hasDis
   };
 ` : ''}  return (
     <${rootTag}${rootTag === 'button' ? ' type="button"' : ''} className={[styles.root, className].filter(Boolean).join(' ')}${dataAttrs.length ? ' ' + dataAttrs.join(' ') : ''} {...rest}>
-${body}
+${nameToggle ? `      {!${nameToggle} && <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>{${nameFrom}}</span>}\n` : ''}${body}
     </${rootTag}>
   );
 }
@@ -2337,7 +2518,7 @@ ${typeAxis?.options.includes('side-drawer') ? `.root:modal[data-${typeAxis.attr}
 ${input.clear ? `:where(.${input.clear}) { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; cursor: pointer; }\n` : ''}` : ''}${radio?.kind === 'field' && labelLayer ? `
 .root:not([data-disabled]) label { cursor: pointer; }
 ` : ''}
-${styles.css}${resizedFill()}${overlayFill()}`;
+${styles.css}${resizedFill()}${overlayFill()}${overlapRules()}`;
 
   // Stories
   // Internal Figma properties (a decision): kept at their Figma default, not shown as API in stories or controls.
@@ -2357,7 +2538,7 @@ ${styles.css}${resizedFill()}${overlayFill()}`;
     storyNames.add(n);
     return n;
   };
-  const cellProps = (a: AxisInfo, figma: string) => (a === sw?.axis ? `{ checked: ${a.values.find((v) => v.figma === figma)?.value === sw.on} }`
+  const cellProps = (a: AxisInfo, figma: string) => (a === sw?.axis ? (sw.mixedValue && a.values.find((v) => v.figma === figma)?.value === sw.mixedValue ? '{ indeterminate: true }' : `{ checked: ${a.values.find((v) => v.figma === figma)?.value === sw.on} }`)
     : a === radio?.axis ? (a.values.find((v) => v.figma === figma)?.value === radio.on ? '{ defaultChecked: true }' : '{}')
     : variantObject(a, figma));
   const table = (a: AxisInfo) => `{ ${a.values.map((v) => `${q(v.figma)}: ${cellProps(a, v.figma)}`).join(', ')} }`;
@@ -2529,7 +2710,7 @@ export const Default: Story = {
     for (const a of axes) {
       const val = a.values.find((x) => x.figma === v.values[a.figma]);
       if (!val) continue;
-      if (a === sw?.axis) out.push(`checked: ${val.value === sw.on}`);
+      if (a === sw?.axis) out.push(sw.mixedValue && val.value === sw.mixedValue ? 'indeterminate: true' : `checked: ${val.value === sw.on}`);
       else if (a === radio?.axis) { if (val.value === radio.on) out.push('defaultChecked: true'); }
       else if (val.role === 'pseudo') force.push(val.state!);
       else if (val.role === 'disabled') out.push('disabled: true');
@@ -2539,6 +2720,7 @@ export const Default: Story = {
     return `{ ${out.join(', ')} }`;
   };
   const visual: VisualVariant[] = set.variants.map((v) => ({ nodeId: v.nodeId, name: v.name, width: Math.round(v.style.width ?? 0), height: Math.round(v.style.height ?? 0), ...(v.style.paintBox ? { paintBox: v.style.paintBox } : {}) }));
+  const bleed = bleedOf(visual);
   const figmaVariantsStory = `/** Every Figma variant once, at its Figma width. Used by "ds-sync visual" to compare with Figma's own renders. */
 export const FigmaVariants: Story = {
   tags: ['!test', '!autodocs'],
@@ -2597,7 +2779,7 @@ export const ${n}: Story = {
         label="${rowAxis.figma} by ${colAxis.figma}"
         rows={Object.keys(rows)}
         columns={Object.keys(columns)}
-        cell={(row, column) => <${name} {...args} {...rows[row]} {...columns[column]} />}
+        cell={(row, column) => <${name} {...args} {...rows[row]} {...columns[column]} />}${bleed ? `\n        bleed={[${bleed.join(', ')}]}` : ''}
       />
     );
   },
@@ -2676,7 +2858,7 @@ ${[...shownBooleans.map((b) => `      <Labelled label=${q(`${b.p.name}: ${String
   }
 
   const argTypes = [
-    ...(sw ? [`    checked: { control: 'boolean', description: ${q(`On or off (controlled). Figma: ${sw.axis.figma}`)} },`, `    defaultChecked: { control: 'boolean' },`] : []),
+    ...(sw ? [`    checked: { control: 'boolean', description: ${q(`On or off (controlled). Figma: ${sw.axis.figma}`)} },`, `    defaultChecked: { control: 'boolean' },`, ...(sw.mixedValue ? [`    indeterminate: { control: 'boolean', description: ${q(`Partly checked. Figma: ${sw.axis.figma}=${sw.axis.values.find((v) => v.value === sw.mixedValue)?.figma}`)} },`] : [])] : []),
     ...propAxes.map((a) => `    ${a.prop}: ${internal(a.figma) ? `{ table: { disable: true }, description: ${q(`Internal (Figma ${a.figma}).`)} }` : !a.boolean && publicOptions(a).length < 2 ? `{ table: { disable: true }, description: ${q(`Figma: ${a.figma}. Its other values are separate components (${a.values.filter((v) => v.component).map((v) => v.component).join(', ')}).`)} }` : axisControl(a, q)},`),
     ...(hasDisabled ? [`    disabled: { control: 'boolean', description: 'Figma: State=Disabled' },`] : []),
     ...booleans.map((b) => `    ${b.prop}: ${internal(b.p.name) ? `{ table: { disable: true }, description: ${q(`Internal (Figma ${b.p.name}).`)} }` : `{ control: 'boolean', description: ${q(figmaNote(b.p.name, b.description))} }`},`),
@@ -2842,7 +3024,7 @@ const meta = {
 ${needsName || rootTag === 'a' || rootTag === 'button' ? `  args: { ${[...(needsName ? [`'aria-label': ${q(humanize(name.replace(/([a-z])([A-Z])/g, '$1 $2')))}`] : []), ...(rootTag === 'a' ? ["href: '#'"] : []), ...(rootTag === 'button' ? ['onClick: fn()'] : [])].join(', ')} },\n` : ''}${sw ? `  args: { ${sw.labelled ? '' : `'aria-label': ${q(sw.label)}, `}onCheckedChange: fn() },\n` : radio?.kind === 'control' ? `  args: { 'aria-label': ${q(radio.label)}, onChange: fn() },\n` : radio?.kind === 'field' || input ? '  args: { onChange: fn() },\n' : dialog ? '  // Variant stories show open, non-modal dialogs in the page.\n  args: { open: true, modal: false, onOpenChange: fn() },\n' : ''}  argTypes: {
 ${argTypes.join('\n')}
   },
-  parameters: { figma: { fileKey: ${q(ctx.fileKey)}, nodeId: ${q(set.nodeId)} }, generator: ${q(sw ? (sw.role === 'checkbox' ? 'checkbox' : 'switch') : radio ? 'radio' : input ? 'input' : dialog ? 'dialog' : 'generic')} },
+  parameters: { figma: { fileKey: ${q(set.fileKey ?? ctx.fileKey)}, nodeId: ${q(set.nodeId)} }, generator: ${q(sw ? (sw.role === 'checkbox' ? 'checkbox' : 'switch') : radio ? 'radio' : input ? 'input' : dialog ? 'dialog' : 'generic')} },
 } satisfies Meta<typeof ${name}>;
 
 export default meta;
@@ -2867,7 +3049,7 @@ ${stories.join('\n\n')}
       : a === disclosure?.axis
       ? { prop: `${a.prop} / defaultExpanded / onExpandedChange`, figma: `${a.figma} (variant)`, note: 'Expanded state: aria-expanded on the header button; the panel shows when true.' }
       : a === sw?.axis
-      ? { prop: 'checked / defaultChecked', figma: `${a.figma} (variant)`, note: `${a.values.map((v) => `${v.figma} → ${v.value === sw.on ? 'checked' : 'not checked'}`).join(', ')}; aria-checked.` }
+      ? { prop: sw.mixedValue ? 'checked / defaultChecked / indeterminate' : 'checked / defaultChecked', figma: `${a.figma} (variant)`, note: `${a.values.map((v) => `${v.figma} → ${v.value === sw.mixedValue ? 'indeterminate' : v.value === sw.on ? 'checked' : 'not checked'}`).join(', ')}; aria-checked.` }
       : ({ prop: a.options.length > 1 ? a.prop : '—', figma: `${a.figma} (variant)`, note: a.kind === 'state' ? `States: ${a.values.map((v) => `${v.figma} → ${v.role === 'pseudo' ? `:${v.state} (CSS)` : v.role === 'disabled' ? 'disabled' : v.role === 'base' ? 'default' : `${a.prop}="${v.value}"`}`).join(', ')}` : undefined, ...(a.kind === 'variant' && a.options.length > 1 ? { type: axisType(a, q), default: responsive.has(a) ? 'follows the viewport' : axisDefault(a, q) } : {}) })).map((m) => (m.note || m.type ? m : { prop: m.prop, figma: m.figma })),
     ...(hasDisabled ? [{ prop: 'disabled', figma: 'State=Disabled', type: 'boolean', default: 'false' }] : []),
     ...booleans.map((b) => ({ prop: b.prop, figma: `${b.p.name} (boolean)`, type: 'boolean', default: String(String(b.p.default) === 'true') })),
@@ -2877,9 +3059,20 @@ ${stories.join('\n\n')}
     ...slotList.map((x) => ({ prop: x.prop, figma: x.toggle ? `${x.figma} (instance swap) + ${x.toggle.figma} (boolean)` : x.kind === 'swap' ? `${x.figma} (instance swap)` : `${x.figma} (placeholder instance)`, note: x.toggle ? `Slot with its visibility toggle: content shows it, null hides it; not set: ${x.toggle.default ? 'shown, with the Figma instance' : 'hidden'}.` : 'Slot: any content; the Figma instance is the default.', type: 'ReactNode', default: x.toggle && !x.toggle.default ? 'not set (hidden)' : 'the Figma instance', ...(x.toggle ? { toggle: { prop: x.toggle.prop, default: x.toggle.default } } : {}) })),
     ...unboundSwaps.map((s) => ({ prop: '—', figma: `${s.name} (instance swap)`, note: slotsEnabled ? 'Not bound to a layer in Figma; not exposed.' : 'Not exposed by this behaviour template yet.' })),
   ];
+  // What ds-sync check measures, and the style fixes it made (ds-sync.decisions.json), last in the CSS so they win.
+  const check = buildCheck(set, all, {
+    rendered: renderedRoles(tsx),
+    nested: new Set(all.filter((l) => l.part.type === 'INSTANCE' || SHAPES.has(l.part.type)).map((l) => l.role)),
+    axes: [...model.axes.map((a) => a.figma), ...model.stateAxes.map((a) => a.figma)],
+    unreachable: Object.fromEntries(model.stateAxes.map((a) => [a.figma, Object.entries(a.states).filter(([, x]) => x === 'skip').map(([k]) => k)] as const).filter(([, v]) => v.length)),
+  });
+  const fixed = fixesCss(decidedFixes(set), { model, check, roleOf: (layer, type) => all.find((l) => l.path === layer && (!l.splitType || !type || l.splitType === type))?.role });
+  if (fixed.css) css = `${css.trimEnd()}\n\n${fixed.css}`;
+  if (fixed.applied.length) assumptions.push(`${fixed.applied.length === 1 ? 'One style fix' : `${fixed.applied.length} style fixes`} from ds-sync check restate${fixed.applied.length === 1 ? 's' : ''} Figma's values where the generated CSS differed (ds-sync.decisions.json).`);
+  for (const d of fixed.dropped) gaps.push(`A style fix for ${d.fix.layer || 'the root'} (${d.fix.property}) is not applied: ${d.why}. Run ds-sync check again.`);
   const uniqueGaps = [...new Set(gaps)];
   if (responsive.size) css = [...responsive].reduce((c, a) => makeResponsive(c, a.attr, a.options), css);
-  const core: GenericCore = { ...(combo ? { combo } : {}), ...(trig ? { trigger: { prop: trig.prop, trigger: trig.trigger, panel: trig.panel } } : {}), ...(collection ? { collection } : {}), ...(repeatList.length ? { repeats: repeatList } : {}), ...(responsive.size ? { responsive: [...responsive].map((a) => a.prop) } : {}), ...(rootTag !== 'div' ? { rootTag, ...(busyAxis ? { busyProp: busyAxis.prop } : {}), ...(needsName ? { storyLabel: humanize(name.replace(/([a-z])([A-Z])/g, '$1 $2')) } : {}), ...(nameFrom ? { nameFrom } : {}) } : {}), ...(disclosure ? { disclosure: { prop: disclosure.axis.prop, header: byPath.get(disclosure.header)!.role, panel: byPath.get(disclosure.panel)!.role, headerPath: disclosure.header, ...(disTrigger() ? { triggerPath: disTrigger()!.path } : {}) } } : {}), slots: slotList, toggles: mergedBooleans.map((b) => ({ b, slot: [...merged.values()].find((x) => x.toggle!.figma === b.p.name)! })), set, css, layers: all, axes, booleans, texts, hasDisabled, defaults, assumptions, gaps: uniqueGaps, mapping, nestedProps, exposed: exposedProps, nestedCheck, title: opts.title, description: set.description, rowAxis, colAxis, multi, consumed: [...consumed], ...(sw ? { behavior: sw } : {}), ...(input ? { input } : {}), ...(dialog ? { dialog } : {}), visual, ...(radio ? { radio, radioLayers: { ...(controlLayer ? { control: controlLayer.role } : {}), ...(rowPath !== undefined ? { row: byPath.get(rowPath)?.role ?? 'root' } : {}), ...(labelLayer ? { label: labelLayer.role } : {}), ...(itemsLayer ? { items: itemsLayer.role } : {}), ...(groupLabelLayer ? { groupLabel: groupLabelLayer.role } : {}), ...(controlName ? { controlComponent: controlName } : {}), ...(itemsLayer ? (() => { const f = all.find((c) => c.parent === itemsLayer.path && kindOf(c) === 'radio-field'); const n = f ? opts.instance(f.part)?.component : undefined; return n ? { fieldComponent: n } : {}; })() : {}), ...(forwardState ? { forwardStates: controlStates.filter((o) => stateProp?.options.includes(o)) } : {}) } } : {}) };
+  const core: GenericCore = { ...(combo ? { combo } : {}), ...(trig ? { trigger: { prop: trig.prop, trigger: trig.trigger, panel: trig.panel } } : {}), ...(collection ? { collection } : {}), ...(repeatList.length ? { repeats: repeatList } : {}), ...(responsive.size ? { responsive: [...responsive].map((a) => a.prop) } : {}), ...(rootTag !== 'div' ? { rootTag, ...(busyAxis ? { busyProp: busyAxis.prop } : {}), ...(needsName ? { storyLabel: humanize(name.replace(/([a-z])([A-Z])/g, '$1 $2')) } : {}), ...(nameFrom ? { nameFrom } : {}), ...(nameToggle ? { nameToggle } : {}) } : sw && nameFrom ? { nameFrom } : {}), ...(disclosure ? { disclosure: { prop: disclosure.axis.prop, header: byPath.get(disclosure.header)!.role, panel: byPath.get(disclosure.panel)!.role, headerPath: disclosure.header, ...(disTrigger() ? { triggerPath: disTrigger()!.path } : {}) } } : {}), slots: slotList, toggles: mergedBooleans.map((b) => ({ b, slot: [...merged.values()].find((x) => x.toggle!.figma === b.p.name)! })), set, css, layers: all, axes, booleans, texts, hasDisabled, defaults, assumptions, gaps: uniqueGaps, mapping, nestedProps, exposed: exposedProps, nestedCheck, title: opts.title, description: set.description, rowAxis, colAxis, multi, consumed: [...consumed], ...(sw ? { behavior: sw } : {}), ...(input ? { input } : {}), ...(dialog ? { dialog } : {}), visual, check, ...(radio ? { radio, radioLayers: { ...(controlLayer ? { control: controlLayer.role } : {}), ...(rowPath !== undefined ? { row: byPath.get(rowPath)?.role ?? 'root' } : {}), ...(labelLayer ? { label: labelLayer.role } : {}), ...(itemsLayer ? { items: itemsLayer.role } : {}), ...(groupLabelLayer ? { groupLabel: groupLabelLayer.role } : {}), ...(controlName ? { controlComponent: controlName } : {}), ...(itemsLayer ? (() => { const f = all.find((c) => c.parent === itemsLayer.path && kindOf(c) === 'radio-field'); const n = f ? opts.instance(f.part)?.component : undefined; return n ? { fieldComponent: n } : {}; })() : {}), ...(forwardState ? { forwardStates: controlStates.filter((o) => stateProp?.options.includes(o)) } : {}) } } : {}) };
   const files = [
     { path: `${dir}/${name}.tsx`, content: withReactImports(tsx + separateComponents(name, axes)) },
     { path: `${dir}/${name}.module.css`, content: css },

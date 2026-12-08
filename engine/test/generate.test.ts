@@ -94,6 +94,41 @@ describe('generateStyles', () => {
   });
 });
 
+describe('generateStyles: a value set on the base state only', () => {
+  // Carbon's Button after a designer widened one variant: padding 8 on Size=Lg, State=Enabled only.
+  const model: StyleModel = {
+    axes: [{ figma: 'Size', attr: 'size', values: { Sm: 'sm', Md: 'md', Lg: 'lg' } }],
+    stateAxes: [{ figma: 'State', states: { Enabled: null, Hover: { target: 'root', selector: ':hover' }, Disabled: { target: 'root', selector: '[data-disabled]' }, Skeleton: { target: 'root', selector: '[data-state="skeleton"]' } } }],
+    roles: [{ role: 'root', kind: 'box', find: (x) => ({ style: x.style }) }],
+  };
+  const build = (make: (values: Record<string, string>, padding: number) => IRVariant) => {
+    const variants: IRVariant[] = [];
+    for (const size of ['Sm', 'Md', 'Lg']) for (const state of ['Enabled', 'Hover', 'Disabled', 'Skeleton']) variants.push(make({ Size: size, State: state }, size === 'Lg' && state === 'Enabled' ? 8 : 0));
+    return generateStyles(variants, model, new TokenResolver(tokens));
+  };
+  const LG_STATES = ['[data-size="lg"]:hover', '[data-size="lg"][data-disabled]', '[data-size="lg"][data-state="skeleton"]'];
+
+  it('resets it on the other states of that variant, where Figma sets no padding', () => {
+    // No padding at all in Figma (0 is not written): the Enabled rule has no state condition, so it reaches every
+    // state of Size=Lg; each other state resets it, after it.
+    const out = build((values, padding) => { const x = v(values, '#0f62fe', padding); if (!padding) { delete x.style.paddingLeft; delete x.style.paddingRight; } return x; });
+    expect(out.css).toContain('.root:where([data-size="lg"]) {\n  padding: 0 8px 0 8px;\n}');
+    for (const sel of LG_STATES) {
+      const rule = `.root:where(${sel}) {\n  padding: unset;\n}`;
+      expect(out.css).toContain(rule);
+      expect(out.css.indexOf(rule)).toBeGreaterThan(out.css.indexOf('padding: 0 8px 0 8px;'));
+    }
+    expect(out.dependencies['root.padding']).toEqual(['+1 variant override', '+3 state overrides']);
+    expect(out.css).not.toContain('[data-size="md"]:hover');
+  });
+
+  it("restates the other states' own value where Figma sets one", () => {
+    const out = build((values, padding) => v(values, '#0f62fe', padding));
+    expect(out.css).toContain('.root {\n  background: #0f62fe;\n  box-shadow: none;\n  opacity: 1;\n  padding: 0 0 0 0;\n}');
+    for (const sel of LG_STATES) expect(out.css).toContain(`.root:where(${sel}) {\n  padding: 0 0 0 0;\n}`);
+  });
+});
+
 describe('icons and docs', () => {
   it('names icons and makes SVGs currentColor and inert', () => {
     expect(iconExportName('Icon/nav/chevron-down/20')).toBe('navChevronDown20');
