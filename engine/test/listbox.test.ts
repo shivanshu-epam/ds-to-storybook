@@ -43,7 +43,15 @@ describe('listbox and menu from repeated items', () => {
 
   it('makes items with a selected axis, in a set named as a list, a WAI-ARIA listbox with one tab stop', () => {
     expect(core.collection?.role).toBe('listbox');
-    expect(tsx).toContain("const listProps = { role: 'listbox', tabIndex: 0, 'aria-activedescendant': active >= 0 ? `${labelId}-${active}` : undefined, 'aria-label': \"Option list\", 'aria-multiselectable': multiple || undefined, onKeyDown: moveActive };");
+    expect(tsx).toContain("const listProps = hasItems ? { ref: listRef, role: 'listbox', tabIndex: 0, 'aria-activedescendant': activeItem >= 0 ? `${labelId}-${activeItem}` : undefined, 'aria-label': \"Option list\", 'aria-multiselectable': multiple || undefined, onKeyDown: moveActive } : { ref: listRef, onKeyDown };");
+    // With every item hidden (also by a parent's CSS), the list drops its role: checked after each render.
+    expect(tsx).toContain("useEffect(() => { const el = listRef.current; setHasItems(!el || [...el.querySelectorAll<HTMLElement>('[data-ds-item]')].some((x) => x.getClientRects().length > 0)); });");
+    expect(tsx).toMatch(/^import \{[^}]*useEffect[^}]*\} from 'react';$/m);
+    expect(tsx).toMatch(/^import \{[^}]*useRef[^}]*\} from 'react';$/m);
+    // The keyboard moves over the items on screen only.
+    expect(tsx).toContain(".filter((x) => x.getClientRects().length > 0);");
+    // The keyboard state has a name of its own, so a Figma property called Active (Ant Design's Menu / Submenu) cannot clash with it.
+    expect(tsx).toContain('const [activeItem, setActiveItem] = useState(-1);');
     expect(tsx).toContain('const multiple = selectionType === "multi";');
     expect(tsx).toContain('{...listProps}');
   });
@@ -65,7 +73,10 @@ describe('listbox and menu from repeated items', () => {
     expect(el).toContain('role="option" id="item-2" aria-selected=${this.optionSelected(2, true)');
     expect(el.match(/\.isSelected=/g)?.length).toBe(3);
     expect(el).toContain('aria-hidden="true"');
-    expect(el).toContain("aria-multiselectable=${this.selectionType === \"multi\" ? 'true' : nothing}");
+    expect(el).toContain("aria-multiselectable=${this.hasItems && this.selectionType === \"multi\" ? 'true' : nothing}");
+    expect(el).toContain("role=${this.hasItems ? \"listbox\" : nothing}");
+    expect(el).toContain('this.applyRepeated();\n    this.checkItems();');
+    expect(el).toContain("const has = this.items().length > 0 || slotted.some((x) => x.getClientRects().length > 0);");
     expect(el).toContain("this.addEventListener('keydown', this.moveActive);");
   });
 
@@ -76,7 +87,7 @@ describe('listbox and menu from repeated items', () => {
     const mlook = (x: string) => mreg.get(x);
     const m = genericTemplate(ctx(build(listOf('MN:1', 'Menu', ['M:2', 'M:2', 'M:2']), { 'M:2': 'Default' })), 'Menu', { title: 'Menu', lookup: mlook, instance: ((part: { instanceComponentId?: string }) => { const e = part.instanceComponentId ? mreg.get(part.instanceComponentId) : undefined; return e ? instanceRef(e, part as never, new Map(), mlook) : undefined; }) as never });
     const mtsx = file(m, /Menu\.tsx$/);
-    expect(mtsx).toContain("{ role: 'menu', tabIndex: 0,");
+    expect(mtsx).toContain("{ ref: listRef, role: 'menu', tabIndex: 0,");
     expect(mtsx).toContain("role: 'menuitem'");
     expect(file(m, /stories\.tsx$/)).toContain("getByRole('menu')");
   });
@@ -87,11 +98,43 @@ describe('listbox and menu from repeated items', () => {
     const lr = genericTemplate(ctx(build(node, names)), 'OptionList', { title: 'OptionList', lookup: look, instance: inst as never });
     const ltsx = file(lr, /OptionList\.tsx$/);
     expect(ltsx).toContain('const listed = !["loading","empty"].includes(String(state));');
-    expect(ltsx).toContain(": { onKeyDown, 'aria-busy': state === \"loading\" || undefined };");
+    expect(ltsx).toContain("const listProps = listed && hasItems ? { ref: listRef, role: 'listbox',");
+    expect(ltsx).toContain(": { ref: listRef, onKeyDown, 'aria-busy': state === \"loading\" || undefined };");
     const lcore = lr.core as GenericCore;
     const el = wcGeneric(ctx(lcore.set) as never, 'OptionList', lcore, { prefix: 'ds', packageName: 'p' }, inst as never, (c) => `ds-${c.toLowerCase()}`).files.find((f) => f.path.endsWith('.ts') && !f.path.endsWith('.stories.ts'))!.content;
-    expect(el).toContain("role=${![\"loading\",\"empty\"].includes(String(this.state)) ? \"listbox\" : nothing}");
+    expect(el).toContain("role=${(![\"loading\",\"empty\"].includes(String(this.state))) && this.hasItems ? \"listbox\" : nothing}");
     expect(el).toContain('aria-busy=${this.state === "loading" ? \'true\' : nothing}');
+  });
+
+  it('drops the role where two axes together hide the items, following layer parents (names may contain "/")', () => {
+    // Ant Design's Menu / Submenu: the items show only for Mode=Inline with Active=True. Inactive hides the List
+    // frame around them; Vertical has no list at all. The item layers are named "Menu Item / Inline / Navigation Item".
+    const plain: FigmaNode = { ...optionNode, id: 'SM:1', name: '_Menu Item', componentPropertyDefinitions: { 'title#1:0': { type: 'TEXT', defaultValue: 'Option' } }, children: [{ ...optionNode.children![0]!, id: 'SM:2', name: 'Default' }] };
+    const itemSet = build(plain);
+    const sreg = new Map<string, RegistryEntry>([['SM:2', { component: 'MenuItem', importPath: '../MenuItem/MenuItem', kind: 'generic', set: itemSet }]]);
+    const slook = (x: string) => sreg.get(x);
+    const sinst = ((part: { instanceComponentId?: string }) => { const e = part.instanceComponentId ? sreg.get(part.instanceComponentId) : undefined; return e ? instanceRef(e, part as never, new Map(), slook) : undefined; }) as never;
+    const variant = (mode: string, active: string): FigmaNode => ({
+      id: `S:${mode}${active}`, name: `Mode=${mode}, Active=${active}`, type: 'COMPONENT', layoutMode: 'VERTICAL', absoluteBoundingBox: box(200, 140),
+      children: [
+        { id: `S:${mode}${active}t`, name: 'title', type: 'TEXT', characters: 'Submenu', absoluteBoundingBox: box(100, 20) },
+        ...(mode === 'Inline' ? [{ id: `S:${mode}${active}l`, name: 'List', type: 'FRAME' as const, layoutMode: 'VERTICAL' as const, ...(active === 'False' ? { visible: false } : {}), absoluteBoundingBox: box(200, 96),
+          children: [0, 1, 2].map((k) => ({ id: `S:${mode}${active}i${k}`, name: 'Menu Item / Inline / Navigation Item', type: 'INSTANCE' as const, componentId: 'SM:2', absoluteBoundingBox: box(200, 32), children: [] })) }] : []),
+      ],
+    } as FigmaNode);
+    const node: FigmaNode = {
+      id: 'S:1', name: 'Menu / Submenu', type: 'COMPONENT_SET',
+      componentPropertyDefinitions: { Mode: { type: 'VARIANT', defaultValue: 'Inline', variantOptions: ['Inline', 'Vertical'] }, Active: { type: 'VARIANT', defaultValue: 'True', variantOptions: ['True', 'False'] } },
+      children: ['Inline', 'Vertical'].flatMap((m) => ['True', 'False'].map((a) => variant(m, a))),
+    } as FigmaNode;
+    const sr = genericTemplate(ctx(build(node, { 'SM:2': 'Default' })), 'MenuSubmenu', { title: 'MenuSubmenu', lookup: slook, instance: sinst });
+    const stsx = file(sr, /MenuSubmenu\.tsx$/);
+    expect(stsx).toContain("role: 'menu'");
+    expect(stsx).toContain('const listed = ["inline|true"].includes(`${mode}|${active}`);');
+    expect(stsx).toContain("const listProps = listed && hasItems ? { ref: listRef, role: 'menu',");
+    const score = sr.core as GenericCore;
+    const el = wcGeneric(ctx(score.set) as never, 'MenuSubmenu', score, { prefix: 'ds', packageName: 'p' }, sinst, (c) => `ds-${c.toLowerCase()}`).files.find((f) => f.path.endsWith('.ts') && !f.path.endsWith('.stories.ts'))!.content;
+    expect(el).toContain('role=${(["inline|true"].includes(`${this.mode}|${this.active}`)) && this.hasItems ? "menu" : nothing}');
   });
 
   it('leaves selectable items in sets named otherwise alone', () => {

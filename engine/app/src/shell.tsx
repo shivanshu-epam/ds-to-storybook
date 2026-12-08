@@ -110,7 +110,7 @@ function TopBar() {
       {!connected && <span className="status warning"><Icon name="cloud_off" size={16} /><span>Reconnecting…</span></span>}
       <JobIndicator />
       <IconButton icon={dark ? 'light_mode' : 'dark_mode'} label={dark ? 'Use the light theme' : 'Use the dark theme'} onClick={() => void saveSettings({ theme: dark ? 'light' : 'dark' })} />
-      {settings && <span className="avatar" title={`Signed in on this computer as ${settings.name}`} aria-label={`You: ${settings.name}`}>{(settings.name || '?').slice(0, 1).toUpperCase()}</span>}
+      {settings && <span className="avatar" title={`You on this computer: ${settings.name}${settings.role ? ` (${settings.roles?.find((r) => r.id === settings.role)?.label ?? settings.role})` : ''}`} aria-label={`You: ${settings.name}`}>{(settings.name || '?').slice(0, 1).toUpperCase()}</span>}
     </header>
   );
 }

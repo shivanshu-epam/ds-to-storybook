@@ -25,7 +25,7 @@ The plugin follows Figma's light or dark theme, in Google Material 3 with the sa
 
 ### Network and permissions
 
-- **Network:** only the ds-sync app on this computer, `http://localhost:4600` and `http://127.0.0.1:4600` (`networkAccess` in `manifest.json`). Nothing else is reachable, and nothing leaves the computer.
+- **Network:** only the ds-sync app on this computer, `http://localhost:4600` (`networkAccess` in `manifest.json`; Figma accepts host names there, not IP addresses). Nothing else is reachable, and nothing leaves the computer.
 - **The app's plugin routes** (`/plugin/*`) accept the plugin's key from pairing and nothing else; that key opens only its own project, and is refused everywhere else in the app. **Unpair** (Connection) forgets it in the plugin; **Remove all connections** on the app's project setup page disconnects every paired file.
 - **`currentuser`:** your Figma name is recorded with your approvals.
 

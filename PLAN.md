@@ -1,5 +1,7 @@
 # Figma to Storybook: project plan
 
+> **Current status:** [docs/STATUS.md](docs/STATUS.md) lists what is done and what is next, as of December 2026. This plan is kept for its history.
+
 _Last updated 2026-11-12 (Phases A and B delivered)._
 
 ## 1. Goal

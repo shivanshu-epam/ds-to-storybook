@@ -1,26 +1,56 @@
-// Settings: your name (recorded with approvals), the theme (Material 3 colour from one seed; light, dark or system),
-// the Figma plugin, and about.
+// Settings: your profile (name and role, recorded with approvals, fixes, acceptances and reverts), Check & fix's
+// defaults (fix rounds, the AI and its budgets, sharing what the brain learned), the theme (Material 3 colour from one
+// seed; light, dark or system), the Figma plugin, and about.
 import { useEffect, useState } from 'react';
 
 import { useApp } from '../store.tsx';
 import { SEEDS } from '../theme/scheme.ts';
 import { KINDS } from '../viz.tsx';
-import { Button, Card, Icon, Loading, PageHeader, Segmented, TextField } from '../ui.tsx';
+import { Button, Card, Icon, Loading, PageHeader, Segmented, Select, Switch, TextField } from '../ui.tsx';
 
 export function SettingsScreen() {
   const { settings, saveSettings, toast } = useApp();
   const [name, setName] = useState('');
-  useEffect(() => { if (settings) setName(settings.name); }, [settings]);
+  const [call, setCall] = useState('');
+  const [run, setRun] = useState('');
+  const [rounds, setRounds] = useState('');
+  useEffect(() => {
+    if (!settings) return;
+    setName(settings.name); setCall(String(settings.aiBudgetCall)); setRun(String(settings.aiBudgetRun)); setRounds(String(settings.checkRounds));
+  }, [settings]);
   if (!settings) return <Loading />;
-  const saveName = async () => { try { await saveSettings({ name: name.trim() }); toast('Saved.'); } catch (e) { toast((e as Error).message); } };
+  const save = async (s: Parameters<typeof saveSettings>[0], said = 'Saved.') => { try { await saveSettings(s); toast(said); } catch (e) { toast((e as Error).message); } };
+  const saveName = () => save({ name: name.trim() });
+  const changed = { call: Number(call) !== settings.aiBudgetCall, run: Number(run) !== settings.aiBudgetRun, rounds: Number(rounds) !== settings.checkRounds };
+  const saveCheck = () => save({ aiBudgetCall: Number(call), aiBudgetRun: Number(run), checkRounds: Number(rounds) });
   const seed = (s: string) => void saveSettings({ seed: s }).catch((e: Error) => toast(e.message));
   return (
     <>
       <PageHeader title="Settings" tip="For this computer." />
       <div className="columns">
         <div className="stack">
-          <Card title="You" icon="person" tip="Recorded with your approvals and the jobs you start.">
-            <div className="row"><TextField className="grow" label="Your name" value={name} onValue={setName} onEnter={() => void saveName()} maxLength={80} /><Button kind="tonal" onClick={() => void saveName()} disabled={name.trim() === settings.name}>Save</Button></div>
+          <Card title="You" icon="person" tip="Recorded with your approvals, the fixes you accept or revert, and the jobs you start. The terminal (ds-sync) reads the same name, or DS_SYNC_USER.">
+            <div className="stack">
+              <div className="row"><TextField className="grow" label="Your name" value={name} onValue={setName} onEnter={() => void saveName()} maxLength={80} /><Button kind="tonal" onClick={() => void saveName()} disabled={name.trim() === settings.name}>Save</Button></div>
+              <Select label="Your role" value={settings.role} onValue={(role) => void save({ role })}
+                options={[{ value: '', label: 'Not set' }, ...(settings.roles ?? []).map((r) => ({ value: r.id, label: r.label }))]} />
+            </div>
+          </Card>
+          <Card title="Check & fix" icon="fact_check" tip="The defaults for Check & fix: how many fix rounds, and whether the AI looks at what the brain's strategies could not close.">
+            <div className="stack">
+              <div className="row">
+                <TextField className="grow" type="number" label="Fix rounds" value={rounds} onValue={setRounds} supporting="1 to 10. Each round fixes, regenerates and measures again." />
+              </div>
+              <Switch selected={settings.checkAi} onChange={(checkAi) => void save({ checkAi }, checkAi ? 'Check & fix will ask the AI, within your budgets.' : 'Check & fix will not use the AI.')}
+                label={<>Ask the AI for what the strategies leave <span className="muted">(Claude Code; costs money)</span></>} />
+              <div className="row">
+                <TextField className="grow" type="number" label="Budget per AI call (USD)" value={call} onValue={setCall} supporting="One call per component. At most $5." />
+                <TextField className="grow" type="number" label="Budget per run (USD)" value={run} onValue={setRun} supporting="The run stops asking at this total." />
+              </div>
+              <div className="row"><Button kind="tonal" onClick={() => void saveCheck()} disabled={!changed.call && !changed.run && !changed.rounds}>Save</Button></div>
+              <Switch selected={settings.shareLearning} onChange={(shareLearning) => void save({ shareLearning }, shareLearning ? 'The engine report will hold what the brain learned (counts only).' : 'The engine report will not hold what the brain learned.')}
+                label={<>Share what the brain learned in the engine report <span className="muted">(counts per kind of difference; no names or values; nothing is sent)</span></>} />
+            </div>
           </Card>
           <Card title="Theme" icon="palette" tip="Material 3: every colour comes from one seed, kept calm (low chroma) in light and dark.">
             <div className="stack">

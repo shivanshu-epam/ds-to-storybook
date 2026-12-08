@@ -57,6 +57,32 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
     } catch (e) { toast((e as Error).message); }
   };
   const ex = s.figma.export;
+  if (s.config?.files?.length) {
+    const pr = s.config.project;
+    return (
+      <Card title={`Figma files (${s.config.files.length})`} icon="figma_file" tip="One design system in several Figma files: each is read as its own export (or through the API), then generated as one Storybook. Library components placed in another file are found by their key." actions={<Status tone="success" icon="check">Connected</Status>}>
+        <div className="table-scroll">
+          <table className="table">
+            <thead><tr><th>File</th><th>Role</th><th>Read from</th><th>Last generate</th></tr></thead>
+            <tbody>{s.config.files.map((f) => {
+              const got = pr?.files.find((x) => x.id === f.id);
+              return (
+                <tr key={f.id}>
+                  <td><b>{got?.fileName ?? f.id}</b> <span className="muted">({f.id})</span></td>
+                  <td>{f.role}</td>
+                  <td>{f.export ? (f.exportFound ? <code>{f.export}</code> : <span><code>{f.export}</code> <b>not found</b></span>) : <>the Figma API{s.keys.figma ? '' : <b> (no token)</b>}</>}</td>
+                  <td>{got ? <code>{got.version}</code> : <span className="muted">not yet</span>}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
+        {pr && <p className="body-medium">Library components found by key: <b>{pr.library.resolved}</b>{pr.library.unresolved.length ? <>; <b>{pr.library.unresolved.length}</b> in no file of the project ({pr.library.unresolved.slice(0, 3).map((u) => `${u.set} › ${u.layer}`).join('; ')})</> : null}.</p>}
+        {pr?.conflicts.length ? <Banner tone="warning">{pr.conflicts.length} conflict{pr.conflicts.length === 1 ? '' : 's'} between files: {pr.conflicts.slice(0, 4).map((c) => `${c.name} (${c.files.join(' vs ')})`).join('; ')}{pr.conflicts.length > 4 ? '…' : ''}. The first file wins (figma.tokenPrecedence sets the order); the full list is in .ds-sync/project.json.</Banner> : null}
+        <dl className="facts"><dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd></dl>
+      </Card>
+    );
+  }
   if (s.config) {
     return (
       <Card title="Figma file" icon="figma_file" tip="New exports go through Changes, where they are approved per component." actions={<Status tone="success" icon="check">Connected</Status>}>

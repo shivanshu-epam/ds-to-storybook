@@ -40,7 +40,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "claude-plugin",
-    "schemas"
+    "schemas",
+    "brain"
   ],
   "engines": {
     "node": ">=22.13"

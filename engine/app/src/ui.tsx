@@ -279,9 +279,9 @@ export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; icon: 
 };
 export const GATE_STATUS = (s: string): { tone: Tone; icon: IconName; label: string } =>
   s === 'pass' ? { tone: 'success', icon: 'check_circle', label: 'Pass' } : s === 'not run' ? { tone: 'neutral', icon: 'schedule', label: 'Not run' } : { tone: 'error', icon: 'error', label: s === 'fail' ? 'Fail' : s };
-export const GATE_NAMES: Record<string, string> = { complete: 'Complete', works: 'Works', looks: 'Looks right', sourced: 'Sourced' };
+export const GATE_NAMES: Record<string, string> = { complete: 'Complete', works: 'Works', looks: 'Looks right', sourced: 'Sourced', accurate: 'Matches Figma' };
 export const JOB_NAMES: Record<string, string> = {
-  build: 'Build & verify', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
+  build: 'Build & verify', check: 'Check & fix', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
   changes: 'What changed in Figma', review: 'Review files', interpret: 'AI proposals', decisions: 'Decision', 'agent-test-plan': 'Agent test plan',
   'agent-test': 'Agent test', analyse: 'Compare with the last sync', apply: 'Apply approved changes',
 };

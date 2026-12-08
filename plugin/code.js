@@ -212,8 +212,9 @@ function safely(node, what, read) {
 function noteComponent(c) {
   if (!c || ctx.components[c.id]) return;
   const set = c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent : null;
-  ctx.components[c.id] = Object.assign({ key: c.key, name: c.name }, set ? { componentSetId: set.id } : {}, c.description ? { description: c.description } : {});
-  if (set && !ctx.componentSets[set.id]) ctx.componentSets[set.id] = Object.assign({ key: set.key, name: set.name }, set.description ? { description: set.description } : {});
+  // remote: a library component from another file. ds-sync finds it there by its key (figma.files in the config).
+  ctx.components[c.id] = Object.assign({ key: c.key, name: c.name }, c.remote ? { remote: true } : {}, set ? { componentSetId: set.id } : {}, c.description ? { description: c.description } : {});
+  if (set && !ctx.componentSets[set.id]) ctx.componentSets[set.id] = Object.assign({ key: set.key, name: set.name }, set.remote ? { remote: true } : {}, set.description ? { description: set.description } : {});
   // Icons (small, square, or named icon/...): ds-sync renders them as SVG.
   const b = c.absoluteBoundingBox;
   if (/^icons?\//i.test(c.name) || (b && b.width <= 48 && b.height <= 48 && Math.abs(b.width - b.height) <= 1)) ctx.svg.add(c.id);
@@ -286,6 +287,8 @@ function readProperties(node, out, inComponent) {
     if (node.layoutWrap === 'WRAP') out.layoutWrap = 'WRAP';
   }
   if ('layoutSizingHorizontal' in node) { try { out.layoutSizingHorizontal = node.layoutSizingHorizontal; out.layoutSizingVertical = node.layoutSizingVertical; } catch (e) { /* not in auto layout */ } }
+  // Auto-layout size limits (a description at most 140px wide), often bound to a variable.
+  for (const k of ['minWidth', 'maxWidth', 'minHeight', 'maxHeight']) { try { if (k in node && typeof node[k] === 'number' && node[k] > 0) out[k] = node[k]; } catch (e) { /* not in auto layout */ } }
   if ('layoutPositioning' in node && node.layoutPositioning === 'ABSOLUTE') out.layoutPositioning = 'ABSOLUTE';
   if ('constraints' in node && node.constraints) out.constraints = { horizontal: H[node.constraints.horizontal] || node.constraints.horizontal, vertical: V[node.constraints.vertical] || node.constraints.vertical };
   if ('clipsContent' in node && node.clipsContent) out.clipsContent = true;

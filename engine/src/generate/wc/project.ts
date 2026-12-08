@@ -2,7 +2,7 @@
 import type { FoundationPage } from '../foundations.ts';
 import type { IconAsset } from '../icons.ts';
 import type { GeneratedFile } from '../templates/common.ts';
-import { vitestConfig } from '../project.ts';
+import { TEST_REPORTER, testReporterSource, vitestConfig } from '../project.ts';
 
 export const WC_VERSIONS = {
   lit: '3.3.1',
@@ -12,6 +12,8 @@ export const WC_VERSIONS = {
   '@storybook/addon-docs': '10.6.3',
   '@storybook/addon-a11y': '10.6.3',
   '@storybook/addon-vitest': '10.6.3',
+  // Storybook's MCP server, for AI coding agents (http://localhost:6007/mcp): its story and test tools.
+  '@storybook/addon-mcp': '10.6.3',
   vite: '8.3.5',
   vitest: '5.0.5',
   '@vitest/browser': '5.0.5',
@@ -65,8 +67,15 @@ export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
         type: 'module',
         description: `Web Components (Lit) generated from the Figma file "${o.figma.fileName}" (${o.figma.fileKey}) by ds-sync. Usable from any framework.`,
         main: 'src/index.ts',
-        exports: { '.': './src/index.ts', './tokens.css': './src/tokens/tokens.css', './tokens.json': './src/tokens/tokens.json' },
-        scripts: { storybook: 'storybook dev -p 6007', 'build-storybook': 'storybook build', typecheck: 'tsc --noEmit', test: 'vitest run' },
+        exports: { '.': './src/index.ts', './tokens.css': './src/tokens/tokens.css', './tokens.json': './src/tokens/tokens.json', './dist/*': './dist/*' },
+        // The Custom Elements Manifest: editors and tools read the elements' attributes, slots and parts from it.
+        customElements: 'custom-elements.json',
+        scripts: {
+          storybook: 'storybook dev -p 6007', 'build-storybook': 'storybook build', typecheck: 'tsc --noEmit', test: 'vitest run',
+          'test:report': `vitest run --reporter=default --reporter=./${TEST_REPORTER}`,
+          // One ES module with every element (Lit included) and the tokens: for pages without a bundler (Drupal, CMSs).
+          'build:lib': 'vite build --config vite.lib.config.ts && node -e "require(\'fs\').copyFileSync(\'src/tokens/tokens.css\', \'dist/tokens.css\')"',
+        },
         dependencies: deps,
         devDependencies: devDeps,
       }),
@@ -90,14 +99,39 @@ export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
         include: ['src', '.storybook', 'vitest.config.ts'],
       }),
     },
-    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
+    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\ndist/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
+    { path: TEST_REPORTER, content: testReporterSource },
+    {
+      path: 'vite.lib.config.ts',
+      content: `// npm run build:lib: every custom element in one ES module (dist/components.js), and the page styles the Storybook
+// preview loads (fonts, tokens with every Figma mode) in dist/styles.css, for pages without a bundler (a Drupal theme,
+// a CMS). Lit is bundled in; fonts are inlined.
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    lib: { entry: 'src/lib.ts', formats: ['es'], fileName: () => 'components.js', cssFileName: 'styles' },
+  },
+});
+`,
+    },
+    {
+      path: 'src/lib.ts',
+      content: `// The library build's entry (npm run build:lib): the page styles, then every custom element.
+import './styles/base.css';
+
+export * from './index';
+`,
+    },
     {
       path: '.storybook/main.ts',
       content: `import type { StorybookConfig } from '@storybook/web-components-vite';
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.ts'],
-  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest', '@storybook/addon-mcp'],
   framework: '@storybook/web-components-vite',
 };
 
@@ -107,9 +141,14 @@ export default config;
     {
       path: '.storybook/preview.ts',
       content: `import type { Decorator, Preview } from '@storybook/web-components-vite';
+import { configure, prettyDOM } from 'storybook/test';
 
 import '../src/styles/base.css';
 import '../src/index';
+
+// A failing query names what it looked for and shows at most 1,500 characters of the page (Testing Library prints the
+// whole page by default): a large library's results stay small enough for the JSON report.
+configure({ getElementError: (message, container) => { const e = new Error([message, container ? prettyDOM(container, 1500) : ''].filter(Boolean).join('\\n\\n')); e.name = 'TestingLibraryElementError'; return e; } });
 
 // Set by vitest.config.ts: the story tests run once per Figma mode.
 const TEST_MODES: Record<string, string> = JSON.parse(import.meta.env.VITE_DS_MODES ?? '{}');
@@ -199,13 +238,17 @@ export function inModes(...sets: Record<string, string>[]): boolean {
 
 const caption = 'font: 12px/16px system-ui, sans-serif; opacity: .8;';
 
-/** A labelled grid for variant × state stories. Scrollable and keyboard-focusable when wider than the canvas. */
-export function matrix(label: string, rows: string[], columns: string[], cell: (row: string, column: string) => TemplateResult) {
+/**
+ * A labelled grid for variant × state stories. Scrollable and keyboard-focusable when wider than the canvas. bleed
+ * (top, right, bottom, left) pads each cell by how far the component paints outside its box, e.g. an open popover.
+ */
+export function matrix(label: string, rows: string[], columns: string[], cell: (row: string, column: string) => TemplateResult, bleed?: [number, number, number, number]) {
+  const pad = bleed ? \`padding:\${bleed.map((n) => \`\${n}px\`).join(' ')}\` : '';
   return html\`<div role="region" aria-label=\${label} tabindex="0" style="overflow-x:auto;max-width:100%">
     <table style="border-collapse:separate;border-spacing:16px">
       <thead><tr><th scope="col" style=\${caption}><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Row</span></th>
         \${columns.map((c) => html\`<th scope="col" style="\${caption};text-align:left">\${c}</th>\`)}</tr></thead>
-      <tbody>\${rows.map((r) => html\`<tr><th scope="row" style="\${caption};text-align:left;white-space:nowrap">\${r}</th>\${columns.map((c) => html\`<td>\${cell(r, c)}</td>\`)}</tr>\`)}</tbody>
+      <tbody>\${rows.map((r) => html\`<tr><th scope="row" style="\${caption};text-align:left;white-space:nowrap">\${r}</th>\${columns.map((c) => html\`<td style=\${pad}>\${cell(r, c)}</td>\`)}</tr>\`)}</tbody>
     </table>
   </div>\`;
 }

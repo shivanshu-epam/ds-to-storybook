@@ -89,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveSettings = useCallback(async (s: Partial<Settings>) => {
     await api('/api/settings', { method: 'POST', body: s });
     setSettings((old) => {
-      const next = { ...(old ?? { name: '', seed: DEFAULT_SEED, theme: 'system', version: '' }), ...s } as Settings;
+      const next = { ...(old ?? { name: '', seed: DEFAULT_SEED, theme: 'system', version: '', role: '', aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false }), ...s } as Settings;
       applyTheme(next.seed, next.theme);
       return next;
     });

@@ -133,7 +133,8 @@ function baseName(name: string): { base: string; suffix: string } {
 
 /** A variant property with exactly two options that read as off/on. */
 function hasOnOffAxis(node?: FigmaNode): boolean {
-  const defs = Object.values(node?.componentPropertyDefinitions ?? {}) as { type?: string; variantOptions?: string[] }[];
+  // An axis about being shown (Visible, Open, Expanded) is a popover's or a panel's state, not a switch's.
+  const defs = (Object.entries(node?.componentPropertyDefinitions ?? {}) as [string, { type?: string; variantOptions?: string[] }][]).filter(([k]) => !/visib|open|expand|show/i.test(k)).map(([, d]) => d);
   return defs.some((d) => d.type === 'VARIANT' && d.variantOptions?.length === 2 && /^(off|false|unchecked|unselected|inactive)$/i.test(d.variantOptions.find((o) => /^(off|false|unchecked|unselected|inactive)$/i.test(o)) ?? '') && d.variantOptions.some((o) => /^(on|true|checked|selected|active)$/i.test(o)));
 }
 
@@ -205,10 +206,18 @@ function comboStructure(node: FigmaNode | undefined, name: string, nodes: Map<st
   return `${axis.replace(/#[\d:]+$/, '')} opens the "${popup}" popup`;
 }
 
-/** A True/False variant axis about being checked (isChecked, Checked=On/Off). */
+/**
+ * The variant axis holding a checked state: named for it (Checked=True/False), or valued Checked/Unchecked under any
+ * name (Carbon's Selection=Unchecked/Checked/Indeterminate). A third value is allowed only for the mixed state.
+ */
 function checkedAxis(node?: FigmaNode): string | undefined {
   const defs = Object.entries(node?.componentPropertyDefinitions ?? {}) as [string, { type?: string; variantOptions?: string[] }][];
-  return defs.find(([k, d]) => d.type === 'VARIANT' && /check/i.test(k) && d.variantOptions?.length === 2 && d.variantOptions.some((o) => /^(true|checked|on)$/i.test(o)) && d.variantOptions.some((o) => /^(false|unchecked|off)$/i.test(o)))?.[0];
+  return defs.find(([k, d]) => {
+    const o = d.variantOptions ?? [];
+    if (d.type !== 'VARIANT' || !o.some((x) => /^(true|checked|on)$/i.test(x)) || !o.some((x) => /^(false|unchecked|off)$/i.test(x))) return false;
+    const named = /check/i.test(k) || (o.some((x) => /^checked$/i.test(x)) && o.some((x) => /^unchecked$/i.test(x)));
+    return named && (o.length === 2 || (o.length === 3 && o.some((x) => /^(indeterminate|intermediate|mixed|partial)$/i.test(x))));
+  })?.[0];
 }
 
 function propose(sets: DiscoveredSet[], nodes: Map<string, FigmaNode>, overrides: Overrides): Proposal[] {
@@ -279,7 +288,7 @@ function propose(sets: DiscoveredSet[], nodes: Map<string, FigmaNode>, overrides
         template = 'input';
         reason = 'Text input with a Placeholder property: input archetype (native <input> with label and description).';
         confidence = 0.85;
-      } else if (/switch|toggle/i.test(s.name) && hasOnOffAxis(nodes.get(s.id))) {
+      } else if (/switch|toggle(?!tip)/i.test(s.name) && hasOnOffAxis(nodes.get(s.id))) {
         template = 'switch';
         reason = 'Switch or toggle with an on/off variant axis: switch archetype (WAI-ARIA switch).';
         confidence = 0.85;

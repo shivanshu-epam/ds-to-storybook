@@ -3,6 +3,8 @@
 // The generator applies them; it never guesses them. AI may propose entries; only a person accepts them.
 import { existsSync, readFileSync } from 'node:fs';
 
+import { FIX_ARMS, isArm, type ArmId } from '../brain/arms.ts';
+
 import type { FigmaIR, IRComponentSet } from '../ir/types.ts';
 import { JS_RESERVED } from '../util/reserved.ts';
 
@@ -144,6 +146,62 @@ export interface SetDecision {
   code?: CodeDecision;
 }
 
+/** CSS properties a style fix may set: each one is a value Figma states for a layer. */
+export const FIX_PROPERTIES = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'column-gap', 'row-gap', 'border-radius', 'opacity', 'background-color', 'color', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'display', 'width', 'height', 'box-shadow'] as const;
+/** More properties an AI fix (arm "ai") may set: layout the generated CSS decides and Figma states only through its
+ * auto-layout. Kept only when the next measurement confirms them, like every fix. */
+export const AI_PROPERTIES = ['min-width', 'min-height', 'max-width', 'max-height', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-self', 'align-items', 'justify-content', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'white-space', 'text-align', 'box-sizing', 'border-width', 'border-style', 'border-color', 'overflow'] as const;
+export type FixProperty = (typeof FIX_PROPERTIES)[number] | (typeof AI_PROPERTIES)[number];
+
+/**
+ * A style fix from "ds-sync check": the generated CSS gave a layer another value than Figma's, so the fix restates
+ * Figma's value for the variants it applies to. Written by the check (status "auto"), listed for review, and
+ * reverted by a person (status "rejected": the check never makes it again). Emitted last in the component's CSS.
+ */
+export interface StyleFix {
+  /** Figma layer path ("" = the component's root). */
+  layer: string;
+  /** Node type, for a layer that is a text in some variants and an instance in others. */
+  type?: string;
+  /** Figma variant values it applies to; {} = every variant. */
+  when: Record<string, string>;
+  property: FixProperty;
+  /** The CSS value. */
+  value: string;
+  /** Figma's value when the fix was made (number: px, or a colour): once Figma has another, the fix is dropped. */
+  figma: string | number;
+  /** What the generated Storybook had instead. */
+  was?: string;
+  /** The findings it fixes (ids from .ds-sync/check/findings.json). */
+  findings: string[];
+  /** How it fixes them (src/brain/arms.ts): "restate" when absent. */
+  arm?: ArmId;
+  /** Only this copy of a repeated layer (data-copy), when not the first. */
+  copy?: number;
+  /** The kind of finding it was made for (src/brain/signature.ts): what the brain learns from its outcome. */
+  signature?: string;
+  status: 'auto' | 'accepted' | 'rejected';
+  reason: string;
+  by?: string;
+  /** YYYY-MM-DD. */
+  date: string;
+}
+
+/** A finding a person accepted as it is (a design choice, or a difference not worth fixing): it counts as explained. */
+export interface AcceptedFinding {
+  finding: string;
+  reason: string;
+  /** What the finding said, for the record (component, layer, property). */
+  summary?: string;
+  by?: string;
+  date: string;
+}
+
+export interface SetFixes {
+  styles?: StyleFix[];
+  accepted?: AcceptedFinding[];
+}
+
 export interface DecisionsFile {
   $schema?: string;
   version: 1;
@@ -151,6 +209,9 @@ export interface DecisionsFile {
   sets: Record<string, SetDecision>;
   /** Corrections people made to AI proposals, oldest first (see Lesson). */
   lessons?: Lesson[];
+  /** Results of "ds-sync check", by Figma component set name: style fixes and accepted findings. Kept apart from the
+   * interpretation decisions: they restate Figma's values, so they have no review status of the set's own. */
+  fixes?: Record<string, SetFixes>;
 }
 
 export type ApplyLevel = 'accepted' | 'proposed' | 'none';
@@ -288,7 +349,72 @@ export function validateDecisions(file: unknown, ir?: FigmaIR): DecisionProblem[
       if (other) err(setName, `Revision "${x.name}" is also the name for "${other.prop}".`, x.prop);
     }
   }
+  out.push(...validateFixes(f.fixes, byName, Boolean(ir)));
   return out;
+}
+
+/** Style fixes and accepted findings: a known set, a layer it has, an allowed property, a value with no CSS syntax in it.
+ * Errors carry prop "fixes" (the set's fixes are left out) or "fixes[i]" (that fix is left out). */
+function validateFixes(fixes: unknown, byName: Map<string, IRComponentSet[]>, withIr: boolean): DecisionProblem[] {
+  const out: DecisionProblem[] = [];
+  if (fixes === undefined) return out;
+  if (!fixes || typeof fixes !== 'object' || Array.isArray(fixes)) return [{ set: '', severity: 'error', message: '"fixes" must be an object keyed by Figma component set name.' }];
+  for (const [setName, sf] of Object.entries(fixes as Record<string, SetFixes>)) {
+    const err = (message: string, prop = 'fixes') => out.push({ set: setName, prop, severity: 'error', message });
+    if (!sf || typeof sf !== 'object') { err('Entry must be an object.'); continue; }
+    const sets = byName.get(setName);
+    if (withIr && !sets) { err('No Figma component set has this name: its style fixes are not applied.'); continue; }
+    const layers = new Set(sets?.flatMap((s) => s.variants.flatMap((v) => v.parts.map((p) => p.path))) ?? []);
+    const options = new Map(sets?.flatMap((s) => s.properties.filter((p) => p.type === 'VARIANT').map((p) => [p.name, p.options ?? []] as const)) ?? []);
+    for (const [i, x] of (Array.isArray(sf.styles) ? sf.styles : []).entries()) {
+      const at = `fixes[${i}]`;
+      if (!x || typeof x !== 'object') { err('Not an object.', at); continue; }
+      const allowed = (FIX_PROPERTIES as readonly string[]).includes(x.property) || (x.arm === 'ai' && (AI_PROPERTIES as readonly string[]).includes(x.property));
+      if (!allowed) err(`"${x.property}" is not a property a style fix may set (${FIX_PROPERTIES.join(', ')}${x.arm === 'ai' ? `, and for AI fixes ${AI_PROPERTIES.join(', ')}` : ''}).`, at);
+      if (typeof x.value !== 'string' || !x.value.trim() || /[;{}<>!]/.test(x.value)) err('value must be a plain CSS value.', at);
+      if (x.arm !== undefined && !isArm(x.arm)) err(`"${String(x.arm)}" is not a fix strategy (${FIX_ARMS.join(', ')}).`, at);
+      if (x.copy !== undefined && !(Number.isInteger(x.copy) && x.copy >= 0)) err('copy must be a whole number (which copy of a repeated layer).', at);
+      if (!['auto', 'accepted', 'rejected'].includes(x.status)) err('status must be auto, accepted or rejected.', at);
+      if (typeof x.layer !== 'string') err('layer must be a Figma layer path ("" for the root).', at);
+      else if (withIr && x.layer && !layers.has(x.layer)) err(`No layer "${x.layer}" in this set (renamed in Figma?).`, at);
+      if (!x.when || typeof x.when !== 'object') err('when must be an object of Figma variant values.', at);
+      for (const [k, v] of Object.entries(x.when ?? {})) {
+        if (withIr && !options.has(k)) err(`"${k}" is not a variant property of this set.`, at);
+        else if (withIr && !options.get(k)!.includes(v)) err(`"${v}" is not a value of ${k}.`, at);
+      }
+    }
+    if (sf.styles !== undefined && !Array.isArray(sf.styles)) err('styles must be an array.');
+    if (sf.accepted !== undefined && !Array.isArray(sf.accepted)) err('accepted must be an array.');
+    for (const [i, a] of (Array.isArray(sf.accepted) ? sf.accepted : []).entries()) {
+      if (!a?.finding || typeof a.reason !== 'string' || !a.reason.trim()) err(`accepted[${i}]: needs a finding id and a reason.`, 'fixes');
+    }
+  }
+  return out;
+}
+
+let FIXES = new Map<string, StyleFix[]>();
+
+/** The style fixes generate applies: those not rejected, and valid (problems from validateDecisions leave them out). */
+export function activeFixes(file: DecisionsFile | undefined, problems: DecisionProblem[] = []): Map<string, StyleFix[]> {
+  const out = new Map<string, StyleFix[]>();
+  for (const [setName, sf] of Object.entries(file?.fixes ?? {})) {
+    const bad = problems.filter((p) => p.severity === 'error' && p.set === setName);
+    if (bad.some((p) => p.prop === 'fixes')) continue;
+    const skip = new Set(bad.map((p) => /^fixes\[(\d+)\]$/.exec(p.prop ?? '')?.[1]).filter(Boolean).map(Number));
+    const styles = (sf.styles ?? []).filter((x, i) => !skip.has(i) && x.status !== 'rejected');
+    if (styles.length) out.set(setName, styles);
+  }
+  return out;
+}
+
+/** Makes style fixes visible to the templates for one generation run. */
+export function setActiveFixes(map: Map<string, StyleFix[]>): void {
+  FIXES = map;
+}
+
+/** Style fixes in force for a set. */
+export function decidedFixes(set: Pick<IRComponentSet, 'name'>): StyleFix[] {
+  return FIXES.get(set.name) ?? [];
 }
 
 /** What the generator applies for each set: accepted entries, or also proposed ones when previewing. */

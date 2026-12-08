@@ -1,5 +1,6 @@
 // Component scorecards (docs/fidelity/QUALITY.md section 3, roadmap step 12): one line per fidelity measure, each with
 // its own status and evidence. No weighted total: a release is gated per measure, so one broken measure is never hidden.
+import type { CodeMapEntry } from '../code/map.ts';
 import type { IRComponentSet } from '../ir/types.ts';
 import type { ComponentReport } from './templates/common.ts';
 
@@ -49,6 +50,20 @@ const BEHAVIOUR: Record<string, string> = {
 };
 const INTERACTIVE_NAME = /button|link|\btabs?\b|tabs?(item)?$|menu|select|dropdown|toggle|switch|checkbox|radio|accordion|collapsible|input|slider|chip|pagination/i;
 
+/**
+ * What an interactive name promises (the first match wins), and the nested behaviours that keep that promise. A
+ * checkbox holding a toggletip is not a checkbox because of it; a checkbox group holding checkboxes is.
+ */
+const PROMISES: [name: RegExp, behaviour: RegExp][] = [
+  [/checkbox/i, /checkbox/], [/radio/i, /radio/], [/menu/i, /menu|listbox/], [/select|dropdown/i, /listbox|combobox|menu/],
+  [/toggle ?button/i, /button|switch/], [/switch|toggle/i, /switch/], [/\btabs?\b|tabs?(item)?$/i, /tabs/], [/accordion|collapsible/i, /accordion|disclosure/],
+  [/input|slider/i, /input/], [/chip|pagination/i, /./], [/button/i, /button/], [/link/i, /link/],
+];
+export const keepsPromise = (name: string, behaviour: string) => {
+  const p = PROMISES.find(([n]) => n.test(name));
+  return Boolean(p && p[1].test(behaviour));
+};
+
 export { BEHAVIOUR };
 
 export function buildScorecard(x: ScorecardInput): Scorecard {
@@ -75,8 +90,8 @@ export function buildScorecard(x: ScorecardInput): Scorecard {
   const behaviour = BEHAVIOUR[x.template];
   if (behaviour) m.push({ name: 'Interaction', status: 'pass', value: `${behaviour} pattern, tested in the stories` });
   else if (x.itemBehaviour) m.push({ name: 'Interaction', status: 'pass', value: `behaviour comes from its items (${x.itemBehaviour})` });
-  else if (x.nestedBehaviour && INTERACTIVE_NAME.test(x.name)) m.push({ name: 'Interaction', status: 'pass', value: `behaviour comes from a nested component (${x.nestedBehaviour})` });
-  else m.push({ name: 'Interaction', status: INTERACTIVE_NAME.test(x.name) && !x.buildingBlock ? 'warn' : 'n/a', value: INTERACTIVE_NAME.test(x.name) && !x.buildingBlock ? 'visuals only: the name suggests behaviour that no template provides (add an archetype decision)' : 'visuals only (display component)' });
+  else if (x.nestedBehaviour && keepsPromise(x.name, x.nestedBehaviour)) m.push({ name: 'Interaction', status: 'pass', value: `behaviour comes from a nested component (${x.nestedBehaviour})` });
+  else m.push({ name: 'Interaction', status: INTERACTIVE_NAME.test(x.name) && !x.buildingBlock ? 'warn' : 'n/a', value: INTERACTIVE_NAME.test(x.name) && !x.buildingBlock ? `visuals only: the name suggests behaviour that no template provides${x.nestedBehaviour ? ` (a nested ${x.nestedBehaviour} does not make it one)` : ''}; add an archetype decision` : 'visuals only (display component)' });
   // 6. Tokens: raw colours left in the component CSS (outside var()).
   const raw = (x.css.replace(/var\([^)]*\)/g, '').match(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g) ?? []).length;
   m.push({ name: 'Tokens', status: raw === 0 ? 'pass' : 'warn', value: raw === 0 ? 'every colour is a token' : `${raw} raw colour value${raw === 1 ? '' : 's'} (not bound to a variable in Figma)` });
@@ -116,4 +131,48 @@ export function scorecardReport(cards: Scorecard[]): string[] {
 /** Lines for one component's docs page (Design reference). */
 export function scorecardLines(card: Scorecard): string[] {
   return card.measures.map((x) => `${ICON[x.status]} ${x.name}: ${x.value}`);
+}
+
+export interface CodeScorecardInput {
+  name: string;
+  /** The behaviour the Figma component was recognised as (a template name), for the Interaction line. */
+  template: string;
+  sets: IRComponentSet[];
+  entry: CodeMapEntry;
+  /** The module the components come from, e.g. "@carbon/react". */
+  from: string;
+  knownIssues: number;
+  questions: number;
+  described: boolean;
+  describedProps: number;
+}
+
+/**
+ * The scorecard of a code-mode component: its stories render the team's own component (from), so the measures are
+ * about the Figma ↔ code map, not about generated markup and CSS (which code mode does not have).
+ */
+export function buildCodeScorecard(x: CodeScorecardInput): Scorecard {
+  const m: Measure[] = [];
+  const api = x.entry.export;
+  m.push({ name: 'Visual fidelity', status: 'n/a', value: `not measured in code mode (${x.from} draws ${api})` });
+  const designed = x.sets.reduce((n, s) => n + s.variants.length, 0);
+  m.push({ name: 'Variants', status: 'pass', value: `${designed} designed variants shown, rendered by ${api}` });
+  // Properties: every Figma property maps to a prop, or a reviewed decision says code has none. Value by value for
+  // variant axes: a Figma value with no counterpart (State=Read-only → —) is a gap until a decision confirms it.
+  const own = x.entry.mappings.filter((p) => p.on !== 'parent');
+  const missing = own.filter((p) => !p.code && !p.values && p.shape === 'none' && !p.confirmed).map((p) => p.figma);
+  const values = own.flatMap((p) => Object.entries(p.values ?? {}).filter(([, t]) => t === null && !p.decided).map(([v]) => `${p.figma}=${v}`));
+  const mapped = own.length - missing.length;
+  m.push({ name: 'Properties', status: missing.length || values.length ? 'warn' : 'pass', value: `${mapped}/${own.length} Figma properties mapped to ${api}${missing.length ? `; no counterpart: ${missing.join(', ')}` : ''}${values.length ? `; values with no counterpart: ${values.join(', ')}` : ''}` });
+  m.push({ name: 'Nested consistency', status: 'n/a', value: `${api} renders its own parts` });
+  const behaviour = BEHAVIOUR[x.template];
+  m.push({ name: 'Interaction', status: 'n/a', value: `${x.from}'s own behaviour${behaviour ? ` (Figma: ${behaviour})` : ''}; the stories do not test it` });
+  m.push({ name: 'Tokens', status: 'n/a', value: `${x.from}'s own styles` });
+  m.push({ name: 'Accessibility', status: x.knownIssues ? 'warn' : 'pass', value: `axe in every story${x.knownIssues ? `; ${x.knownIssues} accepted known issue${x.knownIssues === 1 ? '' : 's'} in ${x.from}` : ''}` });
+  const props = own.filter((p) => p.code).length;
+  const docOk = x.described && (props === 0 || x.describedProps >= props);
+  m.push({ name: 'Documentation', status: docOk ? 'pass' : x.described || x.describedProps ? 'warn' : 'fail', value: `${x.described ? 'description' : 'no description'}; ${x.describedProps}/${props} props described` });
+  const notes = x.entry.conflicts.length;
+  m.push({ name: 'Open decisions', status: x.questions || notes ? 'warn' : 'pass', value: `${x.questions} open question${x.questions === 1 ? '' : 's'}; ${notes} code-map note${notes === 1 ? '' : 's'}` });
+  return { component: x.name, template: `code:${api}`, figma: { sets: x.sets.map((s) => s.name), nodeIds: x.sets.map((s) => s.nodeId) }, buildingBlock: false, measures: m };
 }

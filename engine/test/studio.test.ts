@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -6,9 +7,13 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { Finding, StyleRun } from '../src/check/findings.ts';
+import type { CheckManifest } from '../src/check/manifest.ts';
+import { writeAccuracy } from '../src/check/report.ts';
+import { emptyDecisions, type DecisionsFile, type StyleFix } from '../src/decisions/decisions.ts';
 import { EXPORT_FORMAT } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
-import { freePort, portFree } from '../src/studio/jobs.ts';
+import { freePort, installed, portFree, StorybookServer, type Spawner } from '../src/studio/jobs.ts';
 import { startStudio, type Studio } from '../src/studio/server.ts';
 import { fingerprintFile, type FpNode, type VariablesMeta } from '../src/studio/fingerprint.ts';
 import { setEnvValue } from '../src/util/core.ts';
@@ -26,10 +31,10 @@ afterEach(async () => {
   delete process.env.FAKE_HANG;
 });
 
-async function studio(setup?: (dir: string) => void) {
+async function studio(setup?: (dir: string) => void, o: { claude?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ds-studio-'));
   setup?.(dir);
-  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')) });
+  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')) });
   open.push(s);
   return { s, dir };
 }
@@ -233,6 +238,137 @@ describe('ds-sync studio: jobs', () => {
     expect((await post(s, '/api/run', { job: 'interpret' })).status).toBe(409);
     expect((await post(s, '/api/run', { job: 'decisions', options: { action: 'accept', sets: ['A,B'] } })).status).toBe(400);
     expect((await post(s, '/api/run', { job: 'nope' })).status).toBe(404);
+  });
+});
+
+describe('ds-sync studio: Check & fix', () => {
+  // A project checked once: one open finding (a padding), one style fix in force.
+  const checked = (dir: string) => {
+    withConfig(dir);
+    mkdirSync(join(dir, 'storybook'), { recursive: true });
+    mkdirSync(join(dir, '.ds-sync', 'check'), { recursive: true });
+    const manifest: CheckManifest = { note: '', fileKey: 'FILEKEY1', version: 'v1', notChecked: [], components: [{ name: 'Tag', set: 'Tag Set', story: 'components-tag--figma-variants', axes: ['Size'], unreachable: {}, fonts: [], variants: [] }] };
+    const finding: Finding = { id: 'f000000000001', dimension: 'style', component: 'Tag', set: 'Tag Set', variant: 'Size=Large', nodeId: '1:2', layer: '', property: 'padding-left', expected: '16px', actual: '8px', figma: 16, class: 'generator', fix: 'override', status: 'open', reason: 'differs' };
+    const run: StyleRun = { fileKey: 'FILEKEY1', version: 'v1', date: '2026-12-08', components: [], findings: [finding] };
+    writeFileSync(join(dir, '.ds-sync', 'check', 'manifest.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, '.ds-sync', 'check', 'style.json'), JSON.stringify({ ...run, rounds: [{ round: 0, open: 1, fixable: 1, added: 0, removed: 0 }], stopped: 'nothing left to fix', added: 1, failed: [] }));
+    const fix: StyleFix = { layer: '', when: { Size: 'Small' }, property: 'padding-left', value: '8px', figma: 8, was: '6px', findings: ['f000000000002'], status: 'auto', reason: 'Figma 8px', date: '2026-12-08' };
+    const decisions = { ...emptyDecisions(), fixes: { 'Tag Set': { styles: [fix] } } };
+    writeFileSync(join(dir, 'ds-sync.decisions.json'), JSON.stringify(decisions));
+    writeAccuracy({ baseDir: dir, storybookDir: join(dir, 'storybook'), dsSyncVersion: 'test', date: '2026-12-08', decisions });
+  };
+  const decisionsOf = (dir: string) => JSON.parse(readFileSync(join(dir, 'ds-sync.decisions.json'), 'utf8')) as DecisionsFile;
+
+  it('plans generate, install, Storybook, the check with fixes, the story tests, the visual check and the quality report', async () => {
+    const { s } = await studio(withConfig);
+    const stream = events(s);
+    await post(s, '/api/run', { job: 'check', options: { rounds: 2 } });
+    const job = (await stream).at(-1)!.data as { name: string; steps: { title: string; status: string }[] };
+    expect(job.steps.map((x) => x.title)).toEqual([
+      'Figma → Storybook (generate)', 'Install the Storybook\'s dependencies', 'Start Storybook (with its MCP server for agents)',
+      'Check & fix: every layer against Figma; the brain picks a fix for each difference and keeps what the measurement confirms',
+      'Story tests: render, interactions and accessibility in every Figma mode', 'Count the story tests',
+      'Visual check: every Figma variant against its Storybook render', 'Quality report',
+    ]);
+    expect((await post(s, '/api/run', { job: 'check', options: { rounds: 0 } })).status).toBe(400);
+  });
+
+  it('takes the profile\'s defaults: the AI only when it is on and Claude Code is here, within the profile\'s budget', async () => {
+    const checkTitle = async (claude: boolean, settings?: Record<string, unknown>) => {
+      const { s } = await studio(withConfig, { claude });
+      await new Promise((r) => setTimeout(r, 20)); // the studio looks for Claude Code as it starts
+      if (settings) expect((await post(s, '/api/settings', settings)).status).toBe(200);
+      const stream = events(s);
+      expect((await post(s, '/api/run', { job: 'check', options: {} })).status).toBe(202);
+      return ((await stream).at(-1)!.data as { steps: { title: string }[] }).steps[3]!.title;
+    };
+    expect(await checkTitle(true)).toMatch(/^Check & fix: every layer/); // the AI is off by default
+    expect(await checkTitle(false, { checkAi: true })).toMatch(/^Check & fix: every layer/); // no Claude Code: no AI
+    expect(await checkTitle(true, { checkAi: true, aiBudgetRun: 1.5 })).toBe('Check & fix, with AI for what the strategies leave (at most $1.50)');
+  });
+
+  it('keeps the profile in the settings: role, budgets, rounds; a bad value is refused', async () => {
+    const { s } = await studio(withConfig);
+    const before = (await call(s, '/api/settings')).json();
+    expect(before).toMatchObject({ role: '', aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false });
+    expect((before.roles as { id: string }[]).map((r) => r.id)).toEqual(['designer', 'ds-owner', 'developer', 'other']);
+    expect((await post(s, '/api/settings', { role: 'developer', checkRounds: 5, shareLearning: true })).status).toBe(200);
+    expect((await call(s, '/api/settings')).json()).toMatchObject({ role: 'developer', checkRounds: 5, shareLearning: true });
+    const bad = await post(s, '/api/settings', { aiBudgetCall: 9 });
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatch(/at most \$5/);
+  });
+
+  it('lists the findings and the fixes; a person accepts a finding with a reason, reopens it, and reverts a fix', async () => {
+    const { s, dir } = await studio(checked);
+    const base = `/api/projects/${s.projectId}`;
+    const got = (await call(s, `${base}/findings`)).json() as { accuracy: { accurate: boolean; findings: Finding[] }; fixes: { id: string; component: string; status: string }[]; run: { stopped: string } };
+    expect(got.accuracy.accurate).toBe(false);
+    expect(got.accuracy.findings.map((f) => [f.id, f.status])).toContainEqual(['f000000000001', 'open']);
+    expect(got.fixes).toEqual([expect.objectContaining({ component: 'Tag', status: 'auto', property: 'padding-left' })]);
+    expect(got.run.stopped).toBe('nothing left to fix');
+
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001' })).status).toBe(400); // no reason
+    expect((await post(s, `${base}/findings/accept`, { finding: 'fnope', reason: 'x' })).status).toBe(404);
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001', reason: 'Our padding is on purpose' })).status).toBe(200);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.accepted).toEqual([expect.objectContaining({ finding: 'f000000000001', reason: 'Our padding is on purpose', by: expect.any(String) })]);
+    const after = (await call(s, `${base}/findings`)).json() as { accuracy: { accurate: boolean; findings: Finding[] } };
+    expect(after.accuracy.findings.find((f) => f.id === 'f000000000001')!.status).toBe('accepted');
+    expect(after.accuracy.accurate).toBe(true);
+    expect(readFileSync(join(dir, 'storybook', 'ACCURACY.md'), 'utf8')).toMatch(/Our padding is on purpose/);
+    expect((await post(s, `${base}/findings/accept`, { finding: 'f000000000001', reason: 'again' })).status).toBe(409);
+
+    expect((await post(s, `${base}/findings/reopen`, { finding: 'f000000000001' })).status).toBe(200);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.accepted).toBeUndefined();
+
+    const fixId = got.fixes[0]!.id;
+    const stream = events(s);
+    const r = await post(s, `${base}/fixes/revert`, { fix: fixId });
+    expect(r.status).toBe(202);
+    expect(decisionsOf(dir).fixes!['Tag Set']!.styles![0]).toMatchObject({ status: 'rejected', by: expect.any(String) });
+    const job = (await stream).at(-1)!.data as { name: string; steps: { title: string }[] };
+    expect(job.steps.map((x) => x.title)).toEqual(['Figma → Storybook (generate)', 'Quality report']);
+    expect((await post(s, `${base}/fixes/revert`, { fix: fixId })).status).toBe(409);
+  });
+});
+
+describe('Storybook', () => {
+  it('counts dependencies as installed only when each is in node_modules at its pinned version', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-sb-'));
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { react: '19.3.1' }, devDependencies: { storybook: '^10.6.0' } }));
+    const pkg = (name: string, version: string) => { mkdirSync(join(dir, 'node_modules', name), { recursive: true }); writeFileSync(join(dir, 'node_modules', name, 'package.json'), JSON.stringify({ name, version })); };
+    // Caches that Vite and Storybook write without installing anything.
+    mkdirSync(join(dir, 'node_modules', '.cache'), { recursive: true });
+    mkdirSync(join(dir, 'node_modules', '.vite-temp'), { recursive: true });
+    expect(installed(dir)).toBeUndefined();
+    pkg('react', '19.2.0');
+    pkg('storybook', '10.6.3');
+    expect(installed(dir)).toBeUndefined(); // react is not the pinned version
+    pkg('react', '19.3.1');
+    expect(installed(dir)).toBe('already installed');
+    expect(installed(join(dir, 'missing'))).toBeUndefined();
+  });
+
+  it("starts the project's own Storybook, without the studio's PORT", async () => {
+    const calls: { cmd: string; args: string[]; env?: NodeJS.ProcessEnv }[] = [];
+    // A child that exits at once: start() reports it, and the call is what this test checks.
+    const spawn: Spawner = (cmd, args, opts) => {
+      calls.push({ cmd, args, env: opts.env });
+      const child = Object.assign(new EventEmitter(), { pid: undefined, exitCode: 1, kill: () => true, stdout: null, stderr: null });
+      return child as unknown as ReturnType<Spawner>;
+    };
+    const dir = mkdtempSync(join(tmpdir(), 'ds-sb-'));
+    const before = process.env.PORT;
+    process.env.PORT = '4600';
+    try {
+      await expect(new StorybookServer(spawn).start(dir, join(dir, 'storybook.log'), () => {}, new AbortController().signal, 6200)).rejects.toThrow(/exit code 1/);
+    } finally {
+      if (before === undefined) delete process.env.PORT; else process.env.PORT = before;
+    }
+    expect(calls[0]!.cmd).toBe('npx');
+    expect(calls[0]!.args.slice(0, 3)).toEqual(['--no', 'storybook', 'dev']);
+    expect(calls[0]!.args).toContain('--exact-port');
+    expect(calls[0]!.env?.PORT).toBeUndefined();
   });
 });
 

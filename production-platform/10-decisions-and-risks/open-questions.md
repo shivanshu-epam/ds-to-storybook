@@ -11,6 +11,12 @@ Each question says what it changes. Assumed answers (used in this blueprint) are
 | Q3 | Who approves Figma changes in their team: designers, DS owner, or both? | Approval roles | Designer per file; DS owner for breaking |
 | Q4 | Licensing/pricing model (per seat, per design system, open core)? | Packaging, telemetry, licence checks | Not decided; nothing built for it |
 | Q5 | Move the npm package to an organisation scope before selling? | Release, trust (R14) | Yes, before first paying customer |
+| Q19 | Hosting and sign-in (parked 8 Dec 2026): when, and self-hosted or ours? | ADR-002, profile, billing | Parked until the fix loop, profile and settings are done |
+| Q20 | AI tier: which provider and model, and who pays (the customer's key, or billed by us)? | Cost, setup, privacy | The customer's own Claude key or login, as today |
+| Q21 | Profile and settings: what goes in a profile (name, role, review rights, default AI budget)? | App, decisions authorship | Built 8 Dec: name, role, Check & fix defaults (rounds, AI, budgets), share learning. Review rights with sign-in |
+| Q22 | Accuracy: is "every finding fixed or explained" the bar for customers, or a tolerance? | ADR-017, the quality gate | Zero open; acceptance with a reason covers what a team chooses to live with |
+| Q23 | Learning across customers: will customers send the brain's counts (opt-in, no names or values), so each release's prior and generator learn from more than our own test systems? | ADR-018, the shipped prior | Opt-in, off by default; a file the customer sends, never sent automatically |
+| Q24 | Which two real Figma files (one a library the other uses) should the multi-file test run on: yours, or new ones in your drafts? | ADR-020, the real multi-file test | Two small files in your drafts, made with your OK |
 
 ## Technical
 

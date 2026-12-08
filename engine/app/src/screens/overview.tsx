@@ -36,7 +36,8 @@ export function GateTile({ g, onClick, on }: { g: Gate; onClick?: () => void; on
   );
 }
 
-const JOBS: { job: string; label: string; icon: 'code' | 'fact_check' | 'compare' | 'quality' | 'open_in_new'; help: string }[] = [
+const JOBS: { job: string; label: string; icon: 'code' | 'fact_check' | 'compare' | 'quality' | 'open_in_new' | 'build'; help: string }[] = [
+  { job: 'check', label: 'Check & fix', icon: 'build', help: 'Every layer against Figma; restates Figma\'s values where the CSS differs' },
   { job: 'generate', label: 'Generate', icon: 'code', help: 'Figma → Storybook only' },
   { job: 'tests', label: 'Story tests', icon: 'fact_check', help: 'Render, interactions, accessibility' },
   { job: 'visual', label: 'Visual check', icon: 'compare', help: 'Every variant against Figma' },

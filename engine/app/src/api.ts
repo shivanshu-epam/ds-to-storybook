@@ -82,7 +82,11 @@ export interface ExportInfo {
 
 export interface ProjectState {
   version: string; cwd: string; project: { id: string; name: string; dir: string };
-  config: { fileKey: string; export?: string; targets: { target: string; outDir: string }[]; reactDir?: string } | null;
+  config: {
+    fileKey: string; export?: string; targets: { target: string; outDir: string }[]; reactDir?: string;
+    files?: { id: string; role: string; fileKey: string; export?: string; exportFound: boolean }[];
+    project?: { snapshot: Record<string, string>; files: { id: string; fileName: string; version: string }[]; conflicts: { kind: string; name: string; files: string[]; detail: string }[]; library: { resolved: number; unresolved: { file: string; set: string; layer: string; instanceOf?: string }[] } } | null;
+  } | null;
   figma: { source: 'export' | 'api' | 'none'; export: ExportInfo | null };
   keys: { figma: boolean; anthropic: boolean }; claude: boolean | null;
   generated: { name?: string; components: number; version?: string } | null;
@@ -142,4 +146,32 @@ export interface SyncInfo {
   changeSets: (ChangeSet & { items: { name: string; status: ItemStatus; kinds: string[] }[] })[];
   jobs: JobRow[]; quality: QualityRow[];
 }
-export interface Settings { name: string; seed: string; theme: 'light' | 'dark' | 'system'; version: string }
+export interface Settings {
+  name: string; seed: string; theme: 'light' | 'dark' | 'system'; version: string;
+  // The profile: who you are and Check & fix's defaults (kept in ~/.ds-sync/studio.db; the CLI reads the same).
+  role: string; roles?: { id: string; label: string }[];
+  aiBudgetCall: number; aiBudgetRun: number; checkAi: boolean; checkRounds: number; shareLearning: boolean;
+}
+
+// ---- ds-sync check: the accuracy account ----------------------------------------------------------------------------
+
+export type FindingStatus = 'open' | 'fixed' | 'explained' | 'accepted';
+export type FindingClass = 'generator' | 'design' | 'renderer' | 'needs-decision';
+export interface Finding {
+  id: string; dimension: string; component: string; set?: string; variant?: string; layer?: string; property: string;
+  expected?: string; actual?: string; class: FindingClass; fix: 'override' | 'none'; status: FindingStatus; reason: string;
+}
+export interface DimensionCount { checked: number; matching: number; fixed: number; explained: number; accepted: number; open: number; run: boolean }
+export interface StyleFixRow {
+  id: string; set: string; component: string; layer: string; type?: string; when: Record<string, string>; property: string; value: string;
+  figma: number | string; was?: string; findings: string[]; status: 'auto' | 'accepted' | 'rejected'; reason: string; by?: string; date: string;
+  arm?: string; copy?: number;
+}
+export interface AcceptedRow { set: string; component: string; finding: string; reason: string; summary?: string; by?: string; date: string }
+export interface FindingsInfo {
+  accuracy: { figma: { fileKey: string; version: string }; date: string; accurate: boolean; dimensions: Record<string, DimensionCount>; findings: Finding[]; notChecked: { name: string; reason: string }[] } | null;
+  fixes: StyleFixRow[];
+  accepted: AcceptedRow[];
+  run: { date: string | null; rounds: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped: string | null; added: number; removed: number } | null;
+  report: boolean;
+}

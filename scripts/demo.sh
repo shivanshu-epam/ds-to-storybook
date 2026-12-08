@@ -51,7 +51,9 @@ fi
 
 if [ -z "${SKIP_TESTS:-}" ]; then
   step "2/5 Story tests: render, interactions and axe, in every Figma mode"
-  (cd "$SB" && npx vitest run --reporter=json --outputFile=test-results.json >/dev/null 2>&1)
+  # The project's own reporter when it has one (Vitest's JSON reporter fails on very large reports).
+  R=json; [ -f "$SB/.storybook/test-report.ts" ] && R=./.storybook/test-report.ts
+  (cd "$SB" && npx vitest run --reporter="$R" --outputFile.json=test-results.json >/dev/null 2>&1)
   node -e '
     const r = require(process.argv[1]); let p = 0, t = 0;
     for (const f of r.testResults) for (const a of f.assertionResults) { t++; if (a.status === "passed") p++; }

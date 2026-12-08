@@ -7,16 +7,23 @@ import type { IncomingMessage } from 'node:http';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { parseFigmaFileKey, type Config } from '../config.ts';
-import { DECISIONS_FILE, hasProposals, type DecisionsFile } from '../decisions/decisions.ts';
+import { brainSummary } from '../brain/cli.ts';
+import { fixId } from '../check/fixes.ts';
+import type { Accuracy } from '../check/findings.ts';
+import type { CheckManifest } from '../check/manifest.ts';
+import { checkDir, readAccuracy, writeAccuracy } from '../check/report.ts';
+import { figmaFiles, parseFigmaFileKey, type Config } from '../config.ts';
+import { DECISIONS_FILE, emptyDecisions, hasProposals, type DecisionsFile } from '../decisions/decisions.ts';
 import { FigmaClient } from '../figma/client.ts';
 import { ExportReader } from '../figma/export.ts';
+import { TEST_REPORTER } from '../generate/project.ts';
 import { buildConfig, ensureIgnored } from '../init.ts';
 import { setEnvValue, writeJson } from '../util/core.ts';
 import { VERSION } from '../version.ts';
 import { readBaseline, type ProjectRef } from './changesets.ts';
 import { HttpError, receiveFile, str } from './http.ts';
 import { installed, testTally, type JobRunner, type Step, type StorybookServer } from './jobs.ts';
+import { readProfile } from './profile.ts';
 import type { Store } from './store.ts';
 
 export const CONFIG = 'ds-sync.config.json';
@@ -175,7 +182,11 @@ export class ProjectContext {
       version: VERSION,
       cwd: this.dir,
       project: { id: this.id, name: this.name(), dir: this.dir },
-      config: c ? { fileKey: c.figma.fileKey, export: c.figma.export, targets: (c.generate?.targets ?? []).map((t) => ({ target: t.target, outDir: t.outDir })), reactDir: rel } : null,
+      config: c ? {
+        fileKey: c.figma.fileKey, export: c.figma.export, targets: (c.generate?.targets ?? []).map((t) => ({ target: t.target, outDir: t.outDir })), reactDir: rel,
+        // Several Figma files (figma.files): each, whether its export is here, and what the last generate read.
+        ...(c.figma.files?.length ? { files: figmaFiles(c).map((f) => ({ ...f, exportFound: f.export ? existsSync(join(this.dir, f.export)) : false })), project: readJson(join(this.out, 'project.json')) ?? null } : {}),
+      } : null,
       figma: { source: exportInfo && !exportInfo.error ? 'export' : c ? 'api' : 'none', export: exportInfo ?? null },
       keys: { figma: this.keySet('FIGMA_TOKEN'), anthropic: this.keySet('ANTHROPIC_API_KEY') },
       claude: this.s.claude() ?? null,
@@ -293,10 +304,12 @@ export class ProjectContext {
   // ---- jobs -------------------------------------------------------------------------------------------------------
 
   ds(title: string, args: string[], extra: { env?: Record<string, string>; allowFail?: boolean; skip?: () => string | undefined } = {}): Step {
+    const profile = readProfile(this.s.store);
     return {
       ...extra,
       title, cmd: this.s.cli.cmd, args: [...this.s.cli.args, ...args], cwd: this.dir,
-      env: { NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192', ...extra.env },
+      // Who started it: the CLI writes it on what it records (DS_SYNC_USER), and the profile's sharing choice.
+      env: { NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192', DS_SYNC_USER: profile.name, ...(profile.shareLearning ? { DS_SYNC_SHARE_LEARNING: '1' } : {}), ...extra.env },
     };
   }
 
@@ -320,7 +333,7 @@ export class ProjectContext {
     const install = (): Step => ({ title: 'Install the Storybook\'s dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: needSb(), skip: () => (existsSync(needSb()) ? installed(needSb()) : 'nothing generated yet') });
     const tests = (): Step[] => [
       { title: 'Story tests: render, interactions and accessibility in every Figma mode',
-        cmd: 'npx', args: ['vitest', 'run', '--reporter=default', '--reporter=json', '--outputFile.json=test-results.json'], cwd: needSb(), env: { CI: '1' }, allowFail: true, skip: generated },
+        cmd: 'npx', args: ['vitest', 'run', '--reporter=default', `--reporter=${existsSync(join(needSb(), TEST_REPORTER)) ? `./${TEST_REPORTER}` : 'json'}`, '--outputFile.json=test-results.json'], cwd: needSb(), env: { CI: '1', NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192' }, allowFail: true, skip: generated },
       { title: 'Count the story tests', task: async (log) => log(testTally(join(needSb(), 'test-results.json')) ?? 'No test results.'), skip: generated },
     ];
     const startSb = (fresh: boolean): Step => ({
@@ -347,11 +360,25 @@ export class ProjectContext {
       case 'tests':
         return [install(), ...tests(), quality()];
       case 'visual':
-        return [startSb(false), withUrl(visual()), quality()];
+        return [install(), startSb(false), withUrl(visual()), quality()];
       case 'quality':
         return [quality()];
+      case 'check': {
+        // The validation and fix loop, then the other checks, so the accuracy account has every dimension.
+        const profile = readProfile(this.s.store);
+        const rounds = opts.rounds === undefined ? profile.checkRounds : Number(opts.rounds);
+        if (!Number.isInteger(rounds) || rounds < 1 || rounds > 10) throw new HttpError(400, 'rounds must be a whole number from 1 to 10.');
+        // The AI arm, when the profile (or this run) turns it on: within the profile's budgets, and only with Claude Code.
+        const ai = (opts.ai === undefined ? profile.checkAi : opts.ai === true) && claude === true;
+        const aiArgs = ai ? ['--ai', '--budget', String(profile.aiBudgetCall), '--budget-total', String(profile.aiBudgetRun)] : [];
+        return [
+          this.ds('Figma → Storybook (generate)', ['generate']), install(), startSb(true),
+          withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : 'Check & fix: every layer against Figma; the brain picks a fix for each difference and keeps what the measurement confirms', ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
+          ...tests(), withUrl(visual()), quality(),
+        ];
+      }
       case 'storybook':
-        return [startSb(true)];
+        return [install(), startSb(true)];
       case 'changes':
         return [this.ds('What changed in Figma', ['changes'])];
       case 'review':
@@ -468,6 +495,101 @@ export class ProjectContext {
     const target = p.revision ?? p;
     if (name !== undefined) target.name = name;
     if (description !== undefined) target.description = description;
+    writeJson(file, d);
+    return { ok: true };
+  }
+
+  // ---- accuracy (ds-sync check) --------------------------------------------------------------------------------
+
+  /** The last accuracy account, the fixes in the decisions file (with their ids), and the last check run. */
+  findings() {
+    const c = this.config();
+    const a = readAccuracy(this.dir);
+    const d = readJson<DecisionsFile>(this.decisionsPath(c));
+    const nameOf = this.componentOfSet();
+    const fixes = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.styles ?? []).map((f) => ({ id: fixId(set, f), set, component: nameOf.get(set) ?? set, ...f })));
+    const accepted = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.accepted ?? []).map((x) => ({ set, component: nameOf.get(set) ?? set, ...x })));
+    const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[] }>(join(checkDir(this.dir), 'style.json'));
+    return {
+      accuracy: a ?? null,
+      fixes, accepted,
+      run: style ? { date: style.date ?? null, rounds: style.rounds ?? [], stopped: style.stopped ?? null, added: style.added ?? 0, removed: style.failed?.length ?? 0 } : null,
+      report: existsSync(join(checkDir(this.dir), 'engine-report.json')),
+    };
+  }
+
+  /** What the fix loop's brain learned (.ds-sync/brain), and the last run's rounds. */
+  brain() {
+    const style = readJson<{ rounds?: unknown[]; asked?: number }>(join(checkDir(this.dir), 'style.json'));
+    return { ...brainSummary(this.dir), rounds: style?.rounds ?? [], asked: style?.asked ?? null };
+  }
+
+  /** Figma component set name → generated component name, from the check manifest. */
+  private componentOfSet(): Map<string, string> {
+    const m = readJson<CheckManifest>(join(checkDir(this.dir), 'manifest.json'));
+    return new Map((m?.components ?? []).map((x) => [x.set, x.name]));
+  }
+
+  /** Recounts the accuracy account after a person's decision (ACCURACY.md and findings.json). */
+  private recount(d: DecisionsFile): Accuracy | undefined {
+    const sb = this.sbDir();
+    if (!sb) return undefined;
+    return writeAccuracy({ baseDir: this.dir, storybookDir: sb, dsSyncVersion: VERSION, date: new Date().toISOString().slice(0, 10), decisions: d });
+  }
+
+  /** A person accepts an open finding as it is, with a reason: it counts as explained. */
+  acceptFinding(b: Record<string, unknown>, by: string) {
+    if (this.s.runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+    const id = str(b.finding, 'finding', 40);
+    const reason = str(b.reason, 'reason', 500)?.trim();
+    if (!reason) throw new HttpError(400, 'Say why this difference is acceptable (it is kept with the decision).');
+    const f = readAccuracy(this.dir)?.findings.find((x) => x.id === id);
+    if (!f) throw new HttpError(404, 'No such finding in the last check.');
+    if (f.status !== 'open') throw new HttpError(409, `This finding is ${f.status}, not open.`);
+    const set = f.set ?? [...this.componentOfSet()].find(([, name]) => name === f.component)?.[0];
+    if (!set) throw new HttpError(409, `The component "${f.component}" is not in the check manifest: run Check & fix again.`);
+    const file = this.decisionsPath();
+    const d = readJson<DecisionsFile>(file) ?? emptyDecisions();
+    const sf = ((d.fixes ??= {})[set] ??= {});
+    (sf.accepted ??= []).push({ finding: f.id, reason, summary: `${f.component}${f.variant ? ` › ${f.variant}` : ''}${f.layer ? ` › ${f.layer}` : ''}: ${f.property}${f.expected ? ` ${f.expected}` : ''}${f.actual ? ` → ${f.actual}` : ''}`, by, date: new Date().toISOString().slice(0, 10) });
+    writeJson(file, d);
+    this.recount(d);
+    return { ok: true };
+  }
+
+  /** Takes back an acceptance: the finding is open again. */
+  reopenFinding(b: Record<string, unknown>) {
+    if (this.s.runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+    const id = str(b.finding, 'finding', 40);
+    const file = this.decisionsPath();
+    const d = readJson<DecisionsFile>(file);
+    let found = false;
+    for (const [set, sf] of Object.entries(d?.fixes ?? {})) {
+      const before = sf.accepted?.length ?? 0;
+      sf.accepted = (sf.accepted ?? []).filter((x) => x.finding !== id);
+      if (sf.accepted.length !== before) found = true;
+      if (!sf.accepted.length) delete sf.accepted;
+      if (!Object.keys(sf).length) delete d!.fixes![set];
+    }
+    if (!d || !found) throw new HttpError(404, 'This finding was not accepted.');
+    if (d.fixes && !Object.keys(d.fixes).length) delete d.fixes;
+    writeJson(file, d);
+    this.recount(d);
+    return { ok: true };
+  }
+
+  /** A person reverts a style fix: it is marked rejected (never made again) and its findings go to the review list. */
+  revertFix(b: Record<string, unknown>, by: string) {
+    if (this.s.runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+    const id = str(b.fix, 'fix', 40);
+    const file = this.decisionsPath();
+    const d = readJson<DecisionsFile>(file);
+    const hit = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.styles ?? []).filter((f) => fixId(set, f) === id))[0];
+    if (!d || !hit) throw new HttpError(404, 'No such style fix.');
+    if (hit.status === 'rejected') throw new HttpError(409, 'This fix is already reverted.');
+    hit.status = 'rejected';
+    hit.by = by;
+    hit.date = new Date().toISOString().slice(0, 10);
     writeJson(file, d);
     return { ok: true };
   }

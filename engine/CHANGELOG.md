@@ -4,6 +4,30 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### Check & fix that learns, AI fixes, agents, Drupal, several Figma files
+
+Measured on Ant Design and Carbon in `production-platform/13-hard-test.md`.
+
+- **`ds-sync check --fix` learns which fix works.** Several fix strategies (restate, exact, important, grow, stretch, pin), all using Figma's own values. A bandit chooses among them per kind of finding, from what the next measurement shows. Memory lives in `.ds-sync/brain/`: a strategy that failed on the same findings is not repeated, and the one that fixed them is tried first, for the same engine and Figma versions. The engine ships a prior (`brain/prior.json`). `ds-sync brain status | share | prior | reset`, and a Brain card in the app. On Ant, a second run made 19 attempts instead of 32 and wasted none instead of 13. On Carbon, three runs wasted 204, then 5, then 0 attempts. The shipped prior is built from both systems: 40 kinds of finding, counts only.
+- **`--ai`:** what the strategies leave goes to Claude Code, one capped call per component (`--budget`, `--budget-total`). Its fixes are kept only when the next measurement confirms them.
+- **Strokes and shadows** are compared on every layer. A fully transparent Figma stroke counts as none.
+- **The generator:**
+  - repeated nested instances are kept as separate layers, in Figma's order;
+  - negative item spacing works;
+  - a size set on a nested instance applies to that copy.
+- **Agents:**
+  - `ds-sync component <Name>`, `components` and `tokens` look things up in the generated Storybook;
+  - `ds-sync agents init` points an app's `AGENTS.md` at them;
+  - Web Components get `AGENTS.md`, `contract.json` and `custom-elements.json`;
+  - each component carries its accuracy from the last check.
+- **Drupal:** `ds-sync drupal` writes a theme of Single-Directory Components from the Web Components (`npm run build:lib`), plus a showcase module. `ds-sync drupal check` compares every showcase state with Storybook: upgraded, axe, pixels.
+- **Several Figma files** (`figma.files`, `tokenPrecedence`, `duplicates`): each file is read as one file is, then merged into one project view. Library instances are resolved by component key.
+- **Profile:** role, AI budget defaults, check rounds and "share learning" (off by default). Fixes, accepts and reverts record who did them.
+- **Story tests:** `npm run test:report` writes `test-results.json` with a compact reporter. Vitest's own JSON reporter fails on large design systems. A Figma mode runs only the components its tokens change.
+- **Fixes:**
+  - Web Components stories no longer write an empty attribute for an unset optional prop, which replaced the component's default (Carbon's Select field collapsed to 18 px);
+  - the visual check stops with a clear message when the Figma export has no renders, instead of reporting every variant as different.
+
 ### The ds-sync app: Material 3, projects, and Figma changes approved per component
 
 - **`ds-sync studio` opens the new ds-sync app**, built with Google Material 3 (Material Web components, a colour scheme generated from one seed colour, light, dark or the system's). Everything the studio did is still there.

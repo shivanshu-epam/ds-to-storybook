@@ -1,5 +1,7 @@
 # ds-sync architecture
 
+> **Newer:** the current design, December 2026, is [docs/architecture/HLD.md](docs/architecture/HLD.md), [LLD.md](docs/architecture/LLD.md) and one page per feature in [docs/architecture/features/](docs/architecture/features/README.md). This page describes the engine as of November 2026.
+
 How the tool works today (November 2026): what each part does, how data flows from Figma to a tested Storybook, and how the pull-request loop keeps it in sync. For goals, status and next steps see [PLAN.md](PLAN.md); for the original product strategy (written before the build) see [docs/STRATEGY.md](docs/STRATEGY.md).
 
 ## 1. The big picture

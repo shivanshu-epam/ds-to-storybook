@@ -57,6 +57,7 @@ cd ~/ds-sync-tool/engine && npm ci && npm run build && npm link
 5. **Changes from Figma.** A newer export, uploaded in the app or sent from the plugin, becomes a *change set*: what changed since the last sync, one item per component (and per variable collection), with the engine's own description of each change. Approve or reject each one (a rejection can carry a note), then **Apply**: the approved changes are generated, and everything else stays as it was in the last sync. The last sync (`ds-sync.baseline.json`, in the project folder, for git) then moves forward. A rejected change stays visible as drift on the Components and Sync pages.
 6. **Components, Sync, Quality.** Every generated component with its Figma source, props, open quality items and history; the versions (latest from Figma, last sync, generated code) with their history; the four quality gates.
 7. **AI proposals and the agent test.** Each has a spending cap you set. The agent test only runs after you plan it (free) and accept its total cap.
+8. **Settings.** **You:** your name and role. Fixes, accepts, reverts and decisions are recorded with your name; the CLI uses the same name, or `DS_SYNC_USER`. **Check & fix:** the rounds, whether AI is part of it and its budgets (per call and per run), and **Share learning**, which adds the brain's counts (no names or values) to the engine report you may send. It is off by default.
 
 **Review in Figma.** On a project's setup page, **Create pairing code** (valid 10 minutes, once). In the plugin's **Connection** tab, type it. The plugin then shows, in **Changes**, what changed since the last sync, per component; the designer approves or rejects each one there and presses **Send review**. The change set arrives in the app with their decisions ("approved in Figma"). An approval holds only for the content the designer saw: if the component changed after they approved it, it waits for a new decision. Without the app, **Save as .zip** keeps the review in a file you upload in the app. Details: [plugin/README.md](../plugin/README.md).
 
@@ -103,6 +104,28 @@ If you stay on the API without Enterprise, the plugin can export variables alone
 
 When Figma's API asks for a long wait (its limit for this token and file is used up), ds-sync stops at once and says how long. It never waits for hours.
 
+**4.4 Several Figma files.** Many design systems keep variables in one file, components in another and icons in a third, and place library components from one file in another. List each file under `figma.files` instead of `figma.fileKey`:
+
+```json
+"figma": {
+  "files": [
+    { "id": "foundations", "role": "foundations", "fileKey": "AbC…", "export": "exports/foundations.zip" },
+    { "id": "components", "role": "components", "fileKey": "DeF…", "export": "exports/components.zip" },
+    { "id": "icons", "role": "icons", "fileKey": "GhI…" }
+  ],
+  "tokenPrecedence": ["foundations", "components"],
+  "duplicates": "error"
+}
+```
+
+- **`id`:** your name for the file (letters, digits, `-`, `_`). **`role`:** `foundations`, `components`, `icons` or `patterns`; it sets the order files are read in. **`export`:** that file's plugin export (optional; without it, the API).
+- Each file is read exactly as a single file is. ds-sync then builds one project from them:
+  - **Library components are recognised by their component key.** A Card in the components file that places a Button from a library file renders the generated Button.
+  - **Variables:** when two files define the same token differently, the file first in `tokenPrecedence` wins (without it, the role order), and the conflict is listed.
+  - **A component two files define** stops the run (`"duplicates": "error"`, the default) or keeps the first one (`"prefer-first"`).
+- `.ds-sync/project.json` records which version of each file was read, the conflicts, and how many library instances were found. `ds-sync status` says which file changed since. In the app, the project's setup page lists the files.
+- A single `fileKey` (and `export`) keeps working as before. Not yet for several files: `ds-sync changes`, and per-file change sets in the app.
+
 ## 5. Generate
 
 **5.1 Discover** what is in the file:
@@ -140,7 +163,7 @@ Storybook opens at <http://localhost:6006> (the Web Components project uses port
 
 **All at once:** from this repository, `scripts/demo.sh <your project folder>` generates, runs the story tests, starts Storybook, runs the visual check and writes the quality report. Each step below can also run on its own.
 
-**The quality report:** `npx @shivanshu.mathur/ds-sync quality` (after the steps below, with the story tests saved by `npx vitest run --reporter=json --outputFile=test-results.json` in the Storybook folder). It writes the four accuracy gates as the Storybook's first page, *Introduction/Quality report*:
+**The quality report:** `npx @shivanshu.mathur/ds-sync quality` (after the steps below, with the story tests saved by `npm run test:report` in the Storybook folder, which writes `test-results.json`). It writes the four accuracy gates as the Storybook's first page, *Introduction/Quality report*:
 - **Complete:** every Figma item is in Storybook.
 - **Works:** the story tests pass, with axe.
 - **Looks right:** every variant matches Figma or its difference has a known cause.
@@ -194,14 +217,122 @@ It compares every Figma variant (Figma's own render) with the Storybook, pixel b
 **6.5 Scorecards and the audit.** Every component gets a scorecard: one status per fidelity measure (visual, variants, properties, nested consistency, interaction, tokens, accessibility, documentation, open decisions). It appears on its docs page, in `GENERATION-REPORT.md`, and in `scorecard.json`. There is no overall score: each measure is checked on its own. To include real test results:
 
 ```bash
-cd storybook && npx vitest run --reporter=json --outputFile=../.ds-sync/tests.json; cd ..
+cd storybook && npx vitest run --reporter=./.storybook/test-report.ts --outputFile.json=../.ds-sync/tests.json; cd ..
 ```
 
 ```bash
 ds-sync audit --tests .ds-sync/tests.json
 ```
 
+The generated project's reporter (`.storybook/test-report.ts`) writes Vitest's JSON format with each failure message cut to 8,000 characters. Vitest's own `--reporter=json` works too, but on a very large design system it can fail to write anything ("Invalid string length").
+
 The audit writes `.ds-sync/audit.md` (and a short `audit-summary.md`). If a visual check of the same Figma version exists, it uses that too. With `--strict` it exits with an error when any public component fails a measure, for use as a CI gate. The GitHub workflow adds the summary to each pull request.
+
+### Check & fix: every layer against Figma
+
+The visual check says *that* a variant differs. `ds-sync check` says *which layer and which property*, and fixes what it can by itself:
+
+```bash
+npx @shivanshu.mathur/ds-sync check --fix
+```
+
+**What it does**, round by round (3 rounds by default):
+1. Generates the Storybook.
+2. Opens every Figma variant in the browser.
+3. Measures each layer against what Figma says:
+   - size and position;
+   - padding, gap and corner radius;
+   - colours;
+   - text: font, size, weight, line height and letter spacing;
+   - whether the layer shows.
+4. Writes a **style fix** for each difference that Figma's own value can restate. A fix:
+   - applies only to the variants where Figma has that value;
+   - is written to `ds-sync.decisions.json`, under `"fixes"`.
+5. Generates again and measures again. A fix that changed nothing is removed. Every component is measured again, so a fix that broke something elsewhere shows up.
+
+It starts the React Storybook itself, or uses one that is already running (`--url http://localhost:6006`). Other options:
+- `--rounds <1–10>`;
+- `--only Button,Tag`;
+- `--strict`, which exits with an error unless every finding is fixed or explained (for CI).
+
+Without `--fix` it only measures.
+
+**In the app:** **Check & fix** in the project's Run card does the same, then runs the story tests, the visual check and the quality report.
+
+**What you get:**
+- **`ACCURACY.md`** next to the Storybook, and the **Accuracy** section on the app's Quality page. Per dimension (structure, layout, style, visual, behaviour, accessibility), each finding is one of:
+  - **fixed:** a style fix is in force;
+  - **explained:** the cause is known and not the generator's. For example, a font the browser does not have changes text sizes, or Figma's own colours fail contrast;
+  - **accepted:** a person accepted it as it is, with a reason;
+  - **open:** a real gap.
+
+  The Storybook is **accurate** when nothing is open; the quality report's **Matches Figma** gate says the same.
+- **Style fixes in force:** each one names its component, layer, property, Figma's value and what the Storybook had. **Revert** (in the app) marks it rejected and regenerates; a rejected fix is never made again. Its finding is then yours to decide.
+- **Accept as is:** for an open finding your team chooses to live with (a design choice, a difference not worth fixing). A reason is required; it is stored in `ds-sync.decisions.json` with who accepted it and when.
+- **The engine report** (`.ds-sync/check/engine-report.json`): the open findings the generator should handle, with only the structure needed to reproduce them. It stays on your machine; send it to the ds-sync team if you want those gaps fixed.
+
+Review `ds-sync.decisions.json` in your pull requests like any other change: each fix is one entry with its reason and date. Components built by the button, checkbox and accordion templates are not measured layer by layer yet; `ACCURACY.md` lists them.
+
+### How the fix loop learns (the brain)
+
+Restating Figma's value is not always the fix that works. A width can need the element to stop shrinking, a nested layer can need to fill its parent, a value can be overruled by a more specific rule. `check --fix` has several **fix strategies** for that, and it learns which one works for which kind of difference:
+
+| Strategy | What it writes |
+| --- | --- |
+| restate | Figma's value for the property (a size along the row also stops shrinking) |
+| exact | Figma's size as the size, minimum and maximum; the flex layout cannot change it |
+| important | Figma's value, marked to win over a state or a later rule |
+| grow | Fills what its siblings leave along the row (`flex: 1 1 0`), as Figma's *Fill* does |
+| stretch | Stretches across the row (`align-self: stretch`), as Figma's *Fill* does |
+| pin | A layer that hugs its content gets Figma's size, in the variants where it differs |
+| ai | Claude proposes a fix (optional, below) |
+| ask | Leaves it to a person |
+
+Every value is still Figma's own or follows from Figma's sizing (*Fixed*, *Hug*, *Fill*).
+
+**How it learns.**
+- Each difference is described by its **kind**: what is measured, the layer type, its sizing and the parent's layout. The kind holds no names or values.
+- For each kind, the brain keeps how often each strategy closed the difference (kept), changed nothing, or broke something else (removed).
+- It picks the strategy with the best record, while still trying the others now and then.
+- A strategy a person reverted counts strongly against it; one that keeps failing for a kind is not tried again, and the difference goes to a person.
+- It also remembers each difference itself. A strategy that failed on the same difference in an earlier run is not tried again, and the one that fixed it is tried first. This holds while the ds-sync version and the Figma version stay the same; after an upgrade or a new design, everything gets a fresh try.
+- The counts that ship with ds-sync can rule a strategy out on their own when they show it almost never works for that kind (20 tries or more, under 5% kept). Your project can still bring it back by seeing it work.
+
+This is a simple kind of reinforcement learning (a *bandit*). No model is trained, and nothing leaves your machine.
+
+**What it keeps** (`.ds-sync/brain/`):
+- `episodes.jsonl`: every attempt and its result;
+- `policy.json`: the counts per kind and strategy;
+- `promote.md`: kinds of difference one strategy closes reliably (10 tries or more, at least 90% kept). These are candidates to build into the generator itself.
+
+A new project starts from the counts that ship with ds-sync (at a low weight) and then learns from its own runs. Commit `.ds-sync/brain/` if you want CI runs to learn too.
+
+```bash
+ds-sync brain status      # what it learned: per kind of difference, the best strategy and its record
+ds-sync brain share       # .ds-sync/brain/share.json: the counts only, for you to send to the ds-sync team if you choose
+ds-sync brain reset --yes # forget this project's memory
+```
+
+In the app, the **Brain** card on the Quality page shows the attempts per round, what was learned and the candidates. **Revert** and **Accept as is** in the Accuracy section count too: a revert is the strongest "no", and an accepted difference is not tried again.
+
+### AI for what the strategies leave (optional)
+
+```bash
+ds-sync check --fix --ai --budget-total 2 --budget 0.3
+```
+
+For each component with differences the strategies could not close, Claude gets the evidence:
+- the differences, with Figma's and the Storybook's values;
+- the CSS rule of the layer;
+- up to five earlier attempts on the same kind of difference, kept and removed.
+
+It answers with style fixes, or says a difference is the design's. Its fixes:
+- go through the same measurement as every other strategy, and are **kept only if the next measurement confirms them**;
+- are listed `by: ai:<model>` in `ds-sync.decisions.json`, and can be reverted like any fix.
+
+A difference it calls the design's goes to a person; the AI never accepts one.
+
+Each call is capped (`--budget`, per component, default $0.30) and the run stops at `--budget-total`, which you must give. It needs Claude Code (`claude`) and your login or API key. To make AI part of **Check & fix** in the app, turn it on in Settings, with the budgets you want.
 
 ## 7. Keep it in sync (GitHub)
 
@@ -247,6 +378,14 @@ With `"sync": { "interpret": true }` and an `ANTHROPIC_API_KEY` repository secre
 - **`AGENTS.md`:** the rules and the component index. Copy it, or point to it, from the app's own `AGENTS.md` or `CLAUDE.md`.
 - **`contract.json`:** every component, its import, props and usage guidance.
 - **Storybook's MCP server:** while Storybook runs (`npm run storybook`), at `http://localhost:6006/mcp`. Connect it with `claude mcp add --transport http my-ds-storybook http://localhost:6006/mcp`. The agent then looks up the real props and usage with `docs-list` and `docs-show` instead of guessing, and checks its work with `test-run`.
+- **Accuracy per component.** `contract.json` and `AGENTS.md` say for each component whether it matches Figma (from the last `check`), so an agent knows which components it can trust as drawn.
+- **Lookups from the terminal** (no Figma calls, no Storybook needed):
+  - `ds-sync component Button`: the import, each prop and its values with their Figma source, the usage guidance and the accuracy (`--json` for agents);
+  - `ds-sync components`: every component, what it is for and whether it matches Figma;
+  - `ds-sync tokens primary`: tokens whose name or value matches, with the CSS variable and its value in each mode.
+- **In your app's repository:** `ds-sync agents init --from <generated Storybook folder>` adds a ds-sync section to the app's `AGENTS.md` (or `CLAUDE.md`): the rules, the lookups and the MCP address. Running it again updates only that section.
+
+The Web Components output has the same `AGENTS.md` and `contract.json`, plus `custom-elements.json` (the Custom Elements Manifest that editors and Storybook read). Its Storybook MCP server has the story and test tools; Storybook has no docs tools for Web Components, so agents read the two files instead.
 
 
 Both outputs are packages whose entry point is TypeScript source (`src/index.ts`), plus `tokens.css` and `tokens.json`. Use them from an app whose bundler compiles TypeScript (Vite, Next.js, Angular CLI, Vue CLI): reference the folder (for example `"my-design-system": "file:../storybook"` in the app's `package.json`, or a workspace in a monorepo), or publish it to your registry as is. ds-sync does not yet produce a precompiled library build.
@@ -275,6 +414,50 @@ import 'my-design-system-storybook/tokens.css';
 Every component's docs page shows the snippet for HTML, React, Vue, Angular and Svelte.
 
 **Themes and brands:** set the mode attributes on `<html>`, for example `<html data-theme="dark">`; the token CSS switches values.
+
+### Drupal
+
+ds-sync turns the Web Components into a Drupal theme of **Single-Directory Components** (Drupal 10.3 or 11), so site builders place the design system's components like any other.
+
+1. Generate the Web Components (`"target": "web-components"` or `"both"`), then build the library in that folder:
+
+   ```bash
+   cd storybook-web-components && npm install && npm run build:lib && cd ..
+   ```
+
+   This writes `dist/components.js` (every element, with Lit, in one ES module) and `dist/styles.css` (the fonts and tokens).
+2. Write the theme:
+
+   ```bash
+   ds-sync drupal --from storybook-web-components --dir drupal
+   ```
+
+   `drupal/<theme>/` is the theme. It has one component per element, under `components/<name>/`:
+   - **`<name>.component.yml`:** the props, from Figma's variant properties (`enum`), booleans and texts; and the slots, from the element's slots.
+   - **`<name>.twig`:** the element with its attributes; no logic of its own.
+
+   `drupal/ds_sync_showcase/` is a small module whose pages render every component in its default state and with each other value: `/ds-sync/showcase` and `/ds-sync/showcase/<component>`. Add `?Theme=Dark` (any Figma mode) to see a mode.
+3. Copy both into the site (`web/themes/custom/` and `web/modules/custom/`), then enable them (`drush theme:enable <theme>`, `drush en ds_sync_showcase`).
+4. In a template, place a component with Drupal's own syntax:
+
+   ```twig
+   {{ include('<theme>:button', { styleVariant: 'primary', buttonText: 'Save' }, with_context = false) }}
+   ```
+
+**Check that Drupal renders it as Storybook does.** With the site and the Web Components Storybook both running:
+
+```bash
+ds-sync drupal check --url http://localhost:8888 --storybook http://localhost:6007
+```
+
+For every showcase state it:
+- checks that the element upgraded;
+- runs axe on each page;
+- compares the pixels with the same state in Storybook.
+
+A state is **the same** when at most 2% of its pixels differ and the sizes match. It is **close** when at most 10% differ, or when the only difference is a pixel of offset or anti-aliasing (two renderers, not two designs). Otherwise it **differs**.
+
+The result is `.ds-sync/drupal/DRUPAL-PARITY.md`, with the differing images in `diff/`. `--only Button,Tag` limits it.
 
 ## 9. Optional: with Claude
 

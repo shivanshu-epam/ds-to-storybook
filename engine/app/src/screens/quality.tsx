@@ -1,11 +1,13 @@
-// Quality: the four gates (complete, works, looks right, sourced) as rings with their trend, everything still open in
-// each, and the history.
+// Quality: the gates (complete, works, looks right, sourced, matches Figma) as rings with their trend, everything still
+// open in each, the accuracy account from Check & fix, and the history.
 import { useState } from 'react';
 
 import type { ProjectState, QualityRow } from '../api.ts';
 import { useApi, useApp } from '../store.tsx';
 import { Banner, Button, Card, Empty, GATE_NAMES, GATE_STATUS, Inline, Loading, PageHeader, Status, when } from '../ui.tsx';
 import { gateTone, ratio, Spark } from '../viz.tsx';
+import { AccuracySection } from './accuracy.tsx';
+import { BrainSection } from './brain.tsx';
 import { GateTile, runJob } from './overview.tsx';
 
 const ABOUT: Record<string, string> = {
@@ -13,6 +15,7 @@ const ABOUT: Record<string, string> = {
   works: 'Every story renders, its interactions pass, and it is accessible, in every Figma mode.',
   looks: 'Every variant looks like Figma\'s render (pixel comparison).',
   sourced: 'Every value in the code comes from a Figma variable or style.',
+  accurate: 'Every difference from Figma, layer by layer, is fixed or explained (Check & fix).',
 };
 
 export function QualityScreen({ id }: { id: string }) {
@@ -55,6 +58,8 @@ export function QualityScreen({ id }: { id: string }) {
               </Card>
             );
           })}
+          <AccuracySection id={id} running={running} canRun={!!s.config} />
+          <BrainSection id={id} />
           <div className="row wrap">
             {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Quality report in Storybook</Button>}
             {s.visual && <Button kind="text" icon="open_in_new" href={`/files/p/${id}/visual/report.html`} target="_blank">Visual report</Button>}

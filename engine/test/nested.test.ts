@@ -110,5 +110,10 @@ describe('nested components (fidelity steps 1-4)', () => {
     const itemCode = itemWc.files.find((f) => /AccordionItem\/ds-[a-z-]+\.ts$/.test(f.path))!.content;
     expect(itemCode).toContain('.leading=${this.leading}');
     expect(itemCode).toMatch(/leading: \{ type: String/);
+    // The stories leave an unset exposed prop off the element: Lit writes undefined as an empty attribute, which would
+    // replace the nested instance's own default with '' (Carbon's Select field collapsed to 18px).
+    const itemStories = itemWc.files.find((f) => f.path.endsWith('.stories.ts'))!.content;
+    expect(itemStories).toContain('leading=${args.leading ?? nothing}');
+    expect(itemStories).toMatch(/^import \{ html, nothing \} from 'lit';$/m);
   });
 });

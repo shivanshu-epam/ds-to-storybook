@@ -1,23 +1,25 @@
-// The quality report: the four accuracy gates of a generated Storybook, from the results already on disk, as one page
+// The quality report: the accuracy gates of a generated Storybook, from the results already on disk, as one page
 // at the top of the Storybook (Introduction/Quality report) and as QUALITY.md / quality.json next to it.
 //
 //   Complete     every Figma property, value and designed variant is in Storybook, or reviewed as not needed
 //   Works        every story renders, its interactions pass, and axe finds no violations, in every Figma mode
 //   Looks right  every designed variant matches Figma's render, or its difference has a known cause
 //   Sourced      every description and usage sentence comes from Figma, code or a person's accepted decision
+//   Matches      every layer of every variant matches Figma (ds-sync check), or its difference is fixed or explained
 //
-// It reads, never recomputes: doc specs (generate), a Vitest JSON report (npx vitest run --reporter=json), the visual
+// It reads, never recomputes: doc specs (generate), a Vitest JSON report (npm run test:report in the generated project), the visual
 // check's summary (ds-sync visual), the docs gate's baseline, and the decisions file.
 import { rebuilt, type AgentTestSummary } from '../agenttest/agenttest.ts';
 import type { CheckResult } from '../docspec/check.ts';
 import type { DocSpec } from '../docspec/types.ts';
 import type { DecisionsFile } from '../decisions/decisions.ts';
 import { RENDERER_CAUSES, type Cause } from '../visual/visual.ts';
+import { DIMENSIONS, type Accuracy } from '../check/findings.ts';
 
 export type GateStatus = 'pass' | 'fail' | 'not run';
 
 export interface Gate {
-  id: 'complete' | 'works' | 'looks' | 'sourced';
+  id: 'complete' | 'works' | 'looks' | 'sourced' | 'accurate';
   title: string;
   status: GateStatus;
   /** The headline number, e.g. "43/44 components". */
@@ -40,6 +42,8 @@ export interface QualityInput {
   sets?: string[];
   /** The last agent build test (ds-sync agent-test): shown for information, not a gate, as it costs money to run. */
   agents?: AgentTestSummary;
+  /** The accuracy account (ds-sync check, with the story tests and the visual check). */
+  accuracy?: Accuracy;
 }
 
 /** One line per run of the last agent build test, or nothing. */
@@ -93,7 +97,7 @@ export function qualityGates(x: QualityInput): Gate[] {
       details: ['Every story renders and runs its interactions, and axe checks accessibility, once per Figma mode.'],
       open: [...new Map(failed.map((f) => [`${comp(f.file)} › ${f.title ?? f.fullName}: ${why(f.failureMessages?.[0])}`, 1])).keys()].slice(0, 20),
     });
-  } else gates.push({ id: 'works', title: 'Works', status: 'not run', value: 'not run', details: ['Run the story tests: npx vitest run --reporter=json --outputFile=test-results.json'], open: [] });
+  } else gates.push({ id: 'works', title: 'Works', status: 'not run', value: 'not run', details: ['Run the story tests in the Storybook folder: npm run test:report (writes test-results.json)'], open: [] });
 
   // Looks right.
   const vis = x.visual?.version === x.figma.version ? x.visual.results ?? [] : [];
@@ -136,6 +140,23 @@ export function qualityGates(x: QualityInput): Gate[] {
     ],
     open: proposed ? [`${proposed} decision(s) proposed by AI and not yet reviewed: ds-sync decisions accept --only <set>, after reading them in ds-sync.decisions.json`] : [],
   });
+
+  // Matches Figma, layer by layer: every finding of ds-sync check, the story tests and the visual check is fixed or explained.
+  const acc = x.accuracy?.figma.version === x.figma.version ? x.accuracy : undefined;
+  if (acc) {
+    const open = acc.findings.filter((f) => f.status === 'open');
+    const closed = acc.findings.length - open.length;
+    const fixed = acc.findings.filter((f) => f.status === 'fixed').length;
+    gates.push({
+      id: 'accurate', title: 'Matches Figma', status: open.length ? 'fail' : 'pass',
+      value: acc.findings.length ? `${closed}/${acc.findings.length} findings fixed or explained` : 'no differences found',
+      details: [
+        ...DIMENSIONS.filter(({ id }) => acc.dimensions[id].run).map(({ id, title, unit }) => { const d = acc.dimensions[id]; return `${title}: ${d.matching}/${d.checked} ${unit} match; ${d.fixed} fixed, ${d.explained + d.accepted} explained, ${d.open} open`; }),
+        `Style fixes in force: ${acc.fixes.length} (${fixed} finding${fixed === 1 ? '' : 's'} fixed), in ds-sync.decisions.json. The full account: ACCURACY.md`,
+      ],
+      open: open.slice(0, 25).map((f) => `${f.component}${f.layer ? ` › ${f.layer}` : ''}${f.variant ? ` (${f.variant})` : ''}: ${f.property}, Figma ${f.expected ?? '—'}, Storybook ${f.actual ?? '—'}`),
+    });
+  } else gates.push({ id: 'accurate', title: 'Matches Figma', status: 'not run', value: 'not run', details: ['Measure every layer of every variant against Figma, and fix what Figma\'s own values can restate: ds-sync check --fix (Check & fix in the app).'], open: [] });
   return gates;
 }
 
@@ -172,7 +193,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # Quality report
 
-<p>${s(`${x.name}: Figma file "${x.figma.fileName ?? x.figma.fileKey}", version ${x.figma.version}. Four gates decide whether this Storybook is an accurate copy of the Figma design system.`)}</p>
+<p>${s(`${x.name}: Figma file "${x.figma.fileName ?? x.figma.fileKey}", version ${x.figma.version}. These gates decide whether this Storybook is an accurate copy of the Figma design system.`)}</p>
 
 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '16px 0' }}>
 ${gates.map(card).join('\n')}

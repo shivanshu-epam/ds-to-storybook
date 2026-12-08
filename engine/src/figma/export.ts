@@ -37,8 +37,9 @@ export interface ExportManifest {
   exportedAt: string;
   /** Page ids, in document order, with their file in the zip. */
   pages: { id: string; name: string; file: string }[];
-  components: Record<string, { key: string; name: string; componentSetId?: string; description?: string }>;
-  componentSets: Record<string, { key: string; name: string; description?: string }>;
+  /** remote: a library component from another Figma file (found there by its key). */
+  components: Record<string, { key: string; name: string; componentSetId?: string; description?: string; remote?: boolean }>;
+  componentSets: Record<string, { key: string; name: string; description?: string; remote?: boolean }>;
   /** Local styles, keyed by style id, and their definitions (a node carrying the style's paint, text or effect). */
   styles: Record<string, StyleMeta>;
   styleNodes: Record<string, FigmaNode>;

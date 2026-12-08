@@ -1,6 +1,14 @@
 # ds-sync Production Platform: blueprint
 
-> **Status:** architecture and research only (7 Dec 2026). Nothing here is implemented yet. The existing engine, studio, plugin and outputs are unchanged.
+> **Status:** architecture and research (7 Dec 2026). Built since 8 Dec (see [12-customer-solution.md](12-customer-solution.md)):
+> - the validation and fix loop, with a brain that learns which fix works;
+> - the AI tier;
+> - agent-ready lookups;
+> - the profile;
+> - several Figma files;
+> - Drupal.
+>
+> Measured in [13-hard-test.md](13-hard-test.md). Hosting and sign-in are not implemented yet.
 > **Scope:** turn the existing ds-sync engine and local studio into a production design-system sync platform: **Figma ↔ application ↔ GitHub ↔ Storybook → Drupal**, plus code → Figma where Figma allows it.
 
 ## Read in this order
@@ -10,9 +18,11 @@
 | 1 | [02-existing-system/current-state-assessment.md](02-existing-system/current-state-assessment.md) | What exists today, checked against the code |
 | 2 | [01-product-definition/product-vision.md](01-product-definition/product-vision.md) | What we are building and for whom |
 | 3 | [04-architecture/target-architecture.md](04-architecture/target-architecture.md) | The target system, existing vs new |
-| 4 | [10-decisions-and-risks/architecture-decision-records.md](10-decisions-and-risks/architecture-decision-records.md) | The 14 decisions and what would change them |
+| 4 | [10-decisions-and-risks/architecture-decision-records.md](10-decisions-and-risks/architecture-decision-records.md) | The 20 decisions and what would change them |
 | 5 | [09-implementation/mvp-scope.md](09-implementation/mvp-scope.md) | What to build first |
 | 6 | [10-decisions-and-risks/open-questions.md](10-decisions-and-risks/open-questions.md) | What only you (or a customer) can answer |
+| 7 | [12-customer-solution.md](12-customer-solution.md) | The self-service product: the 11 brainstorm points, what was decided on 8 Dec 2026, what was built |
+| 8 | [13-hard-test.md](13-hard-test.md) | What works and how well, measured on Ant Design and Carbon; what breaks; what to improve next |
 
 ## Headline recommendations
 
@@ -32,6 +42,9 @@
 | Agents | No new MCP server. Reuse Storybook MCP/skills and the existing Claude plugin; add at most 2 new AI roles | ADR-012 |
 | Drupal | **SDC wrappers around the existing Lit Web Components** (+ tokens); native Twig later | ADR-013 |
 | GitHub | A **GitHub App** for branches/PRs/webhooks; checks keep running in the customer's Actions | ADR-014 |
+| Frameworks | Angular and Vue as **generated wrappers over the Web Components core** | ADR-015 |
+| Fixing | The fix loop and AI write **decisions and overrides only**; fixes that restate Figma's value apply automatically and can be reverted | ADR-016 |
+| Accuracy | **Every finding fixed or explained**, per dimension | ADR-017 |
 
 ## Folder map
 
@@ -48,6 +61,8 @@
 | [09-implementation](09-implementation/) | Roadmap, MVP, backlog, acceptance criteria, testing |
 | [10-decisions-and-risks](10-decisions-and-risks/) | ADRs, risks, open questions |
 | [11-future-capabilities](11-future-capabilities/) | Existing software → Storybook |
+| [12-customer-solution.md](12-customer-solution.md) | The self-service product: decisions of 8 Dec 2026, and what was built |
+| [13-hard-test.md](13-hard-test.md) | The hard test of 8 Dec 2026: results, what breaks, what next |
 
 ## Conventions
 

@@ -66,6 +66,8 @@ export interface RoleDef {
   shapeGroup?: boolean;
   /** An icon inside such a shape: it takes the shape's colour. */
   inheritColor?: boolean;
+  /** Figma overlaps this layer's children (negative item spacing) in some variant: see "--ds-overlap-x/y". */
+  overlap?: boolean;
   /** Position among its siblings in a variant, when Figma reorders them between variants (CSS order). */
   order?: (v: IRVariant) => number | undefined;
   /**
@@ -313,8 +315,18 @@ function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenR
     const v = (x: IRValue<number> | undefined, h: string[]) => length(r, x, [...h, 'space'], weak) ?? '0';
     out.padding = [v(s.paddingTop, ['block', 'stack', 'inset']), v(s.paddingRight, ['inline', 'inset']), v(s.paddingBottom, ['block', 'stack', 'inset']), v(s.paddingLeft, ['inline', 'inset'])].join(' ');
   }
-  const gap = length(r, s.itemSpacing, vertical ? ['stack', 'gap', 'space'] : ['inline', 'gap', 'space'], weak);
-  if (gap) out.gap = gap;
+  // CSS gap cannot be negative. Figma's overlap (avatars stacked 12px over each other) becomes gap 0 and a negative
+  // margin on every item after the first: the template adds "> * + *" rules that read these custom properties.
+  const spacing = s.itemSpacing?.value ?? 0;
+  if (spacing < 0) out.gap = '0';
+  else {
+    const gap = length(r, s.itemSpacing, vertical ? ['stack', 'gap', 'space'] : ['inline', 'gap', 'space'], weak);
+    if (gap) out.gap = gap;
+  }
+  if (role.overlap) {
+    out['--ds-overlap-x'] = spacing < 0 && !vertical ? px(spacing) : '0px';
+    out['--ds-overlap-y'] = spacing < 0 && vertical ? px(spacing) : '0px';
+  }
   if (s.layoutMode) out['flex-direction'] = s.layoutMode === 'VERTICAL' ? 'column' : 'row';
   if (role.fixedSize && s.width) out.width = px(s.width);
   if (role.fixedSize && s.height) out.height = px(s.height);
@@ -374,6 +386,11 @@ export function generateStyles(variants: IRVariant[], model: StyleModel, resolve
   interface Rule { role: string; axes: Record<string, string>; decls: Record<string, string> }
   const rules: Rule[] = [];
   const dependencies: Record<string, string[]> = {};
+  // Rules apply in this order (see "ordered" below): fewer conditions first, states last.
+  const weight = (r: Rule) => model.stateAxes.filter((sa) => r.axes[sa.figma] !== undefined && sa.states[r.axes[sa.figma]!] !== null).length * 100 + Object.keys(r.axes).length;
+  // Whether a rule reaches a variant. A base state has no selector, so a rule for it reaches every state.
+  const stateOf = new Map(model.stateAxes.map((sa) => [sa.figma, sa]));
+  const reaches = (r: Rule, v: IRVariant) => Object.entries(r.axes).every(([a, val]) => v.values[a] === val || stateOf.get(a)?.states[val] === null);
 
   for (const role of model.roles) {
     const rows = table.get(role.role)!;
@@ -435,9 +452,47 @@ export function generateStyles(variants: IRVariant[], model: StyleModel, resolve
         }
         emit(axes, value);
       }
+      // Check the rules as the browser applies them: each variant must end up with its own value. A rule for the base
+      // state (State=Enabled) has no state condition, so it also reaches Hover, Disabled, Skeleton…: a value Figma sets
+      // on the base state only (padding 8 on Enabled) would spread to the other states. Those variants get a rule of
+      // their own, which restates their value, or resets it where Figma sets none.
+      if (model.stateAxes.length) {
+        const reset = prop === 'display' ? 'revert' : 'unset';
+        let fixes = 0;
+        for (let round = 0; round < 3; round++) {
+          const mine = rules.map((r, k) => ({ r, k })).filter(({ r }) => r.role === role.role && prop in r.decls).sort((a, b) => weight(a.r) - weight(b.r) || a.k - b.k);
+          let fixed = 0;
+          usable.forEach((v, i) => {
+            let got = EMPTY;
+            for (const { r } of mine) if (reaches(r, v)) got = r.decls[prop]!;
+            const want = values[i]!;
+            if (got === want || (want === EMPTY && (got === EMPTY || got === reset))) return;
+            emit({ ...v.values }, want === EMPTY ? reset : want);
+            fixed++;
+          });
+          fixes += fixed;
+          if (!fixed) break;
+        }
+        if (fixes) dependencies[`${role.role}.${prop}`] = [...dependencies[`${role.role}.${prop}`]!, `+${fixes} state override${fixes > 1 ? 's' : ''}`];
+      }
     }
   }
 
+  const selectorFor = (rule: Rule) => ruleSelector(model, rule.role, rule.axes);
+
+  const ordered = rules.sort((a, b) => weight(a) - weight(b) || model.roles.findIndex((x) => x.role === a.role) - model.roles.findIndex((x) => x.role === b.role));
+
+  const css = ordered
+    .map((r) => `${selectorFor(r)} {\n${Object.entries(r.decls).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`)
+    .join('\n\n');
+  return { css: css + '\n', dependencies };
+}
+
+/**
+ * The selector of a rule for one role under some Figma axis values (variant values become data attributes, state values
+ * their selectors), as generateStyles writes it: conditions inside :where(), so every rule for a role weighs the same.
+ */
+export function ruleSelector(model: StyleModel, role: string, axes: Record<string, string>): string {
   const roleDef = new Map(model.roles.map((r) => [r.role, r]));
   const ancestors = (role: string): string[] => {
     const out: string[] = [];
@@ -452,45 +507,36 @@ export function generateStyles(variants: IRVariant[], model: StyleModel, resolve
   // Conditions sit inside :where(), which has zero specificity: every rule for a part weighs the same,
   // so source order alone decides (base, then variant overrides, then states).
   const where = (s: string) => (s ? `:where(${s})` : '');
-  const selectorFor = (rule: Rule): string => {
-    const rootClass = model.rootClass ?? 'root';
-    let attrs = '';
-    for (const axis of model.axes) {
-      const v = rule.axes[axis.figma];
-      if (v !== undefined) attrs += `[data-${axis.attr}="${axis.values[v] ?? v}"]`;
-    }
-    const conds: StateSelector[] = [];
-    for (const sa of model.stateAxes) {
-      const v = rule.axes[sa.figma];
-      const sel = v !== undefined ? sa.states[v] : null;
-      if (sel && sel !== 'skip') conds.push(sel);
-    }
-    const onRoot = conds.filter((c) => c.target === 'root').map((c) => c.selector).join('');
-    const others = conds.filter((c) => c.target !== 'root');
-    const root = `.${rootClass}${where(attrs + onRoot)}`;
-    if (rule.role === 'root') return root + where(others.map((c) => `:has(.${c.target}${c.selector})`).join(''));
-    const innerOf = model.roles.find((x) => x.role === rule.role)?.inner;
-    if (innerOf) {
-      // React: the nested component marks its layers with data-layer. Web Components: with part, reached through ::part.
-      const base = root + where(others.map((c) => `:has(.${c.target}${c.selector})`).join('')) + ` .${innerOf.host}`;
-      return `${base} [data-layer="${innerOf.layer}"], ${base} ::part(${innerOf.layer})`;
-    }
-    const chain = [...ancestors(rule.role)].reverse();
-    const inChain = others.filter((c) => c.target === rule.role || chain.includes(c.target));
-    const outside = others.filter((c) => !inChain.includes(c));
-    let sel = root + where(outside.map((c) => `:has(.${c.target}${c.selector})`).join(''));
-    const targets = new Map(inChain.map((c) => [c.target, c.selector]));
-    // Only the nearest in-chain targets need to appear; intermediate ancestors are implicit.
-    for (const anc of chain) if (targets.has(anc)) sel += ` .${anc}${where(targets.get(anc)!)}`;
-    sel += ` .${rule.role}${where(targets.get(rule.role) ?? '')}`;
-    return sel;
-  };
-
-  const weight = (r: Rule) => model.stateAxes.filter((sa) => r.axes[sa.figma] !== undefined && sa.states[r.axes[sa.figma]!] !== null).length * 100 + Object.keys(r.axes).length;
-  const ordered = rules.sort((a, b) => weight(a) - weight(b) || model.roles.findIndex((x) => x.role === a.role) - model.roles.findIndex((x) => x.role === b.role));
-
-  const css = ordered
-    .map((r) => `${selectorFor(r)} {\n${Object.entries(r.decls).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}`)
-    .join('\n\n');
-  return { css: css + '\n', dependencies };
+  const rule = { role, axes };
+  const rootClass = model.rootClass ?? 'root';
+  let attrs = '';
+  for (const axis of model.axes) {
+    const v = rule.axes[axis.figma];
+    if (v !== undefined) attrs += `[data-${axis.attr}="${axis.values[v] ?? v}"]`;
+  }
+  const conds: StateSelector[] = [];
+  for (const sa of model.stateAxes) {
+    const v = rule.axes[sa.figma];
+    const sel = v !== undefined ? sa.states[v] : null;
+    if (sel && sel !== 'skip') conds.push(sel);
+  }
+  const onRoot = conds.filter((c) => c.target === 'root').map((c) => c.selector).join('');
+  const others = conds.filter((c) => c.target !== 'root');
+  const root = `.${rootClass}${where(attrs + onRoot)}`;
+  if (rule.role === 'root') return root + where(others.map((c) => `:has(.${c.target}${c.selector})`).join(''));
+  const innerOf = model.roles.find((x) => x.role === rule.role)?.inner;
+  if (innerOf) {
+    // React: the nested component marks its layers with data-layer. Web Components: with part, reached through ::part.
+    const base = root + where(others.map((c) => `:has(.${c.target}${c.selector})`).join('')) + ` .${innerOf.host}`;
+    return `${base} [data-layer="${innerOf.layer}"], ${base} ::part(${innerOf.layer})`;
+  }
+  const chain = [...ancestors(rule.role)].reverse();
+  const inChain = others.filter((c) => c.target === rule.role || chain.includes(c.target));
+  const outside = others.filter((c) => !inChain.includes(c));
+  let sel = root + where(outside.map((c) => `:has(.${c.target}${c.selector})`).join(''));
+  const targets = new Map(inChain.map((c) => [c.target, c.selector]));
+  // Only the nearest in-chain targets need to appear; intermediate ancestors are implicit.
+  for (const anc of chain) if (targets.has(anc)) sel += ` .${anc}${where(targets.get(anc)!)}`;
+  sel += ` .${rule.role}${where(targets.get(rule.role) ?? '')}`;
+  return sel;
 }

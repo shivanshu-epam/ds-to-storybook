@@ -7,7 +7,8 @@ import type { Measure, MeasureStatus, Scorecard } from '../generate/scorecard.ts
 
 export interface TestTally { passed: number; failed: number; contrast: number; behaviour: number; other: number }
 
-/** Story-test results per component from a Vitest JSON report (npx vitest run --reporter=json --outputFile=<file>). */
+/** Story-test results per component from a Vitest JSON report (the generated project's npm run test:report, or Vitest's
+ * --reporter=json). */
 export function testTallies(file: string): Map<string, TestTally> {
   const json = JSON.parse(readFileSync(file, 'utf8')) as { testResults?: { name: string; assertionResults?: { status: string; failureMessages?: string[] }[] }[] };
   const out = new Map<string, TestTally>();

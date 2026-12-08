@@ -95,8 +95,8 @@ export interface FileResponse {
   version: string;
   lastModified: string;
   document: FigmaNode;
-  components?: Record<string, { key: string; name: string; componentSetId?: string }>;
-  componentSets?: Record<string, { key: string; name: string; description?: string }>;
+  components?: Record<string, { key: string; name: string; componentSetId?: string; remote?: boolean }>;
+  componentSets?: Record<string, { key: string; name: string; description?: string; remote?: boolean }>;
 }
 
 export interface NodesResponse {
@@ -106,8 +106,8 @@ export interface NodesResponse {
   nodes: Record<string, {
     document: FigmaNode;
     styles?: Record<string, StyleMeta>;
-    components?: Record<string, { key: string; name: string; componentSetId?: string }>;
-    componentSets?: Record<string, { key: string; name: string; description?: string }>;
+    components?: Record<string, { key: string; name: string; componentSetId?: string; remote?: boolean }>;
+    componentSets?: Record<string, { key: string; name: string; description?: string; remote?: boolean }>;
   } | null>;
 }
 

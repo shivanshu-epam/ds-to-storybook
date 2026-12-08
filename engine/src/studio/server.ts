@@ -12,6 +12,7 @@
  * (owner-only, git-ignored) and never sent back to the page. /plugin/* is the one exception for the Figma plugin's
  * null-origin iframe: CORS "*", and a bearer token from pairing (see plugin-api.ts).
  */
+import { readProfile, ROLES, saveProfile } from './profile.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { spawn as nodeSpawn } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
@@ -169,6 +170,8 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (m === 'GET' && sub === '/jobs') return send(res, 200, store.jobs(c.id, 50));
     if (m === 'GET' && sub === '/quality/history') return send(res, 200, store.quality(c.id, 50));
     if (m === 'GET' && sub === '/pairing') return send(res, 200, { connections: store.pluginConnections(c.id) });
+    if (m === 'GET' && sub === '/findings') return send(res, 200, c.findings());
+    if (m === 'GET' && sub === '/brain') return send(res, 200, c.brain());
     if (m === 'GET' && sub === '/changesets') {
       return send(res, 200, store.changeSets(c.id, 50).map((x) => {
         const items = store.items(x.id);
@@ -266,6 +269,30 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         }
       }
       case '/storybook/stop': storybook.stop(); return send(res, 200, { ok: true });
+      // A person's decisions on the accuracy account: kept in the decisions file, with their name.
+      case '/findings/accept': {
+        const r = c.acceptFinding(b, me());
+        store.event(c.id, me(), 'check.accepted', `${me()} accepted a difference from Figma as it is.`);
+        runner.emit('state', { projectId: c.id });
+        return send(res, 200, r);
+      }
+      case '/findings/reopen': {
+        const r = c.reopenFinding(b);
+        store.event(c.id, me(), 'check.reopened', `${me()} reopened an accepted difference.`);
+        runner.emit('state', { projectId: c.id });
+        return send(res, 200, r);
+      }
+      case '/fixes/revert': {
+        const r = c.revertFix(b, me());
+        store.event(c.id, me(), 'check.reverted', `${me()} reverted a style fix; its differences go to review.`);
+        // The fix leaves the CSS when the Storybook is generated again; the account is recounted after it.
+        try {
+          return send(res, 202, { ...r, job: startJob('generate', [...c.plan('generate', {}), ...c.plan('quality', {})], c.id) });
+        } catch (err) {
+          if (err instanceof Busy) return send(res, 200, { ...r, job: null });
+          throw err;
+        }
+      }
       case '/pairing': {
         const r = store.pairingCode(c.id);
         store.event(c.id, me(), 'plugin.code', 'A pairing code for the Figma plugin was created.');
@@ -377,7 +404,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
-      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { name: me(), seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
+      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);
       switch (path) {
@@ -389,6 +416,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
           const theme = str(b.theme, 'theme', 10);
           if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #5A6596.');
           if (theme && !['light', 'dark', 'system'].includes(theme)) throw new HttpError(400, 'theme must be light, dark or system.');
+          try { saveProfile(store, b); } catch (err) { throw new HttpError(400, err instanceof Error ? err.message : String(err)); }
           if (name !== undefined) store.setSetting('name', name.trim());
           if (seed) store.setSetting('seed', seed);
           if (theme) store.setSetting('theme', theme);
