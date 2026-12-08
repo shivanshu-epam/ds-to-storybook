@@ -38,6 +38,9 @@ export async function pluginRoute(req: IncomingMessage, res: ServerResponse, pat
   const out = (status: number, data: unknown) => send(res, status, data, CORS);
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
 
+  // How the plugin finds the app: it asks each port from 4600 to 4609 (the app takes the first free one).
+  if (req.method === 'GET' && path === '/plugin/hello') return out(200, { app: 'ds-sync' });
+
   if (req.method === 'POST' && path === '/plugin/pair') {
     failures = failures.filter((t) => t > Date.now() - 10 * 60_000);
     if (failures.length >= 20) throw new HttpError(429, 'Too many wrong codes. Wait a few minutes, then create a new code in the app.');

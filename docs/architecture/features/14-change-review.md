@@ -27,7 +27,8 @@ sequenceDiagram
   actor Engineer
   Engineer->>S: Setup → Create pairing code (10 min, once)
   Designer->>Plugin: Connection tab → code
-  Plugin->>S: POST /plugin/pair
+  Plugin->>S: GET /plugin/hello on ports 4600–4609 (which apps run?)
+  Plugin->>S: POST /plugin/pair (each app that answered, until one knows the code)
   S-->>Plugin: bearer token (this project only)
   Plugin->>S: GET /plugin/baseline (fingerprints)
   Plugin->>Plugin: scan pages, compare fingerprints

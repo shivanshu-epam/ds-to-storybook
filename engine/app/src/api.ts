@@ -159,6 +159,7 @@ export type FindingStatus = 'open' | 'fixed' | 'explained' | 'accepted';
 export type FindingClass = 'generator' | 'design' | 'renderer' | 'needs-decision';
 export interface Finding {
   id: string; dimension: string; component: string; set?: string; variant?: string; layer?: string; property: string;
+  nodeId?: string; values?: Record<string, string>; copy?: number; type?: string;
   expected?: string; actual?: string; class: FindingClass; fix: 'override' | 'none'; status: FindingStatus; reason: string;
 }
 export interface DimensionCount { checked: number; matching: number; fixed: number; explained: number; accepted: number; open: number; run: boolean }
@@ -170,6 +171,8 @@ export interface StyleFixRow {
 export interface AcceptedRow { set: string; component: string; finding: string; reason: string; summary?: string; by?: string; date: string }
 export interface FindingsInfo {
   accuracy: { figma: { fileKey: string; version: string }; date: string; accurate: boolean; dimensions: Record<string, DimensionCount>; findings: Finding[]; notChecked: { name: string; reason: string }[] } | null;
+  /** Per Figma variant (node id): the visual check's renders, when it ran with Figma's renders. */
+  renders?: Record<string, { figma?: string; code?: string; diff?: string; pct?: number }>;
   fixes: StyleFixRow[];
   accepted: AcceptedRow[];
   run: { date: string | null; rounds: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped: string | null; added: number; removed: number } | null;

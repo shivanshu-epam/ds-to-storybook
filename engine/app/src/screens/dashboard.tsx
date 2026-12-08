@@ -2,11 +2,11 @@
 // the totals across them, and what happened recently.
 import { useEffect, useState } from 'react';
 
-import { post, type EventRow, type ProjectSummary } from '../api.ts';
+import { api, post, type EventRow, type ProjectSummary } from '../api.ts';
 import { go, href, useRoute } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import {
-  ago, Button, Dialog, Empty, folderName, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
+  ago, Banner, Button, Dialog, Empty, folderName, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
 } from '../ui.tsx';
 import { GateRing, Pipeline, type Stage, Stat } from '../viz.tsx';
 
@@ -142,6 +142,24 @@ function Activity() {
   return data ? <Feed events={data} /> : <Loading />;
 }
 
+/** Once, until done or dismissed: open the app with a double-click next time. */
+function LauncherHint() {
+  const { toast } = useApp();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem('ds-sync.launcherHint') === 'no') return;
+    void api<{ exists: boolean }>('/api/launcher').then((l) => setShow(!l.exists)).catch(() => {});
+  }, []);
+  if (!show) return null;
+  const create = async () => { try { await post('/api/launcher'); toast('Saved on your Desktop. Double-click it next time to open ds-sync.'); setShow(false); } catch (e) { toast((e as Error).message); } };
+  const later = () => { localStorage.setItem('ds-sync.launcherHint', 'no'); setShow(false); };
+  return (
+    <Banner tone="info" icon="desktop" action={<><Button kind="text" onClick={later}>Not now</Button><Button kind="tonal" icon="desktop" onClick={() => void create()}>Create on Desktop</Button></>}>
+      <b>Next time, open ds-sync with a double-click.</b> A file on your Desktop starts this app, no terminal needed.
+    </Banner>
+  );
+}
+
 export function Dashboard() {
   const { projects } = useApp();
   const route = useRoute();
@@ -156,6 +174,7 @@ export function Dashboard() {
   return (
     <>
       <PageHeader title="Projects" tip="Design systems this app keeps in sync with Figma, on this computer." actions={<Button icon="add" onClick={() => setAdding(true)}>Add project</Button>} />
+      <LauncherHint />
       {!projects ? <Loading /> : projects.length === 0 ? (
         <Empty icon="folder_open" title="No projects yet" action={<Button icon="add" onClick={() => setAdding(true)}>Add project</Button>}>Add a design system's folder to start.</Empty>
       ) : (

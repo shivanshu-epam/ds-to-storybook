@@ -43,6 +43,8 @@ Use a **new, empty folder** for the test, for example `~/ds-test/carbon-e2e`. Do
 mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 ```
 
+**The terminal is needed once.** After the first `ds-sync studio` (step 2.1), the app offers **Create on Desktop**: a `ds-sync.command` file (Windows: `ds-sync.cmd`) that opens the app for this folder with a double-click. Everything after that is a button in the app. Double-clicking it while the app runs opens the running app instead of starting a second one.
+
 ---
 
 ## 1. Export from Figma (feature: Figma input)
@@ -63,14 +65,16 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 2.1 | In `~/ds-test/carbon-e2e`: `ds-sync studio` | The browser opens `http://127.0.0.1:4600/?t=…` (keep that link: it holds the session token) |
-| 2.2 | ⚙ **Settings**: your name and role, AI budget per call and per run, fix rounds 3, Share learning off | Saved. Your name shows with your role |
-| 2.3 | **Projects → Add project** → this folder (if it is not listed already) | The project card |
-| 2.4 | **Setup → Connect the Figma file**: drop `figma-export.zip`. **What to generate:** Both | "Project setup" complete; `ds-sync.config.json` written |
-| 2.5 | **Overview → Build & verify** ⏳ | **Jobs** shows the steps live: generate → install → story tests → Storybook → visual check → quality report |
-| 2.6 | Wait for the job to finish | Carbon, measured on 8 Dec: about 5,998 story tests in about 18 minutes; the job ends even if some tests fail |
-| 2.7 | **Components** | Every component set, with props, variants and history |
-| 2.8 | **Sync** | The Figma version and the last sync |
+| 2.1 | In `~/ds-test/carbon-e2e`: `ds-sync studio` | The browser opens `http://127.0.0.1:4600/#t=…` (keep that link: it holds the session token). If 4600 is taken, the next free port (up to 4609); the terminal says which |
+| 2.2 | The banner **Next time, open ds-sync with a double-click → Create on Desktop** (or ⚙ **Settings → Open without the terminal**) | `ds-sync.command` on your Desktop; **Show in Finder** points to it. Stop the app (Ctrl+C), double-click the file: the app opens again. Double-click once more: the same app comes to the front, no second one |
+| 2.3 | ⚙ **Settings**: your name and role, AI budget per call and per run, fix rounds 3, Share learning off | Saved. Your name shows with your role |
+| 2.4 | **Projects → Add project** → this folder (if it is not listed already) | The project card |
+| 2.5 | **Setup → Connect the Figma file**: drop `figma-export.zip`. **What to generate:** Both | "Project setup" complete; `ds-sync.config.json` written. **No Figma link or token is needed:** the export carries the file's key. The link and token sit under **Automatic sync (optional)**, for checking Figma for changes without the plugin |
+| 2.6 | **Overview → Run everything** ⏳ | **Jobs** shows the steps live: generate → Storybook → check & fix (rounds) → story tests → visual check → quality report |
+| 2.7 | Wait for the job to finish | Carbon, measured on 8 Dec: about 5,998 story tests in about 18 minutes; the job ends even if some tests fail |
+| 2.8 | **Run one step** (next to Run everything) | A menu: Generate the Storybook, Story tests, Visual check, Recount quality, Start Storybook. Each runs on its own |
+| 2.9 | **Components** | Every component set, with props, variants and history |
+| 2.10 | **Sync** | The Figma version and the last sync |
 
 ---
 
@@ -78,7 +82,7 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 3.1 | Overview → **Start Storybook** (or `cd storybook && npm run storybook`) | Storybook at the port shown |
+| 3.1 | Overview → **Run one step → Start Storybook** (Run everything leaves it running) | Storybook at the port shown |
 | 3.2 | Open **Button** → Docs | Props table with each value's Figma source, usage, a story per variant |
 | 3.3 | Use the **mode** toolbar (light, dark, …) | Colours change per Figma mode |
 | 3.4 | Open the **Quality report** page in the sidebar | The four gates: complete, works, looks right, sourced. On a fresh project, **Complete fails on the documentation gate**: components with no usage section or description (Carbon: 224 gaps), although every Figma property is there. Close the gaps with `ds-sync usage` 💲 and accepted decisions, or record them as reviewed: `ds-sync docs check --update-baseline` |
@@ -91,21 +95,25 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 ## 4. Matches Figma: Check & fix and the Brain (features: layer check, fix loop, brain, strokes and shadows)
 
+**Run everything** already checked every layer and fixed what Figma's own values can restate. This step reads the result.
+
 | # | Do | You should see |
 | --- | --- | --- |
-| 4.1 | **Quality → Matches Figma, layer by layer → Check & fix** ⏳ | Jobs: generate → Storybook → check (round 1, 2, 3) → tests → visual → quality. Carbon takes about 20–25 minutes |
-| 4.2 | Read the **Accuracy** section | Per dimension (structure, layout, style, visual, accessibility): matching, fixed, explained, open |
-| 4.3 | Filter **Findings** by cause | Each open finding has a cause: font not installed, generator, needs a person… |
-| 4.4 | **Style fixes in force** | Each fix with its strategy and "by brain" |
-| 4.5 | **Revert** one fix | It disappears; the brain records a penalty for that strategy |
-| 4.6 | **Accept** one open finding, with a reason | It moves to "explained", with your name |
-| 4.7 | **Brain** card: Last run, per round; What it learned; Strategies | Attempts, kept, removed; the best strategy per kind of finding |
-| 4.8 | Run **Check & fix** again | **Fewer attempts and fewer wasted fixes:** failures are not tried again (Carbon: 580 attempts with 204 wasted, then 372 with 5, then 369 with none) |
-| 4.9 | Terminal: `ds-sync brain status` | The same learning, as text |
-| 4.10 | `ds-sync brain share` | `.ds-sync/brain/share.json`: counts only, no names or values. Nothing is sent |
-| 4.11 | Open `storybook/ACCURACY.md` | The account, in Markdown |
+| 4.1 | **Quality** (if you skipped step 2.6: **Run everything** in its header ⏳) | The four gates and **Matches Figma, layer by layer**. Carbon's run takes about 20–25 minutes |
+| 4.2 | Read the **Accuracy** numbers | Per dimension (structure, layout, style, visual, accessibility): matching, fixed, explained, open |
+| 4.3 | The view **Needs your eye** | One **card per variant**: three thumbnails (Figma, Storybook, the difference with its %) and one row per difference, each with an icon (width, height, padding, radius, fill, stroke, shadow, text, missing layer…) and the values as `333.3 → 329.8 px −3.6`, colours as swatches |
+| 4.4 | Click a thumbnail | **Compare**: Figma and Storybook side by side, or **Swipe** between them |
+| 4.5 | On a card: **Fix in Figma** | Figma opens at that variant (needs the Figma file open in the desktop app or the browser) |
+| 4.6 | On a card: **Report** | The card's differences copied as text, to paste into an issue for the ds-sync team |
+| 4.7 | On a card: **Accept all N**, pick a reason chip (or type one) | Every difference on the card moves to "Accepted", with your name and the reason. **Reopen** undoes it |
+| 4.8 | Filter by **Cause** (ds-sync, Design, Renderer, Needs your eye) and **Dimension** | The cards narrow down; 12 per page |
+| 4.9 | **Fixes ds-sync made** (folded section) | Each fix with its strategy and "by brain"; **Revert** one: it disappears and the brain records a penalty for that strategy |
+| 4.10 | **Brain** card: Last run, per round; What it learned; Strategies | Attempts, kept, removed; the best strategy per kind of finding |
+| 4.11 | **Run everything** again | **Fewer attempts and fewer wasted fixes:** failures are not tried again (Carbon: 580 attempts with 204 wasted, then 372 with 5, then 369 with none) |
+| 4.12 | Brain card → **Save learning to share** | A link to `.ds-sync/brain/share.json`: counts only, no names or values. Nothing is sent |
+| 4.13 | Terminal (optional): `ds-sync brain status`, `storybook/ACCURACY.md` | The same learning and account, as text |
 
-Strokes and shadows are part of the style dimension: open a Tag or a field in the findings to see "stroke" or "shadow" rows.
+Strokes and shadows are part of the style dimension: a Tag or a field shows "stroke" or "shadow" rows.
 
 ---
 
@@ -114,7 +122,7 @@ Strokes and shadows are part of the style dimension: open a Tag or a field in th
 | # | Do | You should see |
 | --- | --- | --- |
 | 5.1 | App: **Setup → Figma plugin → Create pairing code** | A code, valid for 10 minutes |
-| 5.2 | Figma plugin → **Connection** → type the code → **Check** | "Connected to the ds-sync app" |
+| 5.2 | Figma plugin → **Connection** → type the code → **Check** | "Connected to the ds-sync app". The plugin looks for the app on ports 4600–4609 and remembers where it found it, so an app on 4601 pairs too. If you updated ds-sync, **restart the app** first (an app started before this version does not answer the plugin's search) and re-import the plugin's manifest |
 | 5.3 | In Figma, change one thing: for example a Button's fill, and a Tag's text | — |
 | 5.4 | Plugin → **Changes** tab → scan | Button (look) and Tag (content) listed as changed |
 | 5.5 | Approve Button, reject Tag, then send the review | The app's **Changes** screen shows a change set, waiting for review |
@@ -141,43 +149,51 @@ Set limits first: Settings → AI budget per call **0.25**, per run **1.80**.
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 7.1 | `ds-sync components` | Every component, with what it is for and whether it matches Figma |
-| 7.2 | `ds-sync component Button --json` | Import, props, values with their Figma source, accuracy |
-| 7.3 | `ds-sync tokens blue` | Tokens, CSS variables, values per mode |
-| 7.4 | `ds-sync agents init --dir ~/some-app --from ~/ds-test/carbon-e2e/storybook` | A ds-sync section in `~/some-app/AGENTS.md`. Run it twice: no duplicate |
-| 7.5 | Open `storybook/AGENTS.md`, `contract.json` and `storybook-web-components/custom-elements.json` | The rules for agents, the API contract and the Custom Elements Manifest |
-| 7.6 | With Storybook running: the MCP endpoint `http://localhost:<port>/mcp` | The Storybook MCP server answers (used by Claude Code, Cursor…) |
+| 7.1 | **Overview → AI agents** card | **Agent-ready**, with how many components are described for agents and how many are checked as matching Figma |
+| 7.2 | **Connect an agent to the Storybook → Copy** (start Storybook first if it asks) | `claude mcp add --transport http ds-sync http://localhost:<port>/mcp` on the clipboard. Paste it in a terminal where Claude Code runs |
+| 7.3 | **The guide agents read → View** | `AGENTS.md`: the components, their props, the tokens and the rules |
+| 7.4 | **Add to my app → Add**, type an app folder (for example `~/some-app`) | A "Design system" section in `~/some-app/AGENTS.md` (or `CLAUDE.md` if that is what it has). Run it twice: no duplicate |
+| 7.5 | Terminal (optional): `ds-sync components`, `ds-sync component Button --json`, `ds-sync tokens blue` | The same lookups agents use: components, props with their Figma source, tokens per mode |
+| 7.6 | Open `storybook/contract.json` and `storybook-web-components/custom-elements.json` | The API contract and the Custom Elements Manifest |
 
 ---
 
 ## 8. Drupal (features: SDC theme, showcase, parity)
 
-**8a. Without Drupal (always possible):**
+**8a. In the app (no Drupal needed):**
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 8.1 | `cd storybook-web-components && npm run build:lib && cd ..` | `dist/components.js`, `dist/tokens.css` |
-| 8.2 | `ds-sync drupal --from storybook-web-components --dir drupal --theme ds_carbon` | `drupal/ds_carbon/` (info.yml, libraries.yml, `components/*/`) and `drupal/ds_sync_showcase/` |
-| 8.3 | Open `drupal/ds_carbon/components/button/button.component.yml` | Variant axes as `enum`, booleans, text props, slots |
+| 8.1 | **Drupal** (left navigation) | Three steps: Web Components, Drupal theme, Compare with Storybook |
+| 8.2 | If the project makes React only: **Add Web Components** | The step is done; nothing in the React Storybook changes |
+| 8.3 | **Theme name** (`ds_carbon`) → **Build the Drupal theme** ⏳ | Jobs: generate the Web Components (if needed) → install → bundle (`build:lib`) → write the theme → pack. Then **Download ds_carbon.zip** and "N components · M states" |
+| 8.4 | Open the zip | `ds_carbon/` (info.yml, libraries.yml, `components/*/`) and `ds_sync_showcase/`. Building blocks (parts other components use inside them) are not components of their own: Carbon has 130 of 218 as Drupal components, and the page says so |
+| 8.5 | **How to install it in Drupal → Copy the steps** | The drush commands, for whoever runs the Drupal site |
 
-**8b. With a real Drupal 11** (needs step 0.6):
+**8b. With a real Drupal 11** (needs step 0.6; this part is for the Drupal developer):
 
 ```bash
 cd ~/ds-test && composer create-project drupal/recommended-project d11 && cd d11
 composer require drush/drush
 vendor/bin/drush site:install standard --db-url=sqlite://sites/default/files/.ht.sqlite -y
-cp -R ~/ds-test/carbon-e2e/drupal/ds_carbon web/themes/custom/
-cp -R ~/ds-test/carbon-e2e/drupal/ds_sync_showcase web/modules/custom/
-vendor/bin/drush theme:enable ds_carbon && vendor/bin/drush en ds_sync_showcase -y
+```
+
+Unzip `ds_carbon.zip`, copy `ds_carbon/` to `web/themes/custom/` and `ds_sync_showcase/` to `web/modules/custom/`, then:
+
+```bash
+vendor/bin/drush theme:enable ds_carbon && vendor/bin/drush en ds_sync_showcase -y && vendor/bin/drush cr
+```
+
+```bash
 vendor/bin/drush runserver 127.0.0.1:8888
 ```
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 8.4 | Open `http://127.0.0.1:8888/ds-sync/showcase/button` | Every Button state, rendered by Drupal |
-| 8.5 | WC Storybook running on 6007, then `ds-sync drupal check --url http://127.0.0.1:8888 --storybook http://localhost:6007` ⏳ | `DRUPAL-PARITY.md`: per state same, close or differs, plus axe results |
+| 8.6 | Open `http://127.0.0.1:8888/ds-sync/showcase/button` | Every Button state, rendered by Drupal |
+| 8.7 | App → Drupal → **Compare Drupal with Storybook**: site address `http://127.0.0.1:8888` → **Compare** ⏳ | The app starts the Web Components Storybook and compares state by state: "N of M match", the counts per verdict (same, close, different) and **Full report** (`DRUPAL-PARITY.md`, with axe results) |
 
-Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 differ, 12 not compared. A real Drupal run is still to be done: see [STATUS.md](STATUS.md).
+Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 differ, 12 not compared. A real Drupal run is still to be done: see [STATUS.md](STATUS.md). The same from the terminal: `ds-sync drupal --from storybook-web-components --dir drupal --theme ds_carbon`, then `ds-sync drupal check --url http://127.0.0.1:8888 --storybook http://localhost:6007`.
 
 ---
 
@@ -222,6 +238,6 @@ Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 diff
 
 ## When you are done
 
-- Stop Storybooks with Ctrl+C, and the app with Ctrl+C in its terminal.
+- Stop Storybooks with Ctrl+C, and the app with Ctrl+C in its terminal (or close the window the Desktop file opened).
 - Everything stays in `~/ds-test/carbon-e2e`. Delete it to start again.
 - Something wrong? Note the step number and what you saw instead. [STATUS.md](STATUS.md) lists what is known.

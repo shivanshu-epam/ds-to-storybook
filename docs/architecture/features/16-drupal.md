@@ -54,6 +54,10 @@ sequenceDiagram
 
 ## Run it
 
+**In the app:** the **Drupal** screen. *Add Web Components* (if the project makes React only), then *Build the Drupal theme*: one job that generates the Web Components if needed, installs, runs `build:lib`, writes the theme and the showcase module, and packs both into `.ds-sync/drupal/<theme>.zip` for download. With the site running, *Compare* takes its address and runs the parity check, starting the Web Components Storybook itself. Building blocks are not Drupal components of their own (on Carbon, 130 of 218 are); the screen says so.
+
+**In the terminal:**
+
 ```bash
 cd storybook-web-components && npm run build:lib && cd ..
 ds-sync drupal --from storybook-web-components --dir drupal
@@ -68,4 +72,4 @@ ds-sync drupal check --url http://localhost:8888 --storybook http://localhost:60
 
 ## Code
 
-`engine/src/generate/drupal/index.ts`, `parity.ts`.
+`engine/src/generate/drupal/index.ts`, `parity.ts`; the app's plans `drupal` and `drupal-check` in `engine/src/studio/project.ts`, and `engine/app/src/screens/drupal.tsx`.

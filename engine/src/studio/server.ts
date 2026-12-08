@@ -19,7 +19,7 @@ import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from 'node:
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { userInfo } from 'node:os';
-import { basename, extname, isAbsolute, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { claudeAvailable } from '../ai/interpret.ts';
@@ -29,6 +29,7 @@ import { body, HttpError, send, str } from './http.ts';
 import { Busy, JobRunner, StorybookServer, type JobSnapshot, type Spawner, type Step } from './jobs.ts';
 import { CORS, pluginRoute } from './plugin-api.ts';
 import { ProjectContext, type Shared } from './project.ts';
+import { launcherExists, launcherFile, writeLauncher } from './launcher.ts';
 import { renderOf } from './renders.ts';
 import { Store, studioHome } from './store.ts';
 
@@ -48,6 +49,8 @@ export interface StudioOptions {
   claude?: () => Promise<boolean>;
   /** The app's own folder (studio.db); default $DS_SYNC_HOME or ~/.ds-sync. */
   home?: string;
+  /** Where "Create on Desktop" writes the launcher (tests); default ~/Desktop. */
+  desktop?: string;
 }
 
 export interface Studio {
@@ -81,6 +84,7 @@ const DECISIONS = new Set(['approved', 'rejected', 'pending']);
 
 export async function startStudio(o: StudioOptions): Promise<Studio> {
   const cwd = resolve(o.cwd);
+  const desktop = o.desktop ?? join(userInfo().homedir, 'Desktop');
   const token = o.token ?? randomBytes(24).toString('base64url');
   const spawn = o.spawn ?? nodeSpawn;
   const runner = new JobRunner(spawn);
@@ -172,6 +176,8 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (m === 'GET' && sub === '/pairing') return send(res, 200, { connections: store.pluginConnections(c.id) });
     if (m === 'GET' && sub === '/findings') return send(res, 200, c.findings());
     if (m === 'GET' && sub === '/brain') return send(res, 200, c.brain());
+    if (m === 'GET' && sub === '/drupal') return send(res, 200, c.drupal());
+    if (m === 'GET' && sub === '/agents') return send(res, 200, c.agents());
     if (m === 'GET' && sub === '/changesets') {
       return send(res, 200, store.changeSets(c.id, 50).map((x) => {
         const items = store.items(x.id);
@@ -272,7 +278,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       // A person's decisions on the accuracy account: kept in the decisions file, with their name.
       case '/findings/accept': {
         const r = c.acceptFinding(b, me());
-        store.event(c.id, me(), 'check.accepted', `${me()} accepted a difference from Figma as it is.`);
+        store.event(c.id, me(), 'check.accepted', r.accepted === 1 ? `${me()} accepted a difference from Figma as it is.` : `${me()} accepted ${r.accepted} differences from Figma as they are.`);
         runner.emit('state', { projectId: c.id });
         return send(res, 200, r);
       }
@@ -296,6 +302,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       case '/pairing': {
         const r = store.pairingCode(c.id);
         store.event(c.id, me(), 'plugin.code', 'A pairing code for the Figma plugin was created.');
+        return send(res, 200, r);
+      }
+      case '/targets/web-components': {
+        const r = c.addWebComponents();
+        store.event(c.id, me(), 'project.targets', `Web Components added to the outputs (${r.outDir}/).`);
+        runner.emit('state', { projectId: c.id });
         return send(res, 200, r);
       }
       case '/pairing/revoke': store.revokeTokens(c.id); store.event(c.id, me(), 'plugin.unpaired', 'Figma plugin connections removed.'); return send(res, 200, { ok: true });
@@ -405,10 +417,23 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
       if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
+      if (req.method === 'GET' && path === '/api/launcher') return send(res, 200, { file: launcherFile(desktop), exists: launcherExists(desktop), os: process.platform, folder: cwd });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);
       switch (path) {
         case '/api/projects': return send(res, 200, addProject(b));
+        // A file to double-click that opens this app (this folder), so nobody has to type in a terminal again.
+        case '/api/launcher': {
+          const file = writeLauncher({ dir: desktop, folder: cwd, cli: shared.cli });
+          store.event(null, me(), 'app.launcher', `A launcher to open ds-sync was saved: ${file}`);
+          return send(res, 200, { file });
+        }
+        case '/api/launcher/reveal': {
+          const file = launcherFile(desktop);
+          if (!existsSync(file)) throw new HttpError(404, 'Create the launcher first.');
+          reveal(file);
+          return send(res, 200, { ok: true });
+        }
         case '/api/stop': return send(res, 200, { stopped: runner.stop() });
         case '/api/settings': {
           const name = str(b.name, 'name', 80);
@@ -452,7 +477,13 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   };
 }
 
-function openBrowser(url: string) {
+/** Shows a file in Finder (or Explorer, or the file manager). */
+function reveal(file: string) {
+  const [cmd, args] = process.platform === 'darwin' ? ['open', ['-R', file]] : process.platform === 'win32' ? ['explorer', [`/select,${file}`]] : ['xdg-open', [dirname(file)]];
+  try { nodeSpawn(cmd as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* nothing to show */ }
+}
+
+export function openBrowser(url: string) {
   const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
   try {
     nodeSpawn(cmd as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();

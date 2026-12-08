@@ -8,7 +8,8 @@ import { Banner, Button, Card, Empty, GATE_NAMES, GATE_STATUS, Inline, Loading, 
 import { gateTone, ratio, Spark } from '../viz.tsx';
 import { AccuracySection } from './accuracy.tsx';
 import { BrainSection } from './brain.tsx';
-import { GateTile, runJob } from './overview.tsx';
+import { GateTile } from './overview.tsx';
+import { RunEverything, StepMenu } from './run.tsx';
 
 const ABOUT: Record<string, string> = {
   complete: 'Every Figma component, property and variant is in the code, with its documentation.',
@@ -19,7 +20,7 @@ const ABOUT: Record<string, string> = {
 };
 
 export function QualityScreen({ id }: { id: string }) {
-  const { toast, job } = useApp();
+  const { job } = useApp();
   const { data: s, error } = useApi<ProjectState>(`/api/projects/${id}/state`);
   const { data: history } = useApi<QualityRow[]>(`/api/projects/${id}/quality/history`);
   const [open, setOpen] = useState<string | null>(null);
@@ -35,10 +36,10 @@ export function QualityScreen({ id }: { id: string }) {
       <PageHeader title="Quality" tip="How closely the generated Storybook matches Figma. A gate passes only when every item in it does."
         meta={s.generated?.version ? <span className="body-small muted">Checked against Figma version <code>{s.generated.version}</code></span> : undefined}
         actions={<>
-          <Button kind="outlined" icon="refresh" onClick={() => void runJob(id, 'quality', {}, toast)} disabled={running || !s.generated}>Recount</Button>
-          <Button icon="play" onClick={() => void runJob(id, 'build', {}, toast)} disabled={running || !s.config}>Build & verify</Button>
+          <StepMenu id={id} disabled={running || !s.config} />
+          <RunEverything id={id} disabled={running || !s.config} />
         </>} />
-      {!gates.length ? <Empty icon="quality" title="No results yet">Run Build & verify to generate the Storybook and check it against Figma.</Empty> : (
+      {!gates.length ? <Empty icon="quality" title="No results yet">Press Run everything to generate the Storybook and check it against Figma.</Empty> : (
         <div className="stack">
           <div className="gates">{gates.map((g) => <GateTile key={g.id} g={g} on={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)} />)}</div>
           {shown.map((g) => {
@@ -48,7 +49,7 @@ export function QualityScreen({ id }: { id: string }) {
             return (
               <Card key={g.id} id={`gate-${g.id}`} title={GATE_NAMES[g.id] ?? g.title} tip={ABOUT[g.id]}
                 actions={<>{tr.length > 1 && <Spark values={tr} max={100} tone={gateTone(g.status)} label={`${GATE_NAMES[g.id] ?? g.title}, % passing over time`} />}<Status tone={st.tone} icon={st.icon}>{g.value}</Status></>}>
-                {g.details?.length ? <div className="row wrap">{g.details.map((d, i) => <span key={i} className="meta-chip">{d}</span>)}</div> : null}
+                {g.details?.length ? <ul className="gate-details">{g.details.map((d, i) => <li key={i}><Inline text={d} /></li>)}</ul> : null}
                 {items.length > 0 ? (
                   <details className="more" open={open === g.id}>
                     <summary>{items.length} open</summary>
@@ -69,7 +70,7 @@ export function QualityScreen({ id }: { id: string }) {
       {history && history.length > 1 && (
         <details className="card more">
           <summary>History: {history.length} recounts</summary>
-          <table className="table">
+          <div className="table-scroll"><table className="table">
             <thead><tr><th>When</th><th>Figma version</th>{history[0]!.gates.map((g) => <th key={g.id}>{GATE_NAMES[g.id] ?? g.title}</th>)}</tr></thead>
             <tbody>
               {history.map((h) => (
@@ -79,7 +80,7 @@ export function QualityScreen({ id }: { id: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </details>
       )}
     </>

@@ -4,12 +4,27 @@
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
-  "editorType": ["figma"],
+  "editorType": [
+    "figma"
+  ],
   "documentAccess": "dynamic-page",
   "enablePrivatePluginApi": true,
-  "permissions": ["currentuser"],
+  "permissions": [
+    "currentuser"
+  ],
   "networkAccess": {
-    "allowedDomains": ["http://localhost:4600"],
-    "reasoning": "The plugin talks only to the ds-sync app running on the designer's own computer (port 4600): it reads the last synced state and sends reviewed changes. Nothing is sent anywhere else."
+    "allowedDomains": [
+      "http://localhost:4600",
+      "http://localhost:4601",
+      "http://localhost:4602",
+      "http://localhost:4603",
+      "http://localhost:4604",
+      "http://localhost:4605",
+      "http://localhost:4606",
+      "http://localhost:4607",
+      "http://localhost:4608",
+      "http://localhost:4609"
+    ],
+    "reasoning": "The plugin talks only to the ds-sync app running on the designer's own computer (the first free port from 4600 to 4609): it reads the last synced state and sends reviewed changes. Nothing is sent anywhere else."
   }
 }

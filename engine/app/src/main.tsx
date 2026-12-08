@@ -17,6 +17,7 @@ import { ComponentsScreen } from './screens/components.tsx';
 import { Dashboard } from './screens/dashboard.tsx';
 import { JobsScreen } from './screens/jobs.tsx';
 import { Overview } from './screens/overview.tsx';
+import { DrupalScreen } from './screens/drupal.tsx';
 import { QualityScreen } from './screens/quality.tsx';
 import { SettingsScreen } from './screens/settings.tsx';
 import { SetupScreen } from './screens/setup.tsx';
@@ -42,6 +43,7 @@ function Screen() {
     case 'components': return <ComponentsScreen id={id} name={route.detail} />;
     case 'sync': return <SyncScreen id={id} />;
     case 'quality': return <QualityScreen id={id} />;
+    case 'drupal': return <DrupalScreen id={id} />;
     case 'ai': return <AiScreen id={id} />;
     case 'jobs': return <JobsScreen id={id} />;
     default: return <Empty icon="search" title="Nothing here" action={<a href="#/">All projects</a>} />;

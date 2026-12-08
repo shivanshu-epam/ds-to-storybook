@@ -4,6 +4,20 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### The app without a terminal
+
+From a first run on Carbon by a designer.
+
+- **Run everything:** one button generates, checks and fixes, runs the story tests, the visual check and the quality report, and leaves Storybook open. **Run one step** is a small menu next to it.
+- **Open with a double-click:** Settings (or a banner on Projects) → **Create on Desktop** writes `ds-sync.command` (Windows `ds-sync.cmd`). Also `ds-sync launcher [folder] --dir <where>`. Starting the app again for a folder that already has one running opens that one.
+- **Figma plugin pairing works when the app is not on 4600.** The plugin looks for the app on ports 4600–4609 (`GET /plugin/hello`), tries the code on each, and remembers the port per file. Before, a code from an app on 4601 always failed.
+- **Matches Figma, visually:** one card per variant with the Figma render, the Storybook render and the difference; one row per difference with an icon and the values (`333.3 → 329.8 px −3.6`, colour swatches); compare side by side or swipe; **Accept all** with a reason, **Fix in Figma** (opens the node), **Report** (copies the differences).
+- **Drupal screen:** add the Web Components, build the theme (generate, bundle, write, pack as a .zip to download), install steps to copy, and compare with Storybook from the site's address.
+- **AI agents card:** the `claude mcp add` command, the AGENTS.md guide, and **Add to my app**.
+- **Brain:** **Save learning to share** writes `share.json` from the app.
+- **Setup:** the Figma link and token are optional, under "Automatic sync"; the export already carries the file's key.
+- **Quality:** the page no longer overflows on narrow windows; the history table scrolls.
+
 ### Check & fix that learns, AI fixes, agents, Drupal, several Figma files
 
 Measured on Ant Design and Carbon in `production-platform/13-hard-test.md`.

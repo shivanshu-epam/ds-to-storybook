@@ -42,6 +42,10 @@ sequenceDiagram
   Agent-->>Dev: code using real props and tokens
 ```
 
+## In the app
+
+The **AI agents** card on Overview: *Agent-ready* once the Storybook has its guide; the `claude mcp add --transport http ds-sync <storybook>/mcp` command to copy; *View* for AGENTS.md; and *Add to my app*, which runs `agents init` on a folder the person types.
+
 ## Commands
 
 ```bash
@@ -56,4 +60,4 @@ ds-sync agent-test --dry-run             # the screens and the cap; costs nothin
 
 ## Code
 
-`engine/src/generate/agents.ts`, `engine/src/agents/lookup.ts`, `engine/src/agenttest/agenttest.ts`.
+`engine/src/generate/agents.ts`, `engine/src/agents/lookup.ts`, `engine/src/agenttest/agenttest.ts`, `engine/app/src/screens/agents.tsx`.

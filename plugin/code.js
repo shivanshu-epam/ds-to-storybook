@@ -25,7 +25,8 @@ figma.ui.onmessage = async (msg) => {
     else if (msg.type === 'variables') figma.ui.postMessage({ type: 'variables', json: await variablesJson() });
     else if (msg.type === 'scan') { cancelled = false; await scan(msg.options || {}); }
     else if (msg.type === 'select') await select(msg.id);
-    else if (msg.type === 'pair') await pair(msg.binding, msg.token);
+    else if (msg.type === 'pair') await pair(msg.binding, msg.token, msg.port);
+    else if (msg.type === 'app-port') await savePort(msg.projectId, msg.port);
     else if (msg.type === 'unpair') await unpair();
     else if (msg.type === 'cache-baseline') saveBaseline(msg.baseline);
     else if (msg.type === 'save-review') await figma.clientStorage.setAsync(`review:${msg.key}`, msg.review);
@@ -67,11 +68,21 @@ function saveBaseline(b) {
 
 async function tokens() { return (await figma.clientStorage.getAsync('tokens')) || {}; }
 
-async function pair(b, token) {
+// The app's port on this computer, per project (the app takes the first free port from 4600).
+async function ports() { return (await figma.clientStorage.getAsync('ports')) || {}; }
+async function savePort(projectId, port) {
+  if (!projectId || !Number.isInteger(port)) return;
+  const p = await ports();
+  p[projectId] = port;
+  await figma.clientStorage.setAsync('ports', p);
+}
+
+async function pair(b, token, port) {
   writeShared('binding', JSON.stringify({ projectId: b.projectId, projectName: b.projectName, pairedAt: new Date().toISOString() }));
   const t = await tokens();
   t[b.projectId] = token;
   await figma.clientStorage.setAsync('tokens', t);
+  await savePort(b.projectId, port);
   await ready();
 }
 
@@ -86,12 +97,13 @@ async function unpair() {
 async function ready() {
   const b = binding();
   const t = await tokens();
+  const p = await ports();
   const key = b ? b.projectId : `file:${figma.fileKey || figma.root.name}`;
   const user = figma.currentUser ? figma.currentUser.name : null;
   figma.ui.postMessage({
     type: 'ready', plugin: PLUGIN_VERSION, fileName: figma.root.name, fileKey: figma.fileKey || '', user,
     pages: figma.root.children.map((p) => ({ id: p.id, name: p.name })),
-    binding: b, token: b ? t[b.projectId] || null : null, reviewKey: key,
+    binding: b, token: b ? t[b.projectId] || null : null, port: b ? p[b.projectId] || null : null, reviewKey: key,
     review: (await figma.clientStorage.getAsync(`review:${key}`)) || {}, baseline: cachedBaseline(),
   });
 }

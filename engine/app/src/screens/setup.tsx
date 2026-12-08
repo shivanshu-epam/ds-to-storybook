@@ -99,7 +99,10 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
         )}
         {ex && !ex.error && !ex.renders && <Banner tone="warning">This export has no variant renders, so the visual check is skipped. In the plugin, tick <b>Include variant renders</b> and send or upload again.</Banner>}
         <dl className="facts"><dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd></dl>
-        <div className="row"><Button kind="tonal" icon="changes" href={href(id, 'changes')}>Upload a newer export</Button></div>
+        <div className="row wrap">
+          <Button kind="tonal" icon="changes" href={href(id, 'changes')}>Upload a newer export</Button>
+          {s.config.fileKey && <Button kind="text" icon="open_in_new" href={`https://www.figma.com/design/${s.config.fileKey}/`} target="_blank">Open in Figma</Button>}
+        </div>
       </Card>
     );
   }
@@ -117,8 +120,9 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
         <TextField label="Output folder" value={dir} onValue={setDir} supporting="Inside the project folder. The Storybook is generated here." icon="folder" />
         <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync." onFile={(f) => void upload(f)} busy={busy} progress={progress} />
         <details className="more">
-          <summary className="label-large">Use a Figma link and token instead</summary>
+          <summary className="label-large">Automatic sync (optional): a Figma link and token instead</summary>
           <div className="stack">
+            <p className="body-small muted">Not needed: the export (or the paired plugin) has everything, and the app reads the file's link from it. A link and token are only for reading Figma through its API without the plugin, as CI does.</p>
             <TextField label="Figma file link" value={link} onValue={setLink} placeholder="https://www.figma.com/design/…" onEnter={() => void connectLink()} />
             <div className="row"><Button kind="tonal" onClick={() => void connectLink()} disabled={!link.trim()}>Connect</Button><span className="body-small muted">Needs a Figma token (Keys, below).</span></div>
           </div>
@@ -151,7 +155,7 @@ function Keys({ id, s, reload }: { id: string; s: ProjectState; reload: () => vo
   return (
     <Card title="Keys" icon="key" tip="Saved in the project's .env on this computer (owner-only, git-ignored), never sent back to this page.">
       <div className="stack">
-        <Key id={id} field="figmaToken" label="Figma token" set={s.keys.figma} placeholder="figd_…" help="Only for reading Figma through its API. Not needed with the plugin's export." reload={reload} />
+        <Key id={id} field="figmaToken" label="Figma token" set={s.keys.figma} placeholder="figd_…" help="Optional, for automatic sync through the Figma API (CI). Not needed with the plugin or its export." reload={reload} />
         <md-divider />
         <Key id={id} field="anthropicKey" label="Anthropic API key" set={s.keys.anthropic} placeholder="sk-ant-…" help={s.keys.anthropic ? 'AI steps use this key, with a spending cap on every call.' : s.claude ? 'Optional: AI steps use your Claude Code login now, with a spending cap on every call.' : 'For AI steps (proposals, the agent test). Or install Claude Code and log in.'} reload={reload} />
       </div>
@@ -178,6 +182,8 @@ export function PluginCard({ id, s, reload }: { id: string; s: ProjectState; rel
           <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b>, and choose {s.plugin ? <><code className="break">{s.plugin}</code> <md-icon-button aria-label="Copy the path" onClick={() => void copyText(s.plugin!, toast)}><Icon name="copy" size={20} /></md-icon-button></> : <>the <code>manifest.json</code> in the <code>plugin/</code> folder of ds-sync</>}</li>
           <li>Open the plugin in your design system file → <b>Connection</b>, and type the code below.</li>
         </ol>
+        <p className="body-small muted row"><Icon name="info" size={16} /> This app is on port <b>{location.port || '80'}</b>. The plugin looks on 4600 to 4609 and finds it there.</p>
+        {Number(location.port) > 4609 && <Banner tone="warning">The plugin cannot reach this port. Close another ds-sync app so this one can use a port from 4600 to 4609, or use the plugin's <b>Save as .zip</b>.</Banner>}
         {code && left > 0 ? (
           <div className="pair-code" aria-live="polite">
             <span className="code mono" aria-label={`Pairing code ${code.code.split('').join(' ')}`}>{code.code}</span>
@@ -235,7 +241,7 @@ export function SetupScreen({ id }: { id: string }) {
       <ol className="stepper" aria-label="Setup steps">
         {[
           { done: !!s.config, label: 'Connect Figma', hint: s.figma.export?.fileName ?? 'Upload the export' },
-          { done: !!s.generated, label: 'Generate', hint: s.generated ? `${s.generated.components} components` : 'Build & verify' },
+          { done: !!s.generated, label: 'Generate', hint: s.generated ? `${s.generated.components} components` : 'Run everything' },
           { done: s.pluginConnections.length > 0, label: 'Pair the plugin', hint: s.pluginConnections.length ? `${s.pluginConnections.length} paired` : 'Optional' },
           { done: s.keys.anthropic || !!s.claude, label: 'AI', hint: s.keys.anthropic ? 'API key set' : s.claude ? 'Claude Code login' : 'Optional' },
         ].map((x, i) => (

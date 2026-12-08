@@ -9,6 +9,8 @@ import {
 } from '../ui.tsx';
 import { GateRing, Pipeline, ratio, type Stage, Stat } from '../viz.tsx';
 import { stagesOf } from './dashboard.tsx';
+import { AgentsCard } from './agents.tsx';
+import { RUN_ALL_HELP, RunEverything, StepMenu } from './run.tsx';
 
 export async function runJob(id: string, job: string, options: Record<string, unknown>, toast: (t: string, a?: { label: string; run: () => void }) => void) {
   try {
@@ -35,15 +37,6 @@ export function GateTile({ g, onClick, on }: { g: Gate; onClick?: () => void; on
     </button>
   );
 }
-
-const JOBS: { job: string; label: string; icon: 'code' | 'fact_check' | 'compare' | 'quality' | 'open_in_new' | 'build'; help: string }[] = [
-  { job: 'check', label: 'Check & fix', icon: 'build', help: 'Every layer against Figma; restates Figma\'s values where the CSS differs' },
-  { job: 'generate', label: 'Generate', icon: 'code', help: 'Figma → Storybook only' },
-  { job: 'tests', label: 'Story tests', icon: 'fact_check', help: 'Render, interactions, accessibility' },
-  { job: 'visual', label: 'Visual check', icon: 'compare', help: 'Every variant against Figma' },
-  { job: 'quality', label: 'Quality report', icon: 'quality', help: 'Recount the gates' },
-  { job: 'storybook', label: 'Start Storybook', icon: 'open_in_new', help: 'With its MCP server for agents' },
-];
 
 export function Overview({ id }: { id: string }) {
   const { job, jobProject, toast } = useApp();
@@ -103,22 +96,23 @@ export function Overview({ id }: { id: string }) {
           <Card title="Quality" icon="quality" tip="How closely the Storybook matches Figma. A gate passes only when every item in it does."
             actions={<Button kind="text" href={href(id, 'quality')} icon="chevron_right" trailing>Details</Button>}>
             {gates.length ? <div className="gates">{gates.map((g) => <GateTile key={g.id} g={g} onClick={() => go(href(id, 'quality'))} />)}</div>
-              : <p className="body-medium muted row"><Icon name="info" size={18} /> No results yet: run Build & verify.</p>}
+              : <p className="body-medium muted row"><Icon name="info" size={18} /> No results yet: press Run everything.</p>}
           </Card>
 
-          <Card title="Run" icon="play" tip="Build & verify generates the Storybook, then runs the story tests, the visual check against Figma and the quality report. Jobs run one at a time."
+          <Card title="Run" icon="play" tip={RUN_ALL_HELP}
             actions={running && jobProject === id ? <Button kind="text" href={href(id, 'jobs')} icon="jobs">Running: view</Button> : undefined}>
-            <div className="row wrap">
-              <Button icon="play" onClick={() => void runJob(id, 'build', {}, toast)} disabled={running}>Build & verify</Button>
-              {JOBS.map((j) => <Button key={j.job} kind="outlined" icon={j.icon} onClick={() => void runJob(id, j.job, {}, toast)} disabled={running} title={j.help}>{j.label}</Button>)}
+            <div className="run-row">
+              <RunEverything id={id} disabled={running} />
+              <p className="body-small muted grow">Generate, check every layer against Figma and fix what differs, story tests, visual check, quality. One click; it can take a while on a big system.</p>
+              <StepMenu id={id} disabled={running} />
             </div>
             {running && jobProject && jobProject !== id && <p className="body-small muted row"><Icon name="info" size={16} /> Another project's job is running.</p>}
             <div className="row wrap">
               {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Quality report</Button>}
               {s.visual && <Button kind="text" icon="open_in_new" href={`/files/p/${id}/visual/report.html`} target="_blank">Visual report</Button>}
-              {s.storybook && <Button kind="text" icon="copy" onClick={() => void copyText(`${s.storybook}/mcp`, toast)} title="Agents connect to this">Copy MCP URL</Button>}
             </div>
           </Card>
+          <AgentsCard id={id} running={running} />
         </div>
       )}
     </>

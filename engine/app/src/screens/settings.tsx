@@ -3,6 +3,8 @@
 // seed; light, dark or system), the Figma plugin, and about.
 import { useEffect, useState } from 'react';
 
+import { api, post } from '../api.ts';
+
 import { useApp } from '../store.tsx';
 import { SEEDS } from '../theme/scheme.ts';
 import { KINDS } from '../viz.tsx';
@@ -78,11 +80,12 @@ export function SettingsScreen() {
           </Card>
         </div>
         <div className="stack">
+          <LauncherCard />
           <Card title="Figma plugin" icon="plugin">
             <ol className="steps body-medium">
               <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b> and choose <code>figma-plugin/manifest.json</code> from the ds-sync package (each project's setup page shows the full path).</li>
               <li>In the plugin, <b>Connection</b>: type the pairing code from the project's setup page.</li>
-              <li>The plugin talks only to this app on <code>localhost:4600</code>. Without it, it saves a .zip you upload here.</li>
+              <li>The plugin talks only to this app, on this computer (ports 4600 to 4609; it finds the port itself). Without it, it saves a .zip you upload here.</li>
             </ol>
           </Card>
           <Card title="About" icon="info">
@@ -95,5 +98,29 @@ export function SettingsScreen() {
         </div>
       </div>
     </>
+  );
+}
+
+interface LauncherInfo { file: string; exists: boolean; os: string; folder: string }
+
+/** Open ds-sync with a double-click: a file on the Desktop that starts this app, so the terminal is needed only once. */
+export function LauncherCard() {
+  const { toast } = useApp();
+  const [info, setInfo] = useState<LauncherInfo>();
+  const load = () => void api<LauncherInfo>('/api/launcher').then(setInfo).catch(() => {});
+  useEffect(load, []);
+  if (!info) return null;
+  const name = info.file.split(/[\\/]/).pop();
+  const create = async () => { try { await post('/api/launcher'); toast(`Saved ${name} on your Desktop. Double-click it next time.`); load(); } catch (e) { toast((e as Error).message); } };
+  const reveal = async () => { try { await post('/api/launcher/reveal'); } catch (e) { toast((e as Error).message); } };
+  return (
+    <Card title="Open without the terminal" icon="desktop" tip="A file on your Desktop that opens this app. Double-clicking it again while the app runs just shows the app.">
+      <p className="body-medium">{info.exists ? <>Double-click <b>{name}</b> on your Desktop to open ds-sync.{info.os === 'darwin' ? ' Drag it to the Dock to keep it at hand.' : ''}</> : <>Save <b>{name}</b> on your Desktop: next time, double-click it instead of typing a command.</>}</p>
+      <p className="body-small muted">It opens the app for <code className="break">{info.folder}</code>. A window stays open while the app runs; close it to stop the app.</p>
+      <div className="row wrap">
+        <Button kind={info.exists ? 'outlined' : 'filled'} icon="desktop" onClick={() => void create()}>{info.exists ? 'Save again' : 'Create on Desktop'}</Button>
+        {info.exists && info.os !== 'linux' && <Button kind="text" icon="folder_open" onClick={() => void reveal()}>{info.os === 'darwin' ? 'Show in Finder' : 'Show the file'}</Button>}
+      </div>
+    </Card>
   );
 }

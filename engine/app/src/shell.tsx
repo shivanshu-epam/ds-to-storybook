@@ -13,6 +13,7 @@ const DESTINATIONS: { screen: string; label: string; icon: IconName }[] = [
   { screen: 'components', label: 'Components', icon: 'components' },
   { screen: 'sync', label: 'Sync', icon: 'sync' },
   { screen: 'quality', label: 'Quality', icon: 'quality' },
+  { screen: 'drupal', label: 'Drupal', icon: 'drupal' },
   { screen: 'ai', label: 'AI', icon: 'ai' },
 ];
 

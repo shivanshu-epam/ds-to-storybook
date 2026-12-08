@@ -1,6 +1,6 @@
 # Status: what is done, and what is next
 
-> Updated 8 Dec 2026, engine 0.4.0 plus the unreleased features in [engine/CHANGELOG.md](../engine/CHANGELOG.md). Measured results: [13-hard-test.md](../production-platform/13-hard-test.md).
+> Updated 9 Dec 2026, engine 0.4.0 plus the unreleased features in [engine/CHANGELOG.md](../engine/CHANGELOG.md). Measured results: [13-hard-test.md](../production-platform/13-hard-test.md).
 
 **Legend:**
 - ✅ **Done:** built, tested, and run on a real design system.
@@ -41,10 +41,14 @@ flowchart LR
 | Fix | **The brain:** strategies, rewards, memory, prior, promotion | ✅ | Carbon: 580 attempts with 204 wasted, then 372 with 5, then 369 with 0; prior shipped |
 | Fix | AI fixes (`--ai`), capped, kept only when measured | 🟡 | Fake-runner tests; real run ⏸ |
 | Quality | Four gates + Accuracy account (fixed or explained) | ✅ | Carbon, Ant |
-| App | Projects, setup, build & verify, jobs, components, sync | ✅ | Carbon demo project |
-| App | Quality: Accuracy and Brain sections; accept, revert | ✅ | Carbon demo project |
+| App | Projects, setup, Run everything (and Run one step), jobs, components, sync | ✅ | Carbon demo project |
+| App | Opens without a terminal: Desktop launcher (`ds-sync.command`), a second start opens the running app | ✅ | Tests + a launcher written and run on macOS |
+| App | Matches Figma as cards per variant: Figma, Storybook and difference, icon rows, compare, Accept all, Fix in Figma, Report | ✅ | Carbon copy: 13 findings accepted in one go |
+| App | Quality: Accuracy and Brain sections; accept, revert; Save learning to share | ✅ | Carbon demo project |
+| App | Drupal screen: add Web Components, build the theme, download the zip, compare | ✅ build, 🟡 compare | Carbon copy: `carbon_ds.zip`, 130 components; compare waits for a real Drupal |
+| App | AI agents card: MCP command, AGENTS.md, Add to my app | ✅ | Carbon copy, a scratch app |
 | App | Profile and settings: name, role, budgets, rounds, share learning | ✅ | Tests + app |
-| Sync | Change review per component (app + Figma plugin pairing) | ✅ | Plugin harness + app |
+| Sync | Change review per component (app + Figma plugin pairing; the plugin finds the app on ports 4600–4609) | ✅ | Plugin harness + two apps on two ports |
 | Sync | CI workflow, change summary, triage | ✅ | Workflow template, triage tests |
 | Agents | AGENTS.md, contract.json with accuracy, Storybook MCP | ✅ | React + WC |
 | Agents | Lookups: `component`, `components`, `tokens`, `agents init` | ✅ | Carbon |
