@@ -99,6 +99,7 @@ import i_drupal from '@material-symbols/svg-400/outlined/deployed_code.svg?raw';
 import i_desktop from '@material-symbols/svg-400/outlined/desktop_mac.svg?raw';
 import i_language from '@material-symbols/svg-400/outlined/language.svg?raw';
 import i_web from '@material-symbols/svg-400/outlined/web.svg?raw';
+import i_arrow_upward from '@material-symbols/svg-400/outlined/arrow_upward.svg?raw';
 import i_fill from '@material-symbols/svg-400/outlined/format_color_fill.svg?raw';
 import i_swipe from '@material-symbols/svg-400/outlined/swipe.svg?raw';
 import i_text_style from '@material-symbols/svg-400/outlined/text_format.svg?raw';
@@ -208,6 +209,7 @@ const RAW = {
   desktop: i_desktop,
   language: i_language,
   web: i_web,
+  arrow_upward: i_arrow_upward,
   fill: i_fill,
   swipe: i_swipe,
   text_style: i_text_style,

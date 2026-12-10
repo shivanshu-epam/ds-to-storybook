@@ -7,11 +7,11 @@ import * as ts from '../src/studio/fingerprint.ts';
 import { design, type DesignOptions } from './fixtures/design-export.ts';
 
 /** The plugin's copy of the algorithm: the code between the <fingerprint> markers in plugin/code.js, run on its own. */
-function pluginTwin(): Pick<typeof ts, 'fpHash' | 'fpCanon' | 'fingerprintSet' | 'fingerprintCollection' | 'iconLike' | 'FP_VERSION'> {
+function pluginTwin(): Pick<typeof ts, 'fpHash' | 'fpCanon' | 'fingerprintSet' | 'fingerprintCollection' | 'iconLike' | 'FP_VERSION' | 'summarizeSet' | 'diffSummary'> {
   const code = readFileSync(new URL('../../plugin/code.js', import.meta.url), 'utf8');
   const m = /\/\/ <fingerprint>[^\n]*\n([\s\S]*?)\/\/ <\/fingerprint>/.exec(code);
   if (!m) throw new Error('plugin/code.js: the <fingerprint> markers are missing');
-  return vm.runInNewContext(`${m[1]}\n({ fpHash, fpCanon, fingerprintSet, fingerprintCollection, iconLike, FP_VERSION })`, {}) as ReturnType<typeof pluginTwin>;
+  return vm.runInNewContext(`${m[1]}\n({ fpHash, fpCanon, fingerprintSet, fingerprintCollection, iconLike, FP_VERSION, summarizeSet, diffSummary })`, {}) as ReturnType<typeof pluginTwin>;
 }
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -21,6 +21,19 @@ const sets = (o: DesignOptions = {}) => {
 };
 
 describe('fingerprints: the plugin and the app agree', () => {
+  it('a set\'s readable values are the same in both, and a change shows as before → now', () => {
+    const twin = pluginTwin();
+    const before = ts.reviewable(sets().pages[0]!);
+    const after = ts.reviewable(sets({ buttonLarge: true }).pages[0]!);
+    for (const n of [...before, ...after]) expect(plain(twin.summarizeSet(n))).toEqual(ts.summarizeSet(n));
+    const b = ts.summarizeSet(before[0]!);
+    expect(Object.keys(b).some((k) => / › .*: font$/.test(k) || /: fill$/.test(k))).toBe(true);
+    const d = ts.diffSummary(b, ts.summarizeSet(after[0]!));
+    expect(d.length).toBeGreaterThan(0);
+    expect(plain(twin.diffSummary(b, ts.summarizeSet(after[0]!)))).toEqual(d);
+    expect(ts.diffSummary(b, b)).toEqual([]);
+  });
+
   const twin = pluginTwin();
 
   it('hashes and canonical JSON are the same in both', () => {

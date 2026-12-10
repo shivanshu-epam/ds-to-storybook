@@ -30,6 +30,7 @@ import { Busy, JobRunner, StorybookServer, type JobSnapshot, type Spawner, type 
 import { CORS, pluginRoute } from './plugin-api.ts';
 import { ProjectContext, type Shared } from './project.ts';
 import { launcherExists, launcherFile, writeLauncher } from './launcher.ts';
+import { listFolders, pickFolder } from './folders.ts';
 import { renderOf } from './renders.ts';
 import { Store, studioHome } from './store.ts';
 
@@ -273,8 +274,8 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         const name = str(b.job, 'job', 40) ?? '';
         const opts = (b.options as Record<string, unknown> | undefined) ?? {};
         const steps = c.plan(name, opts);
-        // A screen read from the Screens section goes on to Run everything once the project is set up.
-        const then = name === 'from-screen' && opts.everything === true
+        // A screen or website read from the Screens section goes on to Run everything once the project is set up.
+        const then = (name === 'from-screen' || name === 'from-website') && opts.everything === true
           ? (job: JobSnapshot) => { if (job.status === 'done') enqueue('check', c.plan('check', {}), c.id); }
           : undefined;
         try {
@@ -426,6 +427,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
+      // Choosing a folder: the system's dialog (Finder on a Mac), or the folders inside one for the app's own browser.
+      if (req.method === 'POST' && path === '/api/pick-folder') {
+        const b = await body(req);
+        return send(res, 200, await pickFolder({ start: str(b.start, 'start', 1000), prompt: str(b.prompt, 'prompt', 120) }));
+      }
+      if (req.method === 'GET' && path === '/api/folders') return send(res, 200, listFolders(url.searchParams.get('dir') ?? undefined));
       if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: googleSeed(store), theme: store.setting('theme') ?? 'system', version: VERSION });
       if (req.method === 'GET' && path === '/api/launcher') return send(res, 200, { file: launcherFile(desktop), exists: launcherExists(desktop), os: process.platform, folder: cwd });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');

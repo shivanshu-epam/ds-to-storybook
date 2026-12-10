@@ -10,7 +10,7 @@ import {
 import { GateRing, Pipeline, ratio, type Stage, Stat } from '../viz.tsx';
 import { stagesOf } from './dashboard.tsx';
 import { AgentsCard } from './agents.tsx';
-import { RUN_ALL_HELP, RunEverything, StepMenu } from './run.tsx';
+import { RUN_ALL_HELP } from './run.tsx';
 
 export async function runJob(id: string, job: string, options: Record<string, unknown>, toast: (t: string, a?: { label: string; run: () => void }) => void) {
   try {
@@ -101,11 +101,7 @@ export function Overview({ id }: { id: string }) {
 
           <Card title="Run" icon="play" tip={RUN_ALL_HELP}
             actions={running && jobProject === id ? <Button kind="text" href={href(id, 'jobs')} icon="jobs">Running: view</Button> : undefined}>
-            <div className="run-row">
-              <RunEverything id={id} disabled={running} />
-              <p className="body-small muted grow">Generate, check every layer against Figma and fix what differs, story tests, visual check, quality. One click; it can take a while on a big system.</p>
-              <StepMenu id={id} disabled={running} />
-            </div>
+            <p className="body-small muted row"><Icon name="arrow_upward" size={16} /> <span><b>Run everything</b> is at the top right of every page of this project: generate, check every layer against Figma and fix what differs, story tests, visual check, quality.</span></p>
             {running && jobProject && jobProject !== id && <p className="body-small muted row"><Icon name="info" size={16} /> Another project's job is running.</p>}
             <div className="row wrap">
               {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Quality report</Button>}

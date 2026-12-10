@@ -166,6 +166,19 @@ code { font-family: var(--ds-font-mono); font-size: 12px; background: var(--md-s
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 16px; color: var(--md-sys-color-on-surface-variant); }
 .empty svg { color: var(--md-sys-color-primary); }
 ol.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.small-btn { min-height: 28px; padding: 0 8px; font-size: 12px; gap: 4px; }
+.delta-box { grid-column: 1 / -1; margin-top: 8px; padding: 8px; border-radius: 8px; background: var(--md-sys-color-surface-container); overflow-x: auto; }
+table.delta { width: 100%; border-collapse: collapse; font-size: 11px; }
+table.delta th { text-align: left; font-weight: 600; color: var(--md-sys-color-on-surface-variant); padding: 2px 6px 4px; }
+table.delta td { padding: 3px 6px; border-top: 1px solid var(--md-sys-color-outline-variant); vertical-align: top; word-break: break-word; }
+table.delta td.old { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
+table.delta td.new { font-weight: 600; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
+details.decided { margin-top: 12px; }
+details.decided > summary { cursor: pointer; padding: 8px 0; list-style-position: inside; }
+.list.compact .item.mini { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.list.compact .item.mini .body { flex: 1; min-width: 0; }
+.small-empty { padding: 16px 8px; }
 </style>
 </head>
 <body>
@@ -287,6 +300,7 @@ const APP_STATUS = { pending: 'waiting in the app', approved: 'approved in the a
 
 /** Everything the UI knows. */
 const S = {
+  deltaOpen: {}, before: {}, now: {}, decidedOpen: false,
   fileName: '', fileKey: '', user: null, pages: [], binding: null, token: null, reviewKey: '', review: {},
   baseline: null, baselineSource: 'none', online: false, appState: 'unknown', port: null, savedPort: null, scan: null, scanning: false, busy: false,
   appChangeSet: null, appStatus: null, poll: null, renders: true,
@@ -411,6 +425,44 @@ function rows() {
   return out;
 }
 
+/** "What changed": the set's values at the last sync (from the app) next to the values just scanned. */
+async function toggleDelta(key) {
+  S.deltaOpen[key] = !S.deltaOpen[key];
+  render();
+  if (!S.deltaOpen[key]) return;
+  if (!S.now[key]) post({ type: 'summary', id: key });
+  if (S.before[key] === undefined || S.before[key] === 'error') {
+    if (!(S.online && S.token)) { S.before[key] = 'offline'; render(); return; }
+    S.before[key] = 'loading'; render();
+    try { const d = await call(`/plugin/summary?sets=${encodeURIComponent(key)}`); S.before[key] = (d.sets && d.sets[key]) || {}; }
+    catch (err) { S.before[key] = 'error'; }
+    render();
+  }
+}
+
+function summaryDiff(before, now) {
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(now)])];
+  return keys.filter((k) => before[k] !== now[k]).map((k) => ({ key: k, before: before[k] === undefined ? '—' : before[k], now: now[k] === undefined ? '—' : now[k] }));
+}
+
+const swatch = (v) => { const m = /^#[0-9a-f]{6}/i.exec(v); return m ? `<span class="sw" style="background:${m[0]}"></span>` : ''; };
+
+function deltaBlock(r) {
+  if (!S.deltaOpen[r.key]) return '';
+  const before = S.before[r.key];
+  const now = S.now[r.key];
+  let inner;
+  if (before === 'offline') inner = `<p class="small muted">Pair with the ds-sync app (Connection) to see the values from the last sync.</p>`;
+  else if (before === 'error') inner = `<p class="small muted">The app could not read the last sync. Try again.</p>`;
+  else if (before === 'loading' || !now || before === undefined) inner = `<p class="small muted">Reading the values…</p>`;
+  else {
+    const d = summaryDiff(before, now);
+    inner = !d.length ? `<p class="small muted">No difference in sizes, colours, spacing, text or properties: the change is elsewhere (layer order, names or constraints).</p>`
+      : `<table class="delta"><thead><tr><th>Where</th><th>Before</th><th>Now</th></tr></thead><tbody>${d.slice(0, 40).map((x) => `<tr><td>${esc(x.key)}</td><td class="old">${swatch(x.before)}${esc(x.before)}</td><td class="new">${swatch(x.now)}${esc(x.now)}</td></tr>`).join('')}</tbody></table>${d.length > 40 ? `<p class="small muted">And ${d.length - 40} more.</p>` : ''}`;
+  }
+  return `<div class="delta-box">${inner}</div>`;
+}
+
 function decide(key, status) {
   const r = rows().find((x) => x.key === key);
   if (!r) return;
@@ -448,8 +500,11 @@ function renderChanges() {
   else if (!list.length) { $('#changeList').innerHTML = `<div class="empty">${icon('done_all', 40)}<p class="title-medium">Everything matches the last sync</p><p class="small">${count(S.scan.sets.length, 'component')} and ${count(S.scan.collections.length, 'variable collection')} checked.</p></div>`; }
   else {
     const groups = [['added', 'New', 'add_circle'], ['modified', 'Changed', 'edit'], ['removed', 'Removed', 'remove_circle']];
-    $('#changeList').innerHTML = groups.map(([change, label, ic]) => {
-      const g = list.filter((r) => r.change === change);
+    const waiting = list.filter((r) => r.status === 'pending');
+    const done = list.filter((r) => r.status !== 'pending');
+    const allDone = !waiting.length ? `<div class="empty small-empty">${icon('done_all', 32)}<p class="title-small">Everything is reviewed</p><p class="small">${S.online && S.token ? 'Send the review: the app applies what you approved.' : 'Save the review as .zip for the app.'}</p></div>` : '';
+    $('#changeList').innerHTML = allDone + groups.map(([change, label, ic]) => {
+      const g = waiting.filter((r) => r.change === change);
       if (!g.length) return '';
       return `<section class="group"><h2>${label} <span class="chip">${g.length}</span></h2><ul class="list">${g.map((r) => {
         const [sic, slabel] = STATUS[r.status];
@@ -462,17 +517,24 @@ function renderChanges() {
             ${r.stale ? `<div class="warn-text">${icon('error', 16)} Changed since it was reviewed: review again.</div>` : ''}
             ${r.app ? `<div class="small muted" style="margin-top:4px">In ds-sync: ${esc(APP_STATUS[r.app] || r.app)}</div>` : ''}
           </div>
+          ${r.kind === 'set' && r.change === 'modified' ? deltaBlock(r) : ''}
           <div class="foot">
             <span class="chip status ${r.status}">${icon(sic, 18)} ${slabel}</span>
             <span class="spacer"></span>
             <button class="icon-btn approve" data-act="approved" aria-pressed="${r.status === 'approved'}" aria-label="Approve ${esc(r.name)}" title="Approve">${icon('check')}</button>
             <button class="icon-btn reject" data-act="rejected" aria-pressed="${r.status === 'rejected'}" aria-label="Reject ${esc(r.name)}" title="Reject">${icon('close')}</button>
+            ${r.kind === 'set' && r.change === 'modified' ? `<button class="btn text small-btn" data-act="delta" aria-expanded="${!!S.deltaOpen[r.key]}">${icon('tune', 16)} ${S.deltaOpen[r.key] ? 'Hide values' : 'What changed'}</button>` : ''}
             ${r.kind === 'set' && r.change !== 'removed' ? `<button class="icon-btn" data-act="locate" aria-label="Show ${esc(r.name)} on the canvas" title="Show on canvas">${icon('my_location')}</button>` : ''}
           </div>
           ${r.status === 'rejected' ? `<div class="note"><input data-note aria-label="Why ${esc(r.name)} is rejected (optional)" placeholder="Why? (optional, the app shows it)" value="${esc(r.note)}" maxlength="300" /></div>` : ''}
         </li>`;
       }).join('')}</ul></section>`;
-    }).join('');
+    }).join('') + (done.length ? `<details class="decided" ${S.decidedOpen ? 'open' : ''}><summary><span class="title-small">Reviewed</span> <span class="chip">${done.length}</span><span class="small muted"> · ${done.filter((r) => r.status === 'approved').length} approved, ${done.filter((r) => r.status === 'rejected').length} rejected</span></summary>
+      <ul class="list compact">${done.map((r) => {
+        const [sic, slabel] = STATUS[r.status];
+        return `<li class="item ${r.status} mini" data-key="${esc(r.key)}"><div class="body"><div class="headline">${esc(r.name)}</div><div class="small muted">${r.app ? `In ds-sync: ${esc(APP_STATUS[r.app] || r.app)}` : r.kind === 'collection' ? 'Variable collection' : esc(r.where)}</div></div>
+          <span class="chip status ${r.status}">${icon(sic, 16)} ${slabel}</span><button class="btn text small-btn" data-act="${r.status}" title="Back to waiting">Undo</button></li>`;
+      }).join('')}</ul></details>` : '');
   }
 
   // Footer: what is decided, and where it goes.
@@ -608,7 +670,11 @@ onmessage = async (e) => {
     const bar = $('#scanProgress .bar');
     bar.style.left = '0';
     bar.style.width = `${Math.max(4, Math.round((100 * msg.done) / Math.max(1, msg.total)))}%`;
+  } else if (msg.type === 'summary') {
+    S.now[msg.id] = msg.summary || {};
+    render();
   } else if (msg.type === 'scan-result') {
+    S.now = {}; S.before = {};
     S.scanning = false;
     S.scan = msg;
     const n = rows().length;
@@ -717,8 +783,10 @@ $('#changeList').addEventListener('click', (e) => {
   if (!btn) return;
   const key = btn.closest('[data-key]').dataset.key;
   if (btn.dataset.act === 'locate') post({ type: 'select', id: key });
+  else if (btn.dataset.act === 'delta') toggleDelta(key);
   else decide(key, btn.dataset.act);
 });
+$('#changeList').addEventListener('toggle', (e) => { if (e.target.matches('details.decided')) S.decidedOpen = e.target.open; }, true);
 $('#changeList').addEventListener('change', (e) => {
   if (!e.target.matches('[data-note]')) return;
   const key = e.target.closest('[data-key]').dataset.key;

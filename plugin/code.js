@@ -18,6 +18,8 @@ const NS = 'dssync';
 figma.showUI(__html__, { width: 440, height: 660, themeColors: true });
 
 let cancelled = false;
+/** What each set scanned last looks like as readable values (for "before → now"), by node id. */
+let summaries = {};
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'cancel') { cancelled = true; return; }
   try {
@@ -25,6 +27,7 @@ figma.ui.onmessage = async (msg) => {
     else if (msg.type === 'variables') figma.ui.postMessage({ type: 'variables', json: await variablesJson() });
     else if (msg.type === 'scan') { cancelled = false; await scan(msg.options || {}); }
     else if (msg.type === 'select') await select(msg.id);
+    else if (msg.type === 'summary') figma.ui.postMessage({ type: 'summary', id: msg.id, summary: summaries[msg.id] || null });
     else if (msg.type === 'pair') await pair(msg.binding, msg.token, msg.port);
     else if (msg.type === 'app-port') await savePort(msg.projectId, msg.port);
     else if (msg.type === 'unpair') await unpair();
@@ -456,6 +459,112 @@ function iconLike(node) {
   const b = node.absoluteBoundingBox;
   return /^icons?\//i.test(node.name) || (!!b && b.width <= 48 && b.height <= 48 && Math.abs(b.width - b.height) <= 1);
 }
+// ---- What a set looks like, as readable values: what the plugin shows as "before → now" for a changed set. -----------
+// The plugin has the same function (between the <fingerprint> markers); a test runs both on the same nodes.
+function sumHex(c, opacity) {
+    const h = '#' + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+    const a = (c.a === undefined ? 1 : c.a) * (opacity === undefined ? 1 : opacity);
+    return a < 1 ? `${h} ${Math.round(a * 100)}%` : h;
+}
+function sumPaint(paints) {
+    if (!Array.isArray(paints))
+        return undefined;
+    const p = paints.find((x) => x && x.visible !== false);
+    if (!p)
+        return undefined;
+    if (p.type === 'SOLID' && p.color)
+        return sumHex(p.color, p.opacity);
+    if (p.type === 'IMAGE')
+        return 'image';
+    return String(p.type).toLowerCase().replace(/_/g, ' ');
+}
+const sumN = (n) => (typeof n === 'number' ? String(Math.round(n * 100) / 100) : undefined);
+/** One layer's readable values. */
+function sumLayer(n) {
+    const o = {};
+    if (n.visible === false) {
+        o.visible = 'hidden';
+        return o;
+    }
+    const b = n.absoluteBoundingBox;
+    if (b)
+        o.size = `${sumN(b.width)} × ${sumN(b.height)}`;
+    const fill = sumPaint(n.fills);
+    if (fill)
+        o.fill = fill;
+    const stroke = sumPaint(n.strokes);
+    if (stroke && typeof n.strokeWeight === 'number' && n.strokeWeight > 0)
+        o.stroke = `${stroke}, ${sumN(n.strokeWeight)} px`;
+    if (Array.isArray(n.rectangleCornerRadii))
+        o.radius = n.rectangleCornerRadii.map(sumN).join(' ');
+    else if (typeof n.cornerRadius === 'number' && n.cornerRadius)
+        o.radius = sumN(n.cornerRadius);
+    if (n.layoutMode && n.layoutMode !== 'NONE') {
+        o.layout = String(n.layoutMode).toLowerCase();
+        o.padding = [n.paddingTop, n.paddingRight, n.paddingBottom, n.paddingLeft].map((x) => sumN(x) || '0').join(' ');
+        if (typeof n.itemSpacing === 'number')
+            o.gap = sumN(n.itemSpacing);
+    }
+    if (typeof n.opacity === 'number' && n.opacity < 1)
+        o.opacity = `${Math.round(n.opacity * 100)}%`;
+    if (Array.isArray(n.effects)) {
+        const fx = n.effects.filter((e) => e && e.visible !== false).map((e) => (e.type === 'DROP_SHADOW' || e.type === 'INNER_SHADOW') && e.offset 
+            ? `${e.type === 'INNER_SHADOW' ? 'inner ' : ''}${sumN(e.offset.x)} ${sumN(e.offset.y)} ${sumN(e.radius)} ${e.color ? sumHex(e.color) : ''}`.trim()
+            : String(e.type).toLowerCase().replace(/_/g, ' '));
+        if (fx.length)
+            o.effects = fx.join(', ');
+    }
+    if (n.type === 'TEXT') {
+        if (typeof n.characters === 'string')
+            o.text = n.characters.length > 60 ? n.characters.slice(0, 57) + '…' : n.characters;
+        const s = n.style;
+        if (s)
+            o.font = `${s.fontFamily || ''} ${s.fontWeight || ''} ${sumN(s.fontSize) || ''}${s.lineHeightPx ? '/' + sumN(s.lineHeightPx) : ''}`.replace(/\s+/g, ' ').trim();
+    }
+    return o;
+}
+/** A set's values as "<variant> › <layer path>: <property>" → value, plus its properties and description. */
+function summarizeSet(node) {
+    const out = {};
+    const defs = node.componentPropertyDefinitions; 
+    if (defs && typeof defs === 'object') {
+        for (const k of Object.keys(defs).sort()) {
+            const d = defs[k];
+            const name = k.replace(/#[^#]*$/, '');
+            out[`Property ${name}`] = d.type === 'VARIANT' ? `${(d.variantOptions || []).join(' / ')} (default ${d.defaultValue})` : `${String(d.type).toLowerCase()}, default ${JSON.stringify(d.defaultValue)}`;
+        }
+    }
+    if (node.description)
+        out.Description = node.description.length > 80 ? node.description.slice(0, 77) + '…' : node.description;
+    const variants = node.type === 'COMPONENT_SET' ? (node.children || []).filter((c) => c.type === 'COMPONENT') : [node];
+    for (const v of variants) {
+        const walk = (n, path) => {
+            const vals = sumLayer(n);
+            for (const k of Object.keys(vals))
+                out[`${path}: ${k}`] = vals[k];
+            if (n.visible === false || n.type === 'INSTANCE')
+                return;
+            const seen = {};
+            for (const c of (n.children || [])) {
+                seen[c.name] = (seen[c.name] || 0) + 1;
+                walk(c, `${path} › ${c.name}${seen[c.name] > 1 ? ` #${seen[c.name]}` : ''}`);
+            }
+        };
+        walk(v, node.type === 'COMPONENT_SET' ? v.name : 'Component');
+    }
+    return out;
+}
+/** What differs between two summaries: before → now, per key (missing on one side: "—"). */
+function diffSummary(before, now) {
+    var _a, _b;
+    const keys = new Set([...Object.keys(before), ...Object.keys(now)]);
+    const out = [];
+    for (const k of keys)
+        if (before[k] !== now[k])
+            out.push({ key: k, before: (_a = before[k]) !== null && _a !== void 0 ? _a : '—', now: (_b = now[k]) !== null && _b !== void 0 ? _b : '—' });
+    return out;
+}
+
 // </fingerprint>
 
 // ---------------------------------------------------------------------------------------------
@@ -485,6 +594,7 @@ async function scan(options) {
   const pages = figma.root.children.filter((p) => chosen.has(p.id));
   ctx.components = {}; ctx.componentSets = {}; ctx.svg = new Set(); ctx.png = new Set(); ctx.warnings = []; ctx.layers = 0;
   const sets = [];
+  summaries = {};
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i];
     ctx.page = `Page ${i + 1} of ${pages.length} (${page.name})`;
@@ -494,6 +604,7 @@ async function scan(options) {
       if (cancelled) throw new Error('Scan cancelled.');
       const json = await serialize(node, false);
       sets.push({ id: node.id, name: node.name, page: page.name, type: node.type, fp: fingerprintSet(json) });
+      summaries[node.id] = summarizeSet(json);
     }
   }
   figma.ui.postMessage({ type: 'scan-progress', text: 'Reading variables', done: pages.length, total: pages.length });

@@ -274,6 +274,22 @@ Not part of a project's Setup: **Screens** in the left menu.
 
 CLI: `ds-sync from-screen "<link>" --from figma-export.zip [--ai --budget 0.5]`.
 
+### 11.4b Website → Storybook (Screens section)
+
+1. **Screens** → **A website**. Address (e.g. `https://example.com`), Pages (1–30), where it goes (Choose… for the folder).
+2. **Build the Storybook**. Expect: *Read the website* (first time also *Get a browser* and *Install Chromium*), then *Run everything* on its own.
+3. *Built here* lists it with a globe icon.
+
+### 11.6 Plugin: Reviewed, and what changed
+
+1. Changes → **Scan**. On a changed component press **What changed**: a table *Where · Before · Now* (colour swatches for fills). Needs the plugin paired with the app; offline it says so.
+2. Approve or reject: the component leaves the list for **Reviewed** at the bottom (folded), with **Undo**. When nothing is waiting: *Everything is reviewed*.
+
+### 11.7 Run everything at the top; choosing a folder
+
+- Open any set-up project: **Run everything** and **Run one step** are in the top bar on every page (hidden while a job runs; the job chip shows it).
+- **Add project** → **Choose…** opens Finder's folder dialog (on a Mac); pick a folder and its path fills in.
+
 ### 11.5 Projects page
 
 - Each project is one full-width tile: its stages, its gates, and its own numbers in the footer.

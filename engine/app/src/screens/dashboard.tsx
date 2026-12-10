@@ -9,6 +9,7 @@ import {
   ago, Banner, Button, Dialog, Empty, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
 } from '../ui.tsx';
 import { GateRing, Pipeline, type Stage } from '../viz.tsx';
+import { FolderField } from '../folder.tsx';
 
 /** Where a project stands, as the way a change travels: Figma → review → last sync → code. */
 export function stagesOf(p: ProjectSummary, short = false): Stage[] {
@@ -94,7 +95,7 @@ function AddProject({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Dialog open={open} onClose={onClose} icon="add" headline="Add a project"
       actions={<><Button kind="text" onClick={onClose}>Cancel</Button><Button onClick={() => void add()} disabled={busy || !dir.trim()}>Add</Button></>}>
       <p className="body-medium muted">A design system's folder: an existing repository, or an empty folder.</p>
-      <TextField label="Folder (full path)" value={dir} onValue={setDir} placeholder="/Users/you/design-system" error={error} autoFocus onEnter={() => void add()} icon="folder" />
+      <FolderField label="Folder" value={dir} onValue={setDir} placeholder="/Users/you/design-system" error={error} supporting="Choose… opens your folders; or type the full path." onEnter={() => void add()} />
       <TextField label="Name (optional)" value={name} onValue={setName} supporting="Default: the folder's name." />
       <Switch selected={create} onChange={setCreate} label="Create the folder if it does not exist (inside your home folder)" />
     </Dialog>

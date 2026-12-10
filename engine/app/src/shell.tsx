@@ -2,6 +2,7 @@
 // switcher, the running job, theme), and the snackbar. Material Web has no rail or app bar, so they are built from the
 // M3 specs with the same tokens.
 import { type ReactNode, useState } from 'react';
+import { RunEverything, StepMenu } from './screens/run.tsx';
 
 import { href, useRoute } from './router.ts';
 import { useApp } from './store.tsx';
@@ -95,6 +96,22 @@ function JobIndicator() {
   );
 }
 
+/** Run everything, always at hand on a project's pages (not while a job runs: the job chip shows it then). */
+function TopRun() {
+  const route = useRoute();
+  const { projects, home, job } = useApp();
+  const id = route.project ?? (route.screen === 'dashboard' || route.screen === 'settings' || route.screen === 'screens' ? undefined : home ?? undefined);
+  const p = projects?.find((x) => x.id === id);
+  if (!p || p.status === 'not-set-up') return null;
+  const running = job?.status === 'running';
+  return (
+    <span className="top-run">
+      <StepMenu id={p.id} disabled={running} />
+      {!running && <RunEverything id={p.id} />}
+    </span>
+  );
+}
+
 function TopBar() {
   const route = useRoute();
   const { settings, saveSettings, connected } = useApp();
@@ -111,6 +128,7 @@ function TopBar() {
       <span className="grow" />
       {!connected && <span className="status warning"><Icon name="cloud_off" size={16} /><span>Reconnecting…</span></span>}
       <JobIndicator />
+      <TopRun />
       <IconButton icon={dark ? 'light_mode' : 'dark_mode'} label={dark ? 'Use the light theme' : 'Use the dark theme'} onClick={() => void saveSettings({ theme: dark ? 'light' : 'dark' })} />
       {settings && <span className="avatar" title={`You on this computer: ${settings.name}${settings.role ? ` (${settings.roles?.find((r) => r.id === settings.role)?.label ?? settings.role})` : ''}`} aria-label={`You: ${settings.name}`}>{(settings.name || '?').slice(0, 1).toUpperCase()}</span>}
     </header>
