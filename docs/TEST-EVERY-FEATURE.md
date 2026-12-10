@@ -54,6 +54,7 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 | 1.1 | Open your copy of the Carbon v11 community file in Figma desktop | The file opens |
 | 1.2 | Plugins → Development → **ds-sync** → **Export** tab | A list of pages |
 | 1.3 | Turn **Include variant renders** on, then **Select all** pages | Every page ticked |
+| 1.3b | Or **Deselect all**, then tick only the pages you want | "N of M" next to Pages; Export stays off with none ticked |
 | 1.4 | Save | `figma-export.zip` downloaded (Carbon: tens of MB; a few minutes) |
 | 1.5 | Move it into `~/ds-test/carbon-e2e/` | The file is in the folder |
 
@@ -235,6 +236,46 @@ Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 diff
 **Code mode** (a team with its own components): set `"generate": { "code": { "from": "../app/src/components" } }`, then `ds-sync generate` → stories render your components. `ds-sync enhance apply` adds `.figma.stories` next to your existing stories. `ds-sync eval --reference <folder>` scores the generated API.
 
 ---
+
+## 11. No design system yet: Figma screens, or a website (features: Make components, website reader)
+
+**11a. Figma screens without components** (any file of designed screens):
+
+| # | Do | You should see |
+| --- | --- | --- |
+| 11.1 | Figma → Plugins → ds-sync → **Components** → **Find components** | The parts the screens repeat (buttons, fields, cards…), each with a thumbnail, how often it is used, its variants (Primary, Secondary, Outline… and Small, Medium, Large) and a name, guessed when the layers are called "Frame 12" |
+| 11.2 | Untick what is not a component, rename the rest, then **Make components** | A page **Components (ds-sync)** with one component set per part, its variants, and a Label text property. Tick **Also replace those layers…** to swap the screens' layers for instances (⌘Z undoes it) |
+| 11.3 | **Export** → **Export for ds-sync**, and in the app **Setup → Figma screens** → drop the .zip | The project is set up; **Run everything** works as for a design system |
+
+**11b. A website** (no Figma at all):
+
+| # | Do | You should see |
+| --- | --- | --- |
+| 11.4 | **Projects → Add project** (an empty folder) → **Setup → A website**: the address and how many pages (default 10) → **Read the website** ⏳ | Jobs: a browser (once, about 150 MB), then "Read the components of …": buttons, links, fields, selects, checkboxes, radios, switches, badges, cards, avatars, with every look and size, and the site's colours, radii and spacing as tokens |
+| 11.5 | **Run everything** | A Storybook of those components; the visual check compares each variant with the **website's own screenshot**. On a 3-page test site: 6 components, 15 of 15 story tests, every layer matching |
+| 11.6 | **Setup → Read the website again** | A newer read, reviewed under **Changes** like a newer Figma export |
+| 11.7 | Terminal (optional): `ds-sync from-website https://example.com --pages 10` | `figma-export.zip` from the site; `ds-sync generate` reads it like the plugin's |
+
+Public pages only: nothing is clicked or submitted, and pages behind a sign-in are not read.
+
+---
+
+
+### 11.4 One Figma screen → its components (app)
+
+1. **Add project** with an empty folder → Setup → **One Figma screen**.
+2. Drop the plugin's export of the file (plugin → Export, with the pages that hold the screen and its components). The drop zone then says *Reading from …*.
+3. In Figma, select the screen's frame → **Copy link**; paste it in **Screen link**.
+4. Optional: **Claude picks and names the new parts**, with *At most (USD)* (default 0.50). Uses your Claude Code login.
+5. **Read the screen**. Expect a *Figma screen* card: the components used (with counts), any from a library (left out), new parts, renders.
+6. **Run everything**. Expect a Storybook with those components and their variants.
+
+CLI: `ds-sync from-screen "<link>" --from figma-export.zip [--ai --budget 0.5]`. Without `--from` it uses the Figma API (`FIGMA_TOKEN`); Figma may answer with a long rate-limit wait on Starter plans.
+
+### 11.5 Projects page
+
+- Each project is one full-width tile: its stages, its gates, and its own numbers in the footer.
+- **Recent activity** (top right) opens a drawer on the right; it scrolls inside; Esc, the × or a click outside closes it.
 
 ## When you are done
 

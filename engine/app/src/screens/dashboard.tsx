@@ -6,16 +6,16 @@ import { api, post, type EventRow, type ProjectSummary } from '../api.ts';
 import { go, href, useRoute } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import {
-  ago, Banner, Button, Dialog, Empty, folderName, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
+  ago, Banner, Button, Dialog, Empty, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
 } from '../ui.tsx';
-import { GateRing, Pipeline, type Stage, Stat } from '../viz.tsx';
+import { GateRing, Pipeline, type Stage } from '../viz.tsx';
 
 /** Where a project stands, as the way a change travels: Figma → review → last sync → code. */
 export function stagesOf(p: ProjectSummary, short = false): Stage[] {
   const setUp = p.status !== 'not-set-up';
   const cs = p.changeSet;
   return [
-    { icon: 'figma_file', label: 'Figma', value: p.fileName ?? (short ? 'Not yet' : 'Not connected'), state: p.fileName ? 'done' : 'idle', href: setUp ? undefined : href(p.id, 'setup') },
+    { icon: p.website ? 'language' : p.screen ? 'web' : 'figma_file', label: p.website ? 'Website' : p.screen ? 'Figma screen' : 'Figma', value: p.fileName ?? (short ? 'Not yet' : 'Not connected'), state: p.fileName ? 'done' : 'idle', href: setUp ? undefined : href(p.id, 'setup') },
     {
       icon: 'fact_check', label: 'Review', href: cs ? href(p.id, 'changes', cs.id) : undefined,
       value: !setUp ? '—' : cs?.status === 'analysing' ? 'Comparing…' : cs?.status === 'applying' ? 'Applying…' : p.pending ? `${p.pending} waiting`
@@ -37,30 +37,35 @@ export function stagesOf(p: ProjectSummary, short = false): Stage[] {
 function ProjectCard({ p }: { p: ProjectSummary }) {
   const s = PROJECT_STATUS[p.status];
   const to = p.status === 'not-set-up' ? href(p.id, 'setup') : p.pending ? href(p.id, 'changes', p.changeSet?.id) : href(p.id);
+  const passing = p.gates.filter((g) => g.status === 'pass').length;
   return (
-    <article className="card project-card" onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) go(to); }}>
+    <article className="card project-card wide" onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) go(to); }}>
       <div className="pc-head">
-        <span className="card-icon"><Icon name="folder" /></span>
+        <span className="card-icon"><Icon name={p.website ? 'language' : p.screen ? 'web' : 'folder'} /></span>
         <div className="grow min0">
-          <h2 className="title-medium ellipsis"><a className="row-link" href={to}>{p.name}</a></h2>
-          <p className="body-small muted ellipsis mono" title={p.dir}>{folderName(p.dir)}</p>
+          <h2 className="title-large ellipsis"><a className="row-link" href={to}>{p.name}</a></h2>
+          <p className="body-small muted ellipsis mono" title={p.dir}>{p.dir}</p>
         </div>
         <Status tone={s.tone} icon={s.icon}>{p.pending ? `${p.pending} to review` : s.label}</Status>
       </div>
-      <Pipeline stages={stagesOf(p, true)} label={`${p.name}: where it stands`} mini />
+      <div className="pc-body">
+        <div className="pc-flow"><Pipeline stages={stagesOf(p)} label={`${p.name}: where it stands`} /></div>
+        <div className="pc-gates" aria-label={`${p.name}: quality gates`}>
+          {p.gates.length ? p.gates.map((g) => (
+            <span key={g.id} className="gate-mini" title={`${GATE_NAMES[g.id] ?? g.title}: ${g.value}`}>
+              <GateRing status={g.status} value={g.value} label={GATE_NAMES[g.id] ?? g.title} size={44} />
+              {GATE_NAMES[g.id] ?? g.title}
+            </span>
+          )) : <span className="body-small muted row"><Icon name="quality" size={16} /> No quality results yet: open it and press Run everything.</span>}
+        </div>
+      </div>
       <div className="pc-foot">
-        {p.gates.length ? (
-          <div className="pc-gates" aria-label="Quality gates">
-            {p.gates.map((g) => (
-              <span key={g.id} className="gate-mini" title={`${GATE_NAMES[g.id] ?? g.title}: ${g.value}`}>
-                <GateRing status={g.status} value={g.value} label={GATE_NAMES[g.id] ?? g.title} size={36} />
-                {GATE_NAMES[g.id] ?? g.title}
-              </span>
-            ))}
-          </div>
-        ) : <span className="row"><Icon name="quality" size={16} /> No quality results yet</span>}
+        <span className="pc-fact"><Icon name="components" size={16} /><b>{p.components}</b> components</span>
+        <span className="pc-fact"><Icon name="pending" size={16} /><b>{p.pending}</b> waiting for review</span>
+        <span className="pc-fact"><Icon name="quality" size={16} /><b>{p.gates.length ? `${passing}/${p.gates.length}` : '—'}</b> gates passing</span>
+        <span className="pc-fact" title="Changes rejected in review: Figma and the code differ there on purpose"><Icon name="warning" size={16} /><b>{p.drift ?? 0}</b> drift</span>
         <span className="grow" />
-        <span className="row"><Icon name={p.plugin ? 'plugin' : 'link_off'} size={16} />{p.plugin ? `Plugin · ${p.plugin}` : 'No plugin'}</span>
+        <span className="pc-fact"><Icon name={p.plugin ? 'plugin' : 'link_off'} size={16} />{p.plugin ? `Plugin paired · ${p.plugin}` : 'Plugin not paired'}</span>
       </div>
     </article>
   );
@@ -137,9 +142,28 @@ export function Feed({ events, max = 14, showProject = true }: { events: EventRo
   );
 }
 
-function Activity() {
+/** Recent activity in a side drawer: opened from the page header, scrolls inside itself. */
+function ActivityDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useApi<EventRow[]>('/api/activity');
-  return data ? <Feed events={data} /> : <Loading />;
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [open, onClose]);
+  return (
+    <>
+      <div className={`scrim${open ? ' open' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside className={`drawer${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-label="Recent activity" hidden={!open}>
+        <header className="drawer-head">
+          <span className="card-icon"><Icon name="history" /></span>
+          <h2 className="title-large grow">Recent activity</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
+        </header>
+        <div className="drawer-body">{data ? <Feed events={data} max={100} /> : <Loading />}</div>
+      </aside>
+    </>
+  );
 }
 
 /** Once, until done or dismissed: open the app with a double-click next time. */
@@ -165,38 +189,17 @@ export function Dashboard() {
   const route = useRoute();
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (route.query.get('add')) { setAdding(true); history.replaceState(null, '', `${location.pathname}#/`); } }, [route]);
-  const all = projects ?? [];
-  const waiting = all.filter((p) => p.pending > 0);
-  const gates = all.flatMap((p) => p.gates);
-  const passing = gates.filter((g) => g.status === 'pass').length;
-  const drift = all.reduce((n, p) => n + (p.drift ?? 0), 0);
-  const failed = all.filter((p) => p.failedJob);
+  const [activity, setActivity] = useState(false);
   return (
     <>
-      <PageHeader title="Projects" tip="Design systems this app keeps in sync with Figma, on this computer." actions={<Button icon="add" onClick={() => setAdding(true)}>Add project</Button>} />
+      <PageHeader title="Projects" tip="Design systems this app keeps in sync with Figma, on this computer." actions={<><Button kind="outlined" icon="history" onClick={() => setActivity(true)}>Recent activity</Button><Button icon="add" onClick={() => setAdding(true)}>Add project</Button></>} />
       <LauncherHint />
       {!projects ? <Loading /> : projects.length === 0 ? (
         <Empty icon="folder_open" title="No projects yet" action={<Button icon="add" onClick={() => setAdding(true)}>Add project</Button>}>Add a design system's folder to start.</Empty>
       ) : (
-        <>
-          <div className="kpis">
-            <Stat icon="pending" tone={waiting.length ? 'warning' : 'neutral'} value={waiting.reduce((n, p) => n + p.pending, 0)} label="Waiting for review"
-              hint={waiting.length ? waiting.map((p) => p.name).join(', ') : 'All clear'} href={waiting[0] ? href(waiting[0].id, 'changes', waiting[0].changeSet?.id) : undefined} />
-            <Stat icon="components" tone="primary" value={all.reduce((n, p) => n + p.components, 0)} label="Components" hint={plural(all.length, 'project')} />
-            <Stat icon="quality" tone={gates.length && passing === gates.length ? 'success' : gates.length ? 'warning' : 'neutral'} value={gates.length ? `${passing}/${gates.length}` : '—'} label="Quality gates passing" />
-            <Stat icon={failed.length ? 'error' : 'warning'} tone={failed.length ? 'error' : drift ? 'warning' : 'neutral'} value={failed.length || drift}
-              label={failed.length ? 'Failed jobs' : 'Drift'} hint={failed.length ? failed.map((p) => p.name).join(', ') : 'Rejected changes: Figma and code differ'}
-              href={failed[0] ? href(failed[0].id, 'jobs') : undefined} />
-          </div>
-          <div className="dash">
-            <div className="grid cards">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-            <section className="card">
-              <header className="card-head"><span className="card-icon"><Icon name="history" /></span><h2 className="title-medium grow">Recent activity</h2></header>
-              <Activity />
-            </section>
-          </div>
-        </>
+        <div className="project-list">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
       )}
+      <ActivityDrawer open={activity} onClose={() => setActivity(false)} />
       <AddProject open={adding} onClose={() => setAdding(false)} />
     </>
   );

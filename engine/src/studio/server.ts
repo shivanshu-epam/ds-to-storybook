@@ -199,6 +199,11 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, r);
       } finally { rmSync(tmp, { force: true }); }
     }
+    if (m === 'POST' && sub === '/screen-source') {
+      if (runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+      const { tmp, reader } = await c.receiveExport(req);
+      try { return send(res, 200, c.keepScreenSource(tmp, reader)); } finally { rmSync(tmp, { force: true }); }
+    }
     if (m === 'POST' && sub === '/changesets') {
       if (!c.config()) throw new HttpError(409, 'Set the project up first (upload its first export).');
       const { tmp } = await c.receiveExport(req);
@@ -416,7 +421,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
-      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
+      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: googleSeed(store), theme: store.setting('theme') ?? 'system', version: VERSION });
       if (req.method === 'GET' && path === '/api/launcher') return send(res, 200, { file: launcherFile(desktop), exists: launcherExists(desktop), os: process.platform, folder: cwd });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);
@@ -439,7 +444,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
           const name = str(b.name, 'name', 80);
           const seed = str(b.seed, 'seed', 7);
           const theme = str(b.theme, 'theme', 10);
-          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #5A6596.');
+          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #174EA6.');
           if (theme && !['light', 'dark', 'system'].includes(theme)) throw new HttpError(400, 'theme must be light, dark or system.');
           try { saveProfile(store, b); } catch (err) { throw new HttpError(400, err instanceof Error ? err.message : String(err)); }
           if (name !== undefined) store.setSetting('name', name.trim());
@@ -488,4 +493,13 @@ export function openBrowser(url: string) {
   try {
     nodeSpawn(cmd as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   } catch { /* the URL is printed too */ }
+}
+
+/** Google blue is the default since 10 Dec: a seed still at the old default (indigo) moves to it once. */
+function googleSeed(store: Store): string {
+  if (store.setting('seedGoogle') !== '2') {
+    if (['#5A6596', '#0B57D0'].includes((store.setting('seed') ?? '').toUpperCase())) store.setSetting('seed', '#174EA6');
+    store.setSetting('seedGoogle', '2');
+  }
+  return store.setting('seed') ?? '#174EA6';
 }

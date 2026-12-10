@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { figmaFiles, loadConfig, type FigmaFileRef } from './config.ts';
@@ -63,6 +63,12 @@ Commands:
             review. Pairs with the Figma plugin. The first project is this folder (--port <n>, default
             4600, or the next free one up to 4609, where the plugin finds it; --no-open). Local only.
             Started again for the same folder, it opens the app that runs.
+  from-screen <link>  One Figma screen's components: the components its instances use (whole sets) and the parts it
+            repeats that are not components yet (--ai: Claude picks and names those, capped by --budget). Writes
+            screen-export.zip (--export). Reads the plugin's export (--from) or, without one, the API (FIGMA_TOKEN).
+  from-website <url>  Read a website's components (buttons, fields, cards…) and its colours, in a browser: the URL
+            and up to --pages linked pages on the same site (default 10). Writes figma-export.zip (--export), which
+            generate reads like the Figma plugin's export; the screenshots are its "Figma renders".
   launcher [folder]  Save ds-sync.command (macOS; .cmd on Windows) on the Desktop (--dir <folder>): double-click it to
             open the app for this folder, with no terminal.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
@@ -320,6 +326,8 @@ async function main() {
       'figma-version': { type: 'string' },
       dir: { type: 'string' },
       url: { type: 'string' },
+      pages: { type: 'string' },
+      export: { type: 'string' },
       only: { type: 'string' },
       since: { type: 'string' },
       variables: { type: 'string' },
@@ -394,6 +402,41 @@ async function main() {
     process.once('SIGINT', quit);
     process.once('SIGTERM', quit);
     await new Promise(() => {});
+  }
+  if (command === 'from-screen') {
+    // One Figma screen's components (what its instances use, and what it repeats) as a Figma export.
+    const link = positionals[1];
+    const { parseScreenLink, screenExport } = await import('./fromscreen/screen.ts');
+    const at = link ? parseScreenLink(link) : undefined;
+    if (!at) throw new Error('Usage: ds-sync from-screen <figma.com/design/…?node-id=… link of the screen> [--from figma-export.zip] [--ai --budget 0.5 --model sonnet] [--export screen-export.zip]');
+    // The plugin's export of the file when there is one (no API calls, no rate limit); else the Figma API.
+    const from = values.from ? resolve(values.from) : undefined;
+    const token = process.env.FIGMA_TOKEN;
+    if (!from && !token) throw new Error('Reading a screen needs the plugin\'s export of the file (--from figma-export.zip) or a Figma token (FIGMA_TOKEN in .env).');
+    const { spawnClaude } = await import('./ai/interpret.ts');
+    const reader: FigmaReader & FigmaRenderer = from ? new ExportReader(from) : new FigmaClient({ token: token!, cacheDir: resolve('.ds-sync', 'cache'), log });
+    if (from) log(`Reading the screen from ${from} (the plugin's export).`);
+    const r = await screenExport({ ...at, reader, log, ...(from ? { maxRenders: 3000 } : {}), ...(values.ai ? { ai: { runner: spawnClaude, cwd: process.cwd(), budget: values.budget ? Number(values.budget) : 0.5, ...(values.model ? { model: values.model } : {}) } } : {}) });
+    const file = resolve(values.export ?? 'screen-export.zip');
+    if (from && file === from) throw new Error('--export would overwrite the export it reads: pick another file name.');
+    writeFileSync(file, r.zip);
+    log(r.summary);
+    log(`Saved ${file}. Next: ds-sync init --export ${relative(process.cwd(), file) || file} (or the app's Setup), then ds-sync generate.`);
+    return;
+  }
+  if (command === 'from-website') {
+    // A website's components as a Figma export: the rest of ds-sync reads it like the plugin's.
+    const url = positionals[1] ?? values.url;
+    if (!url) throw new Error('Usage: ds-sync from-website <url> [--pages 10] [--export figma-export.zip]');
+    const { crawlSite } = await import('./website/crawl.ts');
+    const { siteExport } = await import('./website/build.ts');
+    const read = await crawlSite({ url, pages: values.pages ? Number(values.pages) : 10, browserDirs: [resolve('.'), join(studioHome(), 'browser')], log });
+    const r = siteExport(read);
+    const file = resolve(values.export ?? 'figma-export.zip');
+    writeFileSync(file, r.zip);
+    log(r.summary);
+    log(`Saved ${file}. Next: ds-sync init --export ${relative(process.cwd(), file) || file} (or the app's Setup), then ds-sync generate.`);
+    return;
   }
   if (command === 'launcher') {
     // A file to double-click that opens the app for this folder: no terminal needed after this once.

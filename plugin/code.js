@@ -28,6 +28,9 @@ figma.ui.onmessage = async (msg) => {
     else if (msg.type === 'pair') await pair(msg.binding, msg.token, msg.port);
     else if (msg.type === 'app-port') await savePort(msg.projectId, msg.port);
     else if (msg.type === 'unpair') await unpair();
+    else if (msg.type === 'find-components') await findComponents(msg.options || {});
+    else if (msg.type === 'make-components') await makeComponents(msg.options || {});
+    else if (msg.type === 'go-page') { const p = await figma.getNodeByIdAsync(msg.id); if (p && p.type === 'PAGE') await figma.setCurrentPageAsync(p); }
     else if (msg.type === 'cache-baseline') saveBaseline(msg.baseline);
     else if (msg.type === 'save-review') await figma.clientStorage.setAsync(`review:${msg.key}`, msg.review);
     else if (msg.type === 'notify') figma.notify(String(msg.text).slice(0, 200));
@@ -605,4 +608,219 @@ async function variablesJson() {
     (out[col.name] = out[col.name] || []).push([v.name, type, value, (v.codeSyntax && v.codeSyntax.WEB) || '']);
   }
   return JSON.stringify({ _source: 'Figma file "' + figma.root.name + '", exported by the ds-sync plugin on ' + new Date().toISOString().slice(0, 10) + '. Re-export rather than editing by hand.', variables: out }, null, 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Components from screens: for a file with screens but no components (or a website rebuilt in Figma). Finds parts
+// repeated across the screens (same layer structure), groups their looks into variants, and on the designer's say
+// turns each into a real component set on a new page. Then the normal export works.
+
+const GENERIC = /^(frame|group|rectangle|auto ?layout|container|wrapper|div|layer|vector|copy|instance)\s*\d*$/i;
+
+function structure(n, depth) {
+  if (n.type === 'TEXT') return 'T';
+  if (SHAPES.has(n.type)) return 'V';
+  if (n.type === 'RECTANGLE') return hasImage(n) ? 'I' : 'R';
+  if (n.type === 'INSTANCE') return 'C';
+  if (!('children' in n)) return n.type.slice(0, 2);
+  if (depth > 5) return 'F';
+  const kids = n.children.filter((c) => c.visible).map((c) => structure(c, depth + 1));
+  return (n.type === 'GROUP' ? 'G' : 'F') + (n.layoutMode && n.layoutMode !== 'NONE' ? n.layoutMode[0] : '') + '[' + kids.join(',') + ']';
+}
+/** strokeWeight is figma.mixed (a symbol) when the sides differ: then the heaviest side. */
+function weight(n) { const w = n.strokeWeight; if (typeof w === 'number') return w; return Math.max(0, ...['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].map((k) => (typeof n[k] === 'number' ? n[k] : 0))); }
+function hasImage(n) { return Array.isArray(n.fills) && n.fills.some((f) => f.type === 'IMAGE' && f.visible !== false); }
+function solid(paints) {
+  if (!Array.isArray(paints)) return null;
+  const p = paints.find((f) => f.visible !== false && f.type === 'SOLID');
+  return p ? { r: p.color.r, g: p.color.g, b: p.color.b, a: p.opacity === undefined ? 1 : p.opacity } : null;
+}
+function painted(n) {
+  return !!(solid(n.fills) || (Array.isArray(n.strokes) && n.strokes.some((s) => s.visible !== false) && weight(n) > 0) || (Array.isArray(n.effects) && n.effects.some((e) => e.visible !== false)) || hasImage(n));
+}
+function texts(n) { const out = []; const walk = (x) => { if (x.type === 'TEXT') out.push(x); else if ('children' in x) for (const c of x.children) if (c.visible) walk(c); }; walk(n); return out; }
+function countLayers(n) { let k = 0; const walk = (x) => { k++; if ('children' in x) for (const c of x.children) walk(c); }; walk(n); return k; }
+function hsl(c) {
+  const max = Math.max(c.r, c.g, c.b), min = Math.min(c.r, c.g, c.b), l = (max + min) / 2, d = max - min;
+  if (!d) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === c.r ? ((c.g - c.b) / d + 6) % 6 : max === c.g ? (c.b - c.r) / d + 2 : (c.r - c.g) / d + 4;
+  return { h: h * 60, s, l };
+}
+function hexOf(c) { const ch = (v) => Math.round(v * 255).toString(16).padStart(2, '0'); return c ? '#' + ch(c.r) + ch(c.g) + ch(c.b) : 'none'; }
+function hueName(c) {
+  const { h, s, l } = hsl(c);
+  if (s < 0.15) return l > 0.9 ? 'White' : l < 0.15 ? 'Black' : 'Grey';
+  return h < 15 || h >= 345 ? 'Danger' : h < 40 ? 'Orange' : h < 65 ? 'Warning' : h < 165 ? 'Success' : h < 195 ? 'Teal' : h < 255 ? 'Blue' : h < 290 ? 'Purple' : 'Pink';
+}
+
+/** What it probably is, from its shape, when the layer names do not say. */
+function guessName(n) {
+  const t = texts(n);
+  const fill = solid(n.fills);
+  const stroke = Array.isArray(n.strokes) && n.strokes.some((s) => s.visible !== false) && weight(n) > 0;
+  const radius = typeof n.cornerRadius === 'number' ? n.cornerRadius : 0;
+  const img = (function find(x) { if (hasImage(x)) return true; return 'children' in x && x.children.some(find); })(n);
+  if (img && n.width <= 96 && Math.abs(n.width - n.height) < 2) return 'Avatar';
+  if (img && t.length) return 'Card';
+  if (t.length === 1 && n.height <= 30 && (fill || stroke) && radius > 0 && n.width < 200) return 'Badge';
+  if (t.length <= 2 && n.height <= 64 && n.height >= 24 && fill && fill.a > 0.5 && n.width < 360) return 'Button';
+  if (t.length <= 2 && n.height <= 64 && n.height >= 28 && stroke && !fill && n.width >= 140) return 'Text field';
+  if (t.length <= 2 && n.height <= 56 && stroke && n.width < 220) return 'Button';
+  if (t.length >= 2 && n.height >= 80) return 'Card';
+  if (t.length >= 1 && n.height <= 72 && n.width >= 240) return 'List item';
+  return null;
+}
+
+/** The candidates: groups of two or more layers with the same structure, inside the screens. */
+async function findComponents(options) {
+  const scope = options.scope === 'selection' && figma.currentPage.selection.length ? figma.currentPage.selection : figma.currentPage.children;
+  const groups = new Map();
+  let screens = 0;
+  const walk = (n, depth) => {
+    if (!n.visible || n.type === 'COMPONENT' || n.type === 'COMPONENT_SET' || n.type === 'INSTANCE') return;
+    if (depth > 0 && (n.type === 'FRAME' || n.type === 'GROUP') && n.width >= 8 && n.height >= 8 && n.width <= 900 && n.height <= 700) {
+      const layers = countLayers(n);
+      if (layers >= 2 && layers <= 60 && (painted(n) || (n.layoutMode && n.layoutMode !== 'NONE')) && texts(n).length) {
+        const key = structure(n, 0);
+        const g = groups.get(key) || { key, nodes: [] };
+        g.nodes.push(n);
+        groups.set(key, g);
+      }
+    }
+    if ('children' in n && depth < 12) for (const c of n.children) walk(c, depth + 1);
+  };
+  for (const s of scope) { screens++; walk(s, 0); }
+  const list = [...groups.values()].filter((g) => g.nodes.length >= 2);
+  // A structure that only ever appears inside a bigger repeated one in the same place is part of it: keep both (a card
+  // and its button are both components), but drop groups whose layers are all the same few layers (a single column).
+  const out = [];
+  let i = 0;
+  for (const g of list.sort((a, b) => b.nodes.length - a.nodes.length).slice(0, 40)) {
+    const names = g.nodes.map((n) => n.name).filter((x) => !GENERIC.test(x.trim()));
+    const named = names.length ? mostCommon(names) : null;
+    const guess = guessName(g.nodes[0]);
+    const looks = variantsOf(g.nodes);
+    let thumb = null;
+    try { thumb = await looks[0].sample.exportAsync({ format: 'PNG', constraint: { type: 'WIDTH', value: Math.min(240, Math.max(40, Math.round(looks[0].sample.width * 1.5))) } }); } catch (e) { /* no thumbnail */ }
+    out.push({
+      key: g.key, name: named || guess || `Component ${++i}`, guessed: !named, count: g.nodes.length, w: Math.round(g.nodes[0].width), h: Math.round(g.nodes[0].height),
+      variants: looks.map((v) => v.label), axes: axesOf(looks), ids: g.nodes.map((n) => n.id), thumb, pick: !!(named || guess),
+    });
+  }
+  figma.ui.postMessage({ type: 'found-components', screens, candidates: out, page: figma.currentPage.name });
+}
+function mostCommon(list) { const m = new Map(); for (const x of list) m.set(x, (m.get(x) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]; }
+
+/** The distinct looks (fill, text colour, stroke) and sizes (height, 4 px apart) of a group's layers. */
+function variantsOf(nodes) {
+  const lookKey = (n) => { const t = texts(n)[0]; return [hexOf(solid(n.fills)), t ? hexOf(solid(t.fills)) : '', Array.isArray(n.strokes) && n.strokes.some((s) => s.visible !== false) && weight(n) > 0 ? hexOf(solid(n.strokes)) : 'none'].join('|'); };
+  const looks = new Map();
+  for (const n of nodes) { const k = lookKey(n); const l = looks.get(k) || { key: k, nodes: [] }; l.nodes.push(n); looks.set(k, l); }
+  const sorted = [...looks.values()].sort((a, b) => b.nodes.length - a.nodes.length).slice(0, 6);
+  const used = new Set();
+  let primary = false;
+  for (const l of sorted) {
+    const n = l.nodes[0];
+    const fill = solid(n.fills);
+    const stroke = Array.isArray(n.strokes) && n.strokes.some((s) => s.visible !== false) && weight(n) > 0;
+    let name = !fill || fill.a < 0.05 ? (stroke ? 'Outline' : 'Ghost') : hsl(fill).s > 0.25 && hsl(fill).l > 0.12 && hsl(fill).l < 0.9 ? (primary ? hueName(fill) : 'Primary') : hsl(fill).l < 0.25 ? 'Dark' : 'Secondary';
+    if (name === 'Primary') primary = true;
+    let x = name; for (let i = 2; used.has(x); i++) x = name + ' ' + i;
+    used.add(x); l.name = x;
+  }
+  const heights = [...new Set(nodes.map((n) => Math.round(n.height)))].sort((a, b) => a - b);
+  const buckets = [];
+  for (const h of heights) { const last = buckets[buckets.length - 1]; if (last && h - last[0] <= 3) last.push(h); else buckets.push([h]); }
+  const SIZES = { 2: ['Small', 'Large'], 3: ['Small', 'Medium', 'Large'], 4: ['XSmall', 'Small', 'Medium', 'Large'], 5: ['XSmall', 'Small', 'Medium', 'Large', 'XLarge'] };
+  const kept = buckets.slice(0, 5);
+  const size = (h) => { if (kept.length < 2) return null; const i = kept.findIndex((b) => Math.round(h) >= b[0] - 1 && Math.round(h) <= b[b.length - 1] + 1); return i >= 0 ? SIZES[kept.length][i] : null; };
+  const variants = new Map();
+  for (const l of sorted) for (const n of l.nodes) {
+    const props = {};
+    if (sorted.length > 1) props.Variant = l.name;
+    const s = size(n.height);
+    if (s) props.Size = s;
+    const key = JSON.stringify(props);
+    const v = variants.get(key) || { props, sample: n, nodes: [] };
+    v.nodes.push(n);
+    variants.set(key, v);
+  }
+  return [...variants.values()].map((v) => Object.assign(v, { label: Object.keys(v.props).length ? Object.values(v.props).join(' · ') : 'Default', name: Object.keys(v.props).length ? Object.entries(v.props).map(([k, x]) => k + '=' + x).join(', ') : 'Default' }));
+}
+function axesOf(looks) { const axes = {}; for (const v of looks) for (const [k, x] of Object.entries(v.props)) { axes[k] = axes[k] || []; if (!axes[k].includes(x)) axes[k].push(x); } return axes; }
+
+async function loadFonts(node) {
+  for (const t of texts(node)) {
+    try {
+      if (t.fontName === figma.mixed) { for (const f of t.getRangeAllFontNames(0, t.characters.length)) await figma.loadFontAsync(f); }
+      else await figma.loadFontAsync(t.fontName);
+    } catch (e) { /* a missing font: the text stays as it is */ }
+  }
+}
+
+/** Turns the chosen groups into component sets on a new page; optionally swaps the screens' layers for instances. */
+async function makeComponents(options) {
+  const chosen = options.groups || [];
+  if (!chosen.length) throw new Error('Tick at least one component.');
+  let page = figma.root.children.find((p) => p.name === 'Components (ds-sync)');
+  if (!page) { page = figma.createPage(); page.name = 'Components (ds-sync)'; }
+  await page.loadAsync();
+  let y = page.children.reduce((m, c) => Math.max(m, c.y + c.height + 80), 0);
+  const made = [];
+  let replaced = 0;
+  for (const g of chosen) {
+    const nodes = [];
+    for (const id of g.ids) { const n = await figma.getNodeByIdAsync(id); if (n && !n.removed) nodes.push(n); }
+    if (!nodes.length) continue;
+    figma.ui.postMessage({ type: 'make-progress', text: `Making ${g.name}` });
+    const variants = variantsOf(nodes);
+    const comps = [];
+    for (const v of variants) {
+      await loadFonts(v.sample);
+      const copy = v.sample.clone();
+      page.appendChild(copy);
+      const comp = figma.createComponentFromNode(copy);
+      comp.name = v.name;
+      comps.push({ comp, v });
+    }
+    let set;
+    if (comps.length > 1) {
+      set = figma.combineAsVariants(comps.map((c) => c.comp), page);
+      set.name = g.name;
+      set.layoutMode = 'HORIZONTAL'; set.layoutWrap = 'WRAP'; set.itemSpacing = 24; set.counterAxisSpacing = 24;
+      set.paddingLeft = set.paddingRight = set.paddingTop = set.paddingBottom = 24;
+      set.primaryAxisSizingMode = 'AUTO'; set.counterAxisSizingMode = 'AUTO';
+      set.strokes = [{ type: 'SOLID', color: { r: 0.59, g: 0.28, b: 1 } }]; set.dashPattern = [8, 4]; set.cornerRadius = 8;
+    } else { set = comps[0].comp; set.name = g.name; }
+    set.x = 0; set.y = y; y += set.height + 80;
+    set.description = `Made by ds-sync from ${nodes.length} layers on "${figma.currentPage.name}".`;
+    // The first text as a Text property, so the label is not a variant of its own.
+    const firstText = texts(comps[0].comp)[0];
+    if (firstText && comps.every((c) => texts(c.comp).length)) {
+      try {
+        const prop = set.addComponentProperty(g.name === 'Text field' ? 'Placeholder' : 'Label', 'TEXT', firstText.characters.slice(0, 80) || g.name);
+        for (const c of comps) texts(c.comp)[0].componentPropertyReferences = { characters: prop };
+      } catch (e) { /* mixed fonts: keep the text as it is */ }
+    }
+    if (options.replace) {
+      for (const c of comps) for (const n of c.v.nodes) {
+        try {
+          const parent = n.parent;
+          if (!parent || n.removed) continue;
+          const inst = c.comp.createInstance();
+          const index = parent.children.indexOf(n);
+          parent.insertChild(index, inst);
+          if (!('layoutMode' in parent) || parent.layoutMode === 'NONE') { inst.x = n.x; inst.y = n.y; }
+          const from = texts(n)[0];
+          const to = texts(inst)[0];
+          if (from && to && from.characters !== to.characters) { await loadFonts(inst); to.characters = from.characters; }
+          n.remove();
+          replaced++;
+        } catch (e) { /* a layer Figma will not swap stays */ }
+      }
+    }
+    made.push({ name: g.name, variants: comps.length });
+  }
+  figma.ui.postMessage({ type: 'made-components', made, replaced, pageId: page.id, pageName: page.name });
 }

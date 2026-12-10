@@ -375,6 +375,35 @@ describe('ds-sync studio: Drupal, agents, sharing', () => {
     mkdirSync(join(dir, 'drupal', 'ds_sync_showcase'), { recursive: true });
     writeFileSync(join(dir, 'drupal', 'ds_sync_showcase', 'cases.json'), JSON.stringify({ cases: [] }));
     expect((await post(s, `${base}/run`, { job: 'drupal-check', options: { url: 'not a site' } })).status).toBe(400);
+    // The showcase module's name is not a theme name.
+    expect((await post(s, `${base}/run`, { job: 'drupal', options: { theme: 'ds_sync_showcase' } })).status).toBe(400);
+  });
+
+  it('starts a project from a website: browser (once), read, set up; never over a Figma project', async () => {
+    const { s } = await studio();
+    const base = `/api/projects/${s.projectId}`;
+    expect((await post(s, `${base}/run`, { job: 'from-website', options: { url: 'acme.test' } })).status).toBe(400);
+    const stream = events(s);
+    expect((await post(s, `${base}/run`, { job: 'from-website', options: { url: 'https://acme.test', pages: 99 } })).status).toBe(202);
+    expect(((await stream).at(-1)!.data as { steps: { title: string }[] }).steps.map((x) => x.title)).toEqual([
+      'Get a browser to read the website (once)', 'Install Chromium for it (once)', 'Read the components of https://acme.test (up to 30 pages)', 'Set the project up from the website',
+    ]);
+    const { s: figma } = await studio(withConfig);
+    expect((await post(figma, `/api/projects/${figma.projectId}/run`, { job: 'from-website', options: { url: 'https://acme.test' } })).status).toBe(409);
+  });
+
+  it('starts a project from one Figma screen: needs a link with node-id and a source; never over a Figma project', async () => {
+    const { s } = await studio();
+    const base = `/api/projects/${s.projectId}`;
+    expect((await post(s, `${base}/run`, { job: 'from-screen', options: { link: 'https://www.figma.com/design/AbC123/x' } })).status).toBe(400);
+    const saved = process.env.FIGMA_TOKEN;
+    delete process.env.FIGMA_TOKEN;
+    try {
+      const r = await post(s, `${base}/run`, { job: 'from-screen', options: { link: 'https://www.figma.com/design/AbC123/x?node-id=1-2' } });
+      expect(r.status).toBe(409);
+    } finally { if (saved !== undefined) process.env.FIGMA_TOKEN = saved; }
+    const { s: figma } = await studio(withConfig);
+    expect((await post(figma, `/api/projects/${figma.projectId}/run`, { job: 'from-screen', options: { link: 'https://www.figma.com/design/AbC123/x?node-id=1-2' } })).status).toBe(409);
   });
 
   it('packs the written theme and module as a .zip the app can download', async () => {

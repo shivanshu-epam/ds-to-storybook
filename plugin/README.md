@@ -1,13 +1,14 @@
 # ds-sync Figma plugin
 
-Two jobs, inside Figma:
+Three jobs, inside Figma:
 
 - **Review changes** (tab **Changes**): what changed in this file since the last sync, per component, for a designer to approve or reject before it reaches code. The review goes to the ds-sync app on this computer, or into a .zip.
+- **Make components** (tab **Components**): for a file of screens with no components yet. It finds the parts the screens repeat (buttons, fields, cards…), shows them with their variants, and makes the ones you tick into real component sets on a page **Components (ds-sync)**, optionally replacing the screens' layers with instances. Then export as usual.
 - **Export** (tab **Export**): reads the design system file and saves what ds-sync needs, so ds-sync does not call the Figma REST API. It works on every Figma plan with no API limits, and includes Figma variables, which the REST API only gives on Enterprise.
 
 Why the export exists: Figma limits REST reads by plan and seat. On some plans a token can read a file only a few times a month, and a design system file needs many reads. Read through the plugin, the same file costs no API calls at all.
 
-The plugin follows Figma's light or dark theme, in Google Material 3 with the same palette as the app.
+The plugin follows Figma's light or dark theme, in Google Material 3 with Google's palette (Google blue), the same as the app.
 
 ## Install (once)
 

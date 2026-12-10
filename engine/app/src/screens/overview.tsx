@@ -60,7 +60,7 @@ export function Overview({ id }: { id: string }) {
         meta={<>
           {status && <Status tone={status.tone} icon={status.icon}>{status.label}</Status>}
           <MetaChip icon="folder" title={`${s.project.dir} (click to copy)`} onClick={() => void copyText(s.project.dir, toast)}>{folderName(s.project.dir)}</MetaChip>
-          {s.figma.export?.fileName && <MetaChip icon="figma_file" title="The Figma file">{s.figma.export.fileName}</MetaChip>}
+          {s.figma.export?.fileName && <MetaChip icon={s.figma.export.website ? 'language' : 'figma_file'} title={s.figma.export.website ? 'The website' : 'The Figma file'}>{s.figma.export.fileName}</MetaChip>}
           <MetaChip icon={s.pluginConnections.length ? 'plugin' : 'link_off'} href={href(id, 'setup')} title={s.pluginConnections[0]?.lastSeen ? `Plugin last seen ${ago(s.pluginConnections[0].lastSeen)}` : 'Pair the Figma plugin'}>
             {s.pluginConnections.length ? `Plugin · ${plural(s.pluginConnections.length, 'file')}` : 'Plugin not paired'}
           </MetaChip>

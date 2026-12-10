@@ -4,9 +4,10 @@ import { type DragEvent, useEffect, useRef, useState } from 'react';
 
 import { post, type ProjectState, uploadZip } from '../api.ts';
 import { go, href } from '../router.ts';
+import { runJob } from './overview.tsx';
 import { useApi, useApp } from '../store.tsx';
 import {
-  ago, Banner, Button, Card, copyText, Dialog, fmtSize, Icon, Loading, PageHeader, Radio, Status, TextField, when,
+  ago, Banner, Button, Card, copyText, Dialog, fmtSize, Icon, Loading, PageHeader, Radio, Status, Switch, TextField, when,
 } from '../ui.tsx';
 
 /** A drop zone for the plugin's figma-export.zip. */
@@ -39,6 +40,25 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number>();
+  const [from, setFrom] = useState<'figma' | 'screen' | 'screens' | 'website'>('figma');
+  const [screenLink, setScreenLink] = useState('');
+  const [ai, setAi] = useState(false);
+  const [budget, setBudget] = useState('0.5');
+  const [source, setSource] = useState<string>();
+  const [site, setSite] = useState('');
+  const [pages, setPages] = useState('10');
+  const running = useApp().job?.status === 'running';
+  const readSite = (url: string) => runJob(id, 'from-website', { url: url.trim(), pages: Number(pages) || 10, targets, dir: dir.trim() || 'storybook' }, toast);
+  const readScreen = (l: string) => runJob(id, 'from-screen', { link: l.trim(), ai, budget: Number(budget) || 0.5, targets, dir: dir.trim() || 'storybook' }, toast);
+  const uploadSource = async (file: File) => {
+    if (!/\.zip$/i.test(file.name)) { toast('Choose the .zip the ds-sync plugin saved.'); return; }
+    setBusy(true);
+    try {
+      const d = await uploadZip<{ fileName: string; pages: number }>(`/api/projects/${id}/screen-source`, file, setProgress);
+      setSource(`${d.fileName} (${d.pages} pages)`);
+      toast(`Kept: ${d.fileName}. Now paste the screen's link.`);
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); setProgress(undefined); }
+  };
   const upload = async (file: File) => {
     if (!/\.zip$/i.test(file.name)) { toast('Choose the .zip the ds-sync plugin saved.'); return; }
     setBusy(true);
@@ -83,6 +103,41 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
       </Card>
     );
   }
+  if (s.config && ex?.screen) {
+    const sc = ex.screen;
+    return (
+      <Card title="Figma screen" icon="web" tip="The Storybook holds the components this one screen uses (whole sets, every variant, and what they use), plus the parts it repeats that were not components yet." actions={<Status tone="success" icon="check">Connected</Status>}>
+        <dl className="facts">
+          <dt>Screen</dt><dd><b>{sc.name}</b> · <a href={sc.link} target="_blank" rel="noreferrer">open in Figma</a></dd>
+          <dt>Uses</dt><dd>{sc.used.filter((u) => !u.remote).map((u) => `${u.name} ×${u.uses}`).join(', ') || '—'}</dd>
+          {sc.used.some((u) => u.remote) && <><dt>From a library</dt><dd>{sc.used.filter((u) => u.remote).map((u) => u.name).join(', ')} <span className="muted">(not included: they live in another file)</span></dd></>}
+          <dt>New from repeated parts</dt><dd>{sc.newParts.length ? sc.newParts.join(', ') : 'none'}</dd>
+          <dt>Read</dt><dd>{when(ex.exportedAt)} · {ex.renders} renders{sc.aiCost ? ` · Claude $${sc.aiCost.toFixed(2)}` : ''}</dd>
+          <dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd>
+        </dl>
+        <div className="row wrap">
+          <Switch selected={ai} onChange={setAi} label="Claude names new parts" />
+          <Button kind="tonal" icon="refresh" onClick={() => void readScreen(sc.link)} disabled={running}>Read the screen again</Button>
+        </div>
+      </Card>
+    );
+  }
+  if (s.config && ex?.website) {
+    return (
+      <Card title="Website" icon="language" tip="The components were read from the website: its buttons, fields, cards… and colours. Screenshots of the site are what the Storybook is checked against." actions={<Status tone="success" icon="check">Connected</Status>}>
+        <dl className="facts">
+          <dt>Website</dt><dd><a href={ex.website.url} target="_blank" rel="noreferrer">{ex.website.url}</a></dd>
+          <dt>Read</dt><dd>{when(ex.exportedAt)} · {ex.website.pages.length} page{ex.website.pages.length === 1 ? '' : 's'} · {ex.renders} screenshots</dd>
+          <dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd>
+        </dl>
+        <details className="more"><summary>Pages read</summary><ul className="body-small">{ex.website.pages.map((p) => <li key={p}><code className="break">{p}</code></li>)}</ul></details>
+        <div className="row wrap">
+          <TextField className="grow" label="Pages to read" type="number" value={pages} onValue={setPages} supporting="The address and up to this many linked pages on the same site (1–30)." icon="description" />
+          <Button kind="tonal" icon="refresh" onClick={() => void readSite(ex.website!.url)} disabled={running}>Read the website again</Button>
+        </div>
+      </Card>
+    );
+  }
   if (s.config) {
     return (
       <Card title="Figma file" icon="figma_file" tip="New exports go through Changes, where they are approved per component." actions={<Status tone="success" icon="check">Connected</Status>}>
@@ -101,14 +156,26 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
         <dl className="facts"><dt>Output</dt><dd>{s.config.targets.map((t) => <span key={t.target}>{t.target} → <code>{t.outDir}/</code> </span>)}</dd></dl>
         <div className="row wrap">
           <Button kind="tonal" icon="changes" href={href(id, 'changes')}>Upload a newer export</Button>
-          {s.config.fileKey && <Button kind="text" icon="open_in_new" href={`https://www.figma.com/design/${s.config.fileKey}/`} target="_blank">Open in Figma</Button>}
+          {s.config.fileKey && !s.config.fileKey.startsWith('website-') && <Button kind="text" icon="open_in_new" href={`https://www.figma.com/design/${s.config.fileKey}/`} target="_blank">Open in Figma</Button>}
         </div>
       </Card>
     );
   }
   return (
-    <Card title="Connect the Figma file" icon="figma_file" tip="The plugin's export is the simplest: no Figma token, no API limits, any Figma plan.">
+    <Card title="Where do the components come from?" icon="figma_file" tip="A Figma design system, Figma screens with no components yet, or a live website. Each ends as the same kind of project.">
       <div className="stack">
+        <div className="source-pick" role="radiogroup" aria-label="Start from">
+          {([
+            ['figma', 'figma_file', 'A Figma design system', 'Components already exist in Figma'],
+            ['screen', 'web', 'One Figma screen', 'Paste its link: its components'],
+            ['screens', 'grid_view', 'Figma screens', 'Designs, but no components yet'],
+            ['website', 'language', 'A website', 'A live site, no Figma at all'],
+          ] as const).map(([v, icon, title, hint]) => (
+            <button key={v} type="button" role="radio" aria-checked={from === v} className={`source${from === v ? ' on' : ''}`} onClick={() => setFrom(v)}>
+              <Icon name={icon} size={24} /><span className="title-small">{title}</span><span className="body-small muted">{hint}</span>
+            </button>
+          ))}
+        </div>
         <div>
           <p className="label-large">What to generate</p>
           <div className="row wrap" role="radiogroup" aria-label="What to generate">
@@ -118,15 +185,43 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
           </div>
         </div>
         <TextField label="Output folder" value={dir} onValue={setDir} supporting="Inside the project folder. The Storybook is generated here." icon="folder" />
-        <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync." onFile={(f) => void upload(f)} busy={busy} progress={progress} />
-        <details className="more">
+        {from === 'screens' && (
+          <ol className="steps body-medium">
+            <li>In Figma, open the file with the screens, then <b>Plugins → ds-sync → Components</b>.</li>
+            <li><b>Find components</b>: ds-sync lists the parts the screens repeat (buttons, fields, cards…) with their variants. Tick the ones to keep and name them.</li>
+            <li><b>Make components</b>: they become real components on a new page, <i>Components (ds-sync)</i>. Check them there; change anything you like.</li>
+            <li><b>Export</b> tab → <b>Export for ds-sync</b>, and drop the .zip below.</li>
+          </ol>
+        )}
+        {from === 'screen' ? (
+          <div className="stack">
+            <p className="body-medium">Paste a screen's link (in Figma: select the frame, then <b>Copy link</b>). ds-sync finds every component the screen uses, with all their variants and the icons and parts they use, plus the parts the screen repeats that are not components yet. Claude can then decide which of those are components and name them.</p>
+            <TextField label="Screen link" value={screenLink} onValue={setScreenLink} placeholder="https://www.figma.com/design/…?node-id=…" icon="link" onEnter={() => screenLink.trim() && void readScreen(screenLink)} />
+            <DropZone title={source ? `Reading from ${source}` : 'Drop the plugin\'s export of that file (recommended)'} hint="Plugins → ds-sync → Export, with the pages that hold the screen and its components. Without it, ds-sync uses the Figma API (needs a token; Figma limits how often)." onFile={(f) => void uploadSource(f)} busy={busy} progress={progress} />
+            <div className="row wrap">
+              <Switch selected={ai} onChange={setAi} label="Claude picks and names the new parts" />
+              {ai && <TextField label="At most (USD)" type="number" value={budget} onValue={setBudget} supporting="One capped call: your Claude Code login or ANTHROPIC_API_KEY" />}
+            </div>
+            <div className="row"><Button icon="play" onClick={() => void readScreen(screenLink)} disabled={running || !/figma\.com\/.*node-id=/.test(screenLink)}>Read the screen</Button><span className="body-small muted">Then Run everything.</span></div>
+          </div>
+        ) : from === 'website' ? (
+          <div className="stack">
+            <p className="body-medium">ds-sync opens the website in a browser, reads its buttons, links, fields, badges, cards… with every look they come in, and its colours and spacing as tokens. Screenshots of the site are what the Storybook is then checked against. Public pages only; nothing is clicked or submitted.</p>
+            <div className="row wrap">
+              <TextField className="grow" label="Website address" value={site} onValue={setSite} placeholder="https://example.com" icon="language" onEnter={() => site.trim() && void readSite(site)} />
+              <TextField label="Pages" type="number" value={pages} onValue={setPages} supporting="Up to 30" />
+            </div>
+            <div className="row"><Button icon="play" onClick={() => void readSite(site)} disabled={running || !/^https?:\/\/\S+/.test(site.trim())}>Read the website</Button><span className="body-small muted">The first time, it also downloads a browser (about 150 MB). Then Run everything.</span></div>
+          </div>
+        ) : <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync." onFile={(f) => void upload(f)} busy={busy} progress={progress} />}
+        {from === 'figma' && <details className="more">
           <summary className="label-large">Automatic sync (optional): a Figma link and token instead</summary>
           <div className="stack">
             <p className="body-small muted">Not needed: the export (or the paired plugin) has everything, and the app reads the file's link from it. A link and token are only for reading Figma through its API without the plugin, as CI does.</p>
             <TextField label="Figma file link" value={link} onValue={setLink} placeholder="https://www.figma.com/design/…" onEnter={() => void connectLink()} />
             <div className="row"><Button kind="tonal" onClick={() => void connectLink()} disabled={!link.trim()}>Connect</Button><span className="body-small muted">Needs a Figma token (Keys, below).</span></div>
           </div>
-        </details>
+        </details>}
       </div>
     </Card>
   );

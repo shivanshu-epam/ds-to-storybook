@@ -4,6 +4,17 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### No design system yet: from Figma screens or a website, and Google's palette
+
+- **Figma screens → components** (plugin, new **Components** tab): finds the parts the screens repeat (same layer structure, two or more times), groups their looks into variants (Primary, Secondary, Outline, Ghost, Danger… and Small / Medium / Large), guesses a name when the layers have none, and on the designer's say makes real component sets with a Label property on a page **Components (ds-sync)**; optionally swaps the screens' layers for instances. Then the normal export.
+- **A website → components** (`ds-sync from-website <url> --pages 10`, and the app's **Setup → A website**): reads the site and up to 30 linked pages in a browser; finds buttons, links, fields, selects, checkboxes, radios, switches, badges, cards and avatars with their computed styles; the site's colours, radii and spacing become variables; writes the same `figma-export.zip` the plugin writes, with each variant's screenshot as its render. Everything after it (generate, tests, check & fix, visual) is unchanged.
+- **One Figma screen → its components** (`ds-sync from-screen <link>`, and the app's **Setup → One Figma screen**): paste a screen's link; ds-sync finds the component sets the screen's instances use (every variant, and the icons and parts they use in turn), plus the parts the screen repeats that are not components yet. With **Claude picks and names the new parts** on, one capped Claude call (default $0.50, at most $2) decides which repeated parts are components and names them. Reads the plugin's export of the file (uploaded in Setup, or the project's own); the Figma API only without one, since Figma limits REST reads by plan. Writes `screen-export.zip`; the rest is unchanged. On Carbon's Form screen: 13 components used, 42 with what they use, 1,179 renders, in 5 seconds.
+- **Google's colours** for the app and the plugin, from Google's brand palette: blue #174EA6 with light blue #D2E3FC, greys #F1F3F4 / #9AA0A6 / #202124 for secondary and surfaces (no tinted secondary), green #0D652D, red #A50E0E, orange #E37400 on light yellow; charts in Google's four (#4285F4, #34A853, #FBBC04, #EA4335). Settings still offers the calmer seeds; a project on an earlier default moves to Google blue once.
+- **Projects page:** one full-width tile per project with its own numbers (components, waiting for review, gates passing, drift) instead of four totals that did not say which project they came from; **Recent activity** moves into a side drawer that scrolls on its own.
+- **Plugin:** "Cannot convert symbol to number" on real screens is fixed (a stroke weight that differs per side is `figma.mixed`; the heaviest side is used now).
+- **Plugin export: Deselect all** next to Select all, with "N of M" pages; Export is off with no page ticked.
+- **Drupal:** Compare checks the site answers first and says what to do when it does not; it no longer shows "done" when nothing was compared. The theme cannot take the showcase module's name.
+
 ### The app without a terminal
 
 From a first run on Carbon by a designer.

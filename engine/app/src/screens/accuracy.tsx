@@ -42,7 +42,7 @@ const PAGE = 12;
 const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' }) : when(d));
 const whenText = (w: Record<string, string>) => (Object.keys(w).length ? Object.entries(w).map(([k, v]) => `${k}=${v}`).join(', ') : 'every variant');
 const layerName = (f: Finding) => (f.layer ? `${f.layer.split('/').pop()}${f.copy ? ` (copy ${f.copy + 1})` : ''}` : f.dimension === 'structure' || f.dimension === 'layout' || f.dimension === 'style' ? 'the component itself' : '');
-const figmaLink = (fileKey: string | undefined, nodeId: string | undefined) => (fileKey && nodeId ? `https://www.figma.com/design/${fileKey}/?node-id=${encodeURIComponent(nodeId.replace(/:/g, '-'))}` : undefined);
+const figmaLink = (fileKey: string | undefined, nodeId: string | undefined) => (fileKey && nodeId && !fileKey.startsWith('website-') ? `https://www.figma.com/design/${fileKey}/?node-id=${encodeURIComponent(nodeId.replace(/:/g, '-'))}` : undefined);
 
 // ---- one difference as icon + words + values --------------------------------------------------------------------------
 

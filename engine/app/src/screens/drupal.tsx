@@ -12,7 +12,7 @@ import { runJob } from './overview.tsx';
 interface DrupalInfo {
   wc: string | null; generated: boolean; bundled: boolean; defaultTheme: string;
   theme: { name: string; components: number; cases: number; blocks: number; dir: string; zip: string | null } | null;
-  parity: { verdicts: Record<string, number>; total: number; report: string | null } | null;
+  parity: { verdicts: Record<string, number>; total: number; compared: number; report: string | null } | null;
 }
 
 const VERDICT: Record<string, string> = { same: 'the same', close: 'close (a pixel or anti-aliasing)', differs: 'different', error: 'could not be compared' };
@@ -31,6 +31,7 @@ export function DrupalScreen({ id }: { id: string }) {
     try { const r = await post<{ outDir: string }>(`/api/projects/${id}/targets/web-components`); toast(`Web Components added (${r.outDir}/). Build the theme to generate them.`); reload(); refresh(); } catch (e) { toast((e as Error).message); }
   };
   const t = d.theme;
+  const badName = theme.trim() === 'ds_sync_showcase';
   const install = t ? [
     `Copy ${t.name}/ to web/themes/custom/ and ds_sync_showcase/ to web/modules/custom/ in the Drupal site.`,
     `drush theme:enable ${t.name} && drush config:set system.theme default ${t.name} -y`,
@@ -50,7 +51,7 @@ export function DrupalScreen({ id }: { id: string }) {
             {[
               { done: !!d.wc, label: 'Web Components', hint: d.wc ? `${d.wc}/` : 'Not in the outputs yet' },
               { done: !!t, label: 'Drupal theme', hint: t ? `${t.name}: ${t.components} components` : 'Not built yet' },
-              { done: !!d.parity, label: 'Compare with Storybook', hint: d.parity ? `${same} of ${d.parity.total} states match` : 'Needs the Drupal site' },
+              { done: !!d.parity?.compared, label: 'Compare with Storybook', hint: d.parity?.compared ? `${same} of ${d.parity.total} states match` : 'Needs the Drupal site running' },
             ].map((x, i) => (
               <li key={x.label} className={x.done ? 'done' : ''}>
                 <span className="n">{x.done ? <Icon name="check" size={16} /> : i + 1}</span>
@@ -68,8 +69,8 @@ export function DrupalScreen({ id }: { id: string }) {
             <Card title="Build the Drupal theme" icon="drupal" tip="Generates the Web Components if needed, bundles them, writes the theme and the showcase module, and packs both as a .zip."
               actions={t ? <Status tone="success" icon="check">{t.components} components · {t.cases} states</Status> : undefined}>
               <div className="row wrap">
-                <TextField className="grow" label="Theme name" value={theme} onValue={setTheme} supporting="A Drupal machine name: lowercase letters, digits and _." icon="drupal" />
-                <Button icon="play" onClick={() => void runJob(id, 'drupal', { theme }, toast)} disabled={running || !theme.trim()}>{t ? 'Build again' : 'Build the Drupal theme'}</Button>
+                <TextField className="grow" label="Theme name" value={theme} onValue={setTheme} supporting={badName ? 'Taken by the showcase module: pick another, like ds_carbon.' : 'A Drupal machine name: lowercase letters, digits and _.'} icon="drupal" />
+                <Button icon="play" onClick={() => void runJob(id, 'drupal', { theme }, toast)} disabled={running || !theme.trim() || badName}>{t ? 'Build again' : 'Build the Drupal theme'}</Button>
               </div>
               {t?.zip && (
                 <div className="row wrap">
@@ -90,13 +91,16 @@ export function DrupalScreen({ id }: { id: string }) {
 
           {t && (
             <Card title="Compare Drupal with Storybook" icon="compare" tip="Opens every state on the Drupal showcase page and in the Web Components Storybook, and compares them pixel by pixel, with accessibility checks."
-              actions={d.parity ? <Status tone={same === d.parity.total ? 'success' : 'warning'} icon={same === d.parity.total ? 'check_circle' : 'warning'}>{same} of {d.parity.total} match</Status> : undefined}>
+              actions={d.parity?.compared ? <Status tone={same === d.parity.total ? 'success' : 'warning'} icon={same === d.parity.total ? 'check_circle' : 'warning'}>{same} of {d.parity.total} match</Status> : undefined}>
               <p className="body-small muted">Needs the Drupal site running with the theme and the showcase module installed (above). It starts the Web Components Storybook in place of the React one.</p>
               <div className="row wrap">
                 <TextField className="grow" label="Drupal site address" value={site} onValue={setSite} placeholder="http://localhost:8888" icon="link" />
                 <Button icon="play" onClick={() => void runJob(id, 'drupal-check', { url: site.trim() }, toast)} disabled={running || !site.trim()}>Compare</Button>
               </div>
-              {d.parity && (
+              {d.parity && !d.parity.compared && (
+                <Banner tone="warning">The last compare reached no Drupal page: nothing was compared. A Drupal site has to be running at that address with the theme and the showcase module installed. ds-sync builds the theme; it does not run Drupal itself.</Banner>
+              )}
+              {!!d.parity?.compared && (
                 <ul className="gate-details">
                   {Object.entries(d.parity.verdicts).map(([k, n]) => <li key={k}>{n} {VERDICT[k] ?? k}</li>)}
                 </ul>

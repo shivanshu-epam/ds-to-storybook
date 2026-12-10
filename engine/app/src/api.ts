@@ -62,7 +62,7 @@ export type ProjectStatus = 'not-set-up' | 'working' | 'changes-pending' | 'fail
 export interface Gate { id: string; title: string; status: string; value: string; details?: string[]; open?: string[] }
 
 export interface ProjectSummary {
-  id: string; name: string; dir: string; status: ProjectStatus; fileName: string | null; components: number;
+  id: string; name: string; dir: string; status: ProjectStatus; fileName: string | null; website?: boolean; screen?: boolean; components: number;
   gates: Gate[]; failing: string[]; pending: number; drift: number;
   changeSet: ({ id: string; status: ChangeSetStatus } & Counts) | null;
   lastJob: { name: string; status: string; ended: number | null } | null;
@@ -78,6 +78,9 @@ export interface Proposal {
 export interface ExportInfo {
   file: string; fileName: string; exportedAt: string; plugin: string; size: number; variables: boolean; renders: number;
   version?: string; composed?: unknown; error?: string;
+  /** Read from a website instead of Figma. */
+  website?: { url: string; pages: string[] } | null;
+  screen?: { nodeId: string; name: string; link: string; used: { name: string; uses: number; remote: boolean }[]; newParts: string[]; aiCost: number } | null;
 }
 
 export interface ProjectState {

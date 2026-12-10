@@ -55,6 +55,10 @@ export interface ExportManifest {
   baseline?: { version?: string; syncedAt?: string };
   changeSet?: { items: ExportReviewItem[] };
   warnings?: unknown[];
+  /** Exports read from a website (ds-sync from-website): where from, and the pages read. */
+  website?: { url: string; pages: string[] };
+  /** Exports of one screen's components (ds-sync from-screen): which screen, what it used, what was new. */
+  screen?: { nodeId: string; name: string; link: string; used: { name: string; uses: number; remote: boolean }[]; newParts: string[]; aiCost: number };
 }
 
 /** Entries of a zip file (stored or deflated), read with Node's zlib. Enough for the exports the plugin writes. */

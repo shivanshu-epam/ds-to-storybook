@@ -20,14 +20,16 @@ import { ExportReader } from '../figma/export.ts';
 import { machineName } from '../generate/drupal/index.ts';
 import { TEST_REPORTER } from '../generate/project.ts';
 import { buildConfig, ensureIgnored } from '../init.ts';
+import { parseScreenLink } from '../fromscreen/screen.ts';
 import { setEnvValue, writeJson } from '../util/core.ts';
 import { zip } from '../util/zip.ts';
 import { VERSION } from '../version.ts';
 import { readBaseline, type ProjectRef } from './changesets.ts';
 import { HttpError, receiveFile, str } from './http.ts';
+import { isWebsiteKey } from '../website/build.ts';
 import { installed, testTally, type JobRunner, type Step, type StorybookServer } from './jobs.ts';
 import { readProfile } from './profile.ts';
-import type { Store } from './store.ts';
+import { studioHome, type Store } from './store.ts';
 
 export const CONFIG = 'ds-sync.config.json';
 const OUT = '.ds-sync';
@@ -152,7 +154,7 @@ export class ProjectContext {
     let info: Record<string, unknown>;
     try {
       const r = new ExportReader(file);
-      info = { file: relative(this.dir, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length, composed: (r.manifest as { composed?: unknown }).composed ?? null };
+      info = { file: relative(this.dir, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length, composed: (r.manifest as { composed?: unknown }).composed ?? null, website: r.manifest.website ?? null, screen: r.manifest.screen ?? null };
     } catch (err) {
       info = { file: relative(this.dir, file), error: err instanceof Error ? err.message : String(err) };
     }
@@ -258,6 +260,8 @@ export class ProjectContext {
     return {
       id: this.id, name: this.name(), dir: this.dir, status,
       fileName: (this.exportDetails(c)?.fileName as string | undefined) ?? null,
+      website: !!this.exportDetails(c)?.website,
+      screen: !!this.exportDetails(c)?.screen,
       components: contract?.components?.length ?? 0,
       gates: q?.gates?.map((g) => ({ id: g.id, title: g.title, status: g.status, value: g.value })) ?? [],
       failing, pending, drift,
@@ -347,6 +351,8 @@ export class ProjectContext {
   }
 
   plan(name: string, opts: Record<string, unknown>): Step[] {
+    if (name === 'from-website') return this.websitePlan(opts);
+    if (name === 'from-screen') return this.screenPlan(opts);
     const c = this.config();
     if (!c) throw new HttpError(409, 'Connect a Figma file first (upload the plugin export, or a Figma link with a token).');
     const rel = reactDir(c);
@@ -430,6 +436,7 @@ export class ProjectContext {
         if (!site || !/^https?:\/\/[^\s]+$/.test(site)) throw new HttpError(400, 'Give the Drupal site\'s address, like http://localhost:8888.');
         const wcAbs = join(this.dir, wc);
         return [
+          { title: 'Check that the Drupal site answers', task: async (log) => { log(await drupalReachable(site)); } },
           { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
           { title: 'Start the Web Components Storybook', task: async (log, signal) => { await storybook.start(wcAbs, join(this.out, 'storybook.log'), log, signal); } },
           withUrl(this.ds(`Compare Drupal (${site}) with Storybook, state by state`, ['drupal', 'check', '--url', site, '--storybook', 'URL', '--from', wc, '--dir', 'drupal'])),
@@ -563,12 +570,84 @@ export class ProjectContext {
     return { ok: true };
   }
 
+  // ---- From a website ------------------------------------------------------------------------------------------------
+
+  /** A website instead of a Figma file: read its components in a browser, write figma-export.zip, set the project up. */
+  websitePlan(opts: Record<string, unknown>): Step[] {
+    const url = str(opts.url, 'url', 500)?.trim();
+    if (!url || !/^https?:\/\/[^\s]+$/.test(url)) throw new HttpError(400, 'Give the website\'s address, like https://example.com.');
+    const pages = Math.max(1, Math.min(30, Math.round(Number(opts.pages ?? 10)) || 10));
+    const c = this.config();
+    if (c && !isWebsiteKey(c.figma.fileKey)) throw new HttpError(409, 'This project is set up from a Figma file. Add a new project (another folder) for the website.');
+    const browser = join(studioHome(), 'browser');
+    const target = c?.figma.export ? resolve(this.dir, c.figma.export) : join(this.dir, 'figma-export.zip');
+    return [
+      { title: 'Get a browser to read the website (once)', cmd: 'npm', args: ['install', '--no-audit', '--no-fund', 'playwright@1.64.1'], cwd: browser,
+        skip: () => { mkdirSync(browser, { recursive: true }); if (!existsSync(join(browser, 'package.json'))) writeFileSync(join(browser, 'package.json'), '{ "name": "ds-sync-browser", "private": true }\n'); return existsSync(join(browser, 'node_modules', 'playwright')) ? 'already there' : undefined; } },
+      { title: 'Install Chromium for it (once)', cmd: 'npx', args: ['playwright', 'install', 'chromium'], cwd: browser },
+      this.ds(`Read the components of ${url} (up to ${pages} pages)`, ['from-website', url, '--pages', String(pages), '--export', relative(this.dir, target)]),
+      { title: 'Set the project up from the website', task: async (log) => {
+        const reader = new ExportReader(target);
+        this.writeConfig({ fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, exportPath: relative(this.dir, target).split(sep).join('/') }, opts);
+        log(`ds-sync.config.json: ${reader.manifest.fileName}. Next: Run everything.`);
+      } },
+      ...(opts.build ? [this.ds('Website → Storybook (generate)', ['generate'])] : []),
+    ];
+  }
+
+  /** Where a screen's file is read from: an uploaded plugin export, the project's own export of that file, else the API. */
+  screenSource(fileKey: string): { from?: string; how: string } {
+    const up = join(this.out, 'screen', 'source.zip');
+    if (existsSync(up) && new ExportReader(up).manifest.fileKey === fileKey) return { from: up, how: 'the plugin export you uploaded' };
+    const c = this.config();
+    const own = c?.figma.export ? resolve(this.dir, c.figma.export) : undefined;
+    if (own && existsSync(own) && !/screen-export\.zip$/.test(own) && new ExportReader(own).manifest.fileKey === fileKey) return { from: own, how: 'the project\'s Figma export' };
+    if (this.env().FIGMA_TOKEN || process.env.FIGMA_TOKEN) return { how: 'the Figma API (your token)' };
+    throw new HttpError(409, 'ds-sync needs the Figma file to read the screen from: upload the plugin\'s export of that file (plugin → Export), or add a Figma token.');
+  }
+
+  /** One Figma screen: the components it uses (and the parts it repeats) as screen-export.zip, then the project set up from it. */
+  screenPlan(opts: Record<string, unknown>): Step[] {
+    const link = str(opts.link, 'link', 1000)?.trim() ?? '';
+    const at = parseScreenLink(link);
+    if (!at) throw new HttpError(400, 'Paste the screen\'s Figma link: select the frame in Figma, then Copy link (it has ?node-id=…).');
+    const c = this.config();
+    if (c && !/screen-export\.zip$/.test(c.figma.export ?? '')) throw new HttpError(409, 'This project is set up from a whole Figma file or a website. Add a new project (another folder) for the screen.');
+    const src = this.screenSource(at.fileKey);
+    const ai = opts.ai === true;
+    const budget = Math.max(0.05, Math.min(2, Number(opts.budget ?? 0.5) || 0.5));
+    const target = join(this.dir, 'screen-export.zip');
+    return [
+      this.ds(`Find the screen's components (reading ${src.how}${ai ? `; Claude names new parts, at most $${budget.toFixed(2)}` : ''})`, [
+        'from-screen', link, ...(src.from ? ['--from', relative(this.dir, src.from)] : []), '--export', 'screen-export.zip', ...(ai ? ['--ai', '--budget', String(budget)] : []),
+      ]),
+      { title: 'Set the project up from the screen', task: async (log) => {
+        const reader = new ExportReader(target);
+        this.writeConfig({ fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, exportPath: 'screen-export.zip' }, opts);
+        log(`ds-sync.config.json: ${reader.manifest.fileName}. Next: Run everything.`);
+      } },
+      ...(opts.build ? [this.ds('Screen → Storybook (generate)', ['generate'])] : []),
+    ];
+  }
+
+  /** Keeps an uploaded plugin export as the file screens are read from. */
+  keepScreenSource(tmp: string, reader: ExportReader) {
+    const out = join(this.out, 'screen', 'source.zip');
+    mkdirSync(dirname(out), { recursive: true });
+    renameSync(tmp, out);
+    return { ok: true, fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, pages: reader.manifest.pages.length };
+  }
+
   // ---- Drupal -----------------------------------------------------------------------------------------------------
 
   /** The theme's machine name: the one given, else ds_<package> (as the CLI names it). */
   drupalTheme(v?: unknown): string {
     const given = str(v, 'theme', 60)?.trim();
-    if (given) return machineName(given);
+    if (given) {
+      const name = machineName(given);
+      if (RESERVED_DRUPAL.has(name)) throw new HttpError(400, `"${name}" is taken: ds-sync's showcase module (or Drupal itself) uses that name. Pick another, like ds_carbon.`);
+      return name;
+    }
     const c = this.config();
     const wc = c ? wcDir(c) : undefined;
     const contract = wc ? readJson<{ designSystem?: { package?: string } }>(join(this.dir, wc, 'contract.json')) : undefined;
@@ -596,7 +675,7 @@ export class ProjectContext {
     const wcAbs = wc ? join(this.dir, wc) : undefined;
     const theme = this.drupalTheme();
     const root = join(this.dir, 'drupal');
-    const themes = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(root, e.name, `${e.name}.info.yml`))).map((e) => e.name) : [];
+    const themes = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'ds_sync_showcase' && existsSync(join(root, e.name, `${e.name}.info.yml`))).map((e) => e.name) : [];
     const built = themes.includes(theme) ? theme : themes[0];
     const components = built && existsSync(join(root, built, 'components')) ? readdirSync(join(root, built, 'components')).length : 0;
     const cases = readJson<{ cases?: unknown[] }>(join(root, 'ds_sync_showcase', 'cases.json'))?.cases?.length ?? 0;
@@ -612,7 +691,7 @@ export class ProjectContext {
       bundled: !!wcAbs && existsSync(join(wcAbs, 'dist', 'components.js')),
       defaultTheme: theme,
       theme: built ? { name: built, components, cases, blocks, dir: join(root, built), zip: zipFile && existsSync(zipFile) ? `/files/p/${encodeURIComponent(this.id)}/drupal/${built}.zip` : null } : null,
-      parity: parity ? { verdicts, total: parity.results?.length ?? 0, report: existsSync(join(this.out, 'drupal', 'DRUPAL-PARITY.md')) ? `/files/p/${encodeURIComponent(this.id)}/drupal/DRUPAL-PARITY.md` : null } : null,
+      parity: parity ? { verdicts, total: parity.results?.length ?? 0, compared: (parity.results?.length ?? 0) - (verdicts.error ?? 0), report: existsSync(join(this.out, 'drupal', 'DRUPAL-PARITY.md')) ? `/files/p/${encodeURIComponent(this.id)}/drupal/DRUPAL-PARITY.md` : null } : null,
     };
   }
 
@@ -796,3 +875,17 @@ const CODE_JOBS = new Set(['build', 'generate', 'apply', 'tests', 'visual', 'qua
 
 /** Storybook's id for a title: "Components/Button/Button" → "components-button-button". */
 export const storyId = (title: string) => title.toLowerCase().replace(/[^a-z0-9/]+/g, '-').replace(/\//g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+
+const RESERVED_DRUPAL = new Set(['ds_sync_showcase', 'system', 'node', 'user', 'block', 'olivero', 'claro', 'stark', 'standard', 'minimal', 'drupal', 'core']);
+
+/** The Drupal site is up and has the showcase module, or a clear message why not. */
+export async function drupalReachable(site: string): Promise<string> {
+  const base = site.replace(/\/+$/, '');
+  let res: Response;
+  try { res = await fetch(`${base}/ds-sync/showcase`, { signal: AbortSignal.timeout(8000), redirect: 'follow' }); } catch {
+    throw new Error(`Nothing answers at ${base}. Start the Drupal site first (for example: vendor/bin/drush runserver 127.0.0.1:8888 in the Drupal folder), then Compare again.`);
+  }
+  if (res.status === 404) throw new Error(`${base} answers, but /ds-sync/showcase is not there. Install the theme and enable the ds_sync_showcase module (Drupal page → How to install it in Drupal), then drush cr.`);
+  if (!res.ok) throw new Error(`${base}/ds-sync/showcase answered ${res.status}. Log in is not needed for the showcase; check the Drupal site's log.`);
+  return `${base}/ds-sync/showcase answers: comparing.`;
+}
