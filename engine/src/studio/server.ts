@@ -271,9 +271,14 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       case '/proposal': return send(res, 200, c.editProposal(b));
       case '/run': {
         const name = str(b.job, 'job', 40) ?? '';
-        const steps = c.plan(name, (b.options as Record<string, unknown> | undefined) ?? {});
+        const opts = (b.options as Record<string, unknown> | undefined) ?? {};
+        const steps = c.plan(name, opts);
+        // A screen read from the Screens section goes on to Run everything once the project is set up.
+        const then = name === 'from-screen' && opts.everything === true
+          ? (job: JobSnapshot) => { if (job.status === 'done') enqueue('check', c.plan('check', {}), c.id); }
+          : undefined;
         try {
-          return send(res, 202, { id: startJob(name, steps, c.id) });
+          return send(res, 202, { id: startJob(name, steps, c.id, then) });
         } catch (err) {
           if (err instanceof Busy) throw new HttpError(409, err.message);
           throw err;

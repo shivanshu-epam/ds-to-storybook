@@ -40,25 +40,14 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number>();
-  const [from, setFrom] = useState<'figma' | 'screen' | 'screens' | 'website'>('figma');
-  const [screenLink, setScreenLink] = useState('');
+  const [from, setFrom] = useState<'figma' | 'screens' | 'website'>('figma');
   const [ai, setAi] = useState(false);
-  const [budget, setBudget] = useState('0.5');
-  const [source, setSource] = useState<string>();
+  const budget = '0.5';
   const [site, setSite] = useState('');
   const [pages, setPages] = useState('10');
   const running = useApp().job?.status === 'running';
   const readSite = (url: string) => runJob(id, 'from-website', { url: url.trim(), pages: Number(pages) || 10, targets, dir: dir.trim() || 'storybook' }, toast);
   const readScreen = (l: string) => runJob(id, 'from-screen', { link: l.trim(), ai, budget: Number(budget) || 0.5, targets, dir: dir.trim() || 'storybook' }, toast);
-  const uploadSource = async (file: File) => {
-    if (!/\.zip$/i.test(file.name)) { toast('Choose the .zip the ds-sync plugin saved.'); return; }
-    setBusy(true);
-    try {
-      const d = await uploadZip<{ fileName: string; pages: number }>(`/api/projects/${id}/screen-source`, file, setProgress);
-      setSource(`${d.fileName} (${d.pages} pages)`);
-      toast(`Kept: ${d.fileName}. Now paste the screen's link.`);
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); setProgress(undefined); }
-  };
   const upload = async (file: File) => {
     if (!/\.zip$/i.test(file.name)) { toast('Choose the .zip the ds-sync plugin saved.'); return; }
     setBusy(true);
@@ -162,12 +151,11 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
     );
   }
   return (
-    <Card title="Where do the components come from?" icon="figma_file" tip="A Figma design system, Figma screens with no components yet, or a live website. Each ends as the same kind of project.">
+    <Card title="Where do the components come from?" icon="figma_file" tip="A Figma design system, Figma screens with no components yet, or a live website. Each ends as the same kind of project. To start from one screen's link, use Screens in the menu.">
       <div className="stack">
         <div className="source-pick" role="radiogroup" aria-label="Start from">
           {([
             ['figma', 'figma_file', 'A Figma design system', 'Components already exist in Figma'],
-            ['screen', 'web', 'One Figma screen', 'Paste its link: its components'],
             ['screens', 'grid_view', 'Figma screens', 'Designs, but no components yet'],
             ['website', 'language', 'A website', 'A live site, no Figma at all'],
           ] as const).map(([v, icon, title, hint]) => (
@@ -193,18 +181,7 @@ function Connect({ id, s, reload }: { id: string; s: ProjectState; reload: () =>
             <li><b>Export</b> tab → <b>Export for ds-sync</b>, and drop the .zip below.</li>
           </ol>
         )}
-        {from === 'screen' ? (
-          <div className="stack">
-            <p className="body-medium">Paste a screen's link (in Figma: select the frame, then <b>Copy link</b>). ds-sync finds every component the screen uses, with all their variants and the icons and parts they use, plus the parts the screen repeats that are not components yet. Claude can then decide which of those are components and name them.</p>
-            <TextField label="Screen link" value={screenLink} onValue={setScreenLink} placeholder="https://www.figma.com/design/…?node-id=…" icon="link" onEnter={() => screenLink.trim() && void readScreen(screenLink)} />
-            <DropZone title={source ? `Reading from ${source}` : 'Drop the plugin\'s export of that file (recommended)'} hint="Plugins → ds-sync → Export, with the pages that hold the screen and its components. Without it, ds-sync uses the Figma API (needs a token; Figma limits how often)." onFile={(f) => void uploadSource(f)} busy={busy} progress={progress} />
-            <div className="row wrap">
-              <Switch selected={ai} onChange={setAi} label="Claude picks and names the new parts" />
-              {ai && <TextField label="At most (USD)" type="number" value={budget} onValue={setBudget} supporting="One capped call: your Claude Code login or ANTHROPIC_API_KEY" />}
-            </div>
-            <div className="row"><Button icon="play" onClick={() => void readScreen(screenLink)} disabled={running || !/figma\.com\/.*node-id=/.test(screenLink)}>Read the screen</Button><span className="body-small muted">Then Run everything.</span></div>
-          </div>
-        ) : from === 'website' ? (
+        {from === 'website' ? (
           <div className="stack">
             <p className="body-medium">ds-sync opens the website in a browser, reads its buttons, links, fields, badges, cards… with every look they come in, and its colours and spacing as tokens. Screenshots of the site are what the Storybook is then checked against. Public pages only; nothing is clicked or submitted.</p>
             <div className="row wrap">

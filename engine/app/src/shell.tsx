@@ -42,6 +42,7 @@ function Rail() {
         <span className="brand-mark" aria-hidden="true">ds</span>
       </a>
       <RailItem to="#/" label="Projects" icon="home" active={route.screen === 'dashboard'} />
+      <RailItem to="#/screens" label="Screens" icon="web" active={route.screen === 'screens'} />
       <div className="rail-divider" role="presentation" />
       {id && DESTINATIONS.map((d) => (
         <RailItem key={d.screen} to={href(id, d.screen)} label={d.label} icon={d.icon} active={route.project === id && (route.screen === d.screen || (d.screen === 'overview' && route.screen === 'setup'))} badge={d.screen === 'changes' ? p?.pending : undefined} />
@@ -57,7 +58,7 @@ function ProjectSwitcher() {
   const route = useRoute();
   const { projects, home } = useApp();
   const [open, setOpen] = useState(false);
-  const id = route.project ?? (route.screen === 'dashboard' || route.screen === 'settings' ? undefined : home ?? undefined);
+  const id = route.project ?? (route.screen === 'dashboard' || route.screen === 'settings' || route.screen === 'screens' ? undefined : home ?? undefined);
   const current = projects?.find((p) => p.id === id);
   if (!projects?.length) return null;
   return (

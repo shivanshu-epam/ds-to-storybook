@@ -19,6 +19,7 @@ import { JobsScreen } from './screens/jobs.tsx';
 import { Overview } from './screens/overview.tsx';
 import { DrupalScreen } from './screens/drupal.tsx';
 import { QualityScreen } from './screens/quality.tsx';
+import { ScreensScreen } from './screens/screens.tsx';
 import { SettingsScreen } from './screens/settings.tsx';
 import { SetupScreen } from './screens/setup.tsx';
 import { SyncScreen } from './screens/sync.tsx';
@@ -33,6 +34,7 @@ function Screen() {
   const { home, projects } = useApp();
   if (route.screen === 'dashboard') return <Dashboard />;
   if (route.screen === 'settings') return <SettingsScreen />;
+  if (route.screen === 'screens') return <ScreensScreen />;
   const id = route.project ?? home;
   if (!id) return null;
   if (projects && !projects.some((p) => p.id === id)) return <Empty icon="folder_open" title="This project is not in the list" action={<a href="#/">All projects</a>}>It may have been removed.</Empty>;

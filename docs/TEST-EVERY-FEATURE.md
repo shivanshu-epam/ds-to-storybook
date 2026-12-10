@@ -261,16 +261,18 @@ Public pages only: nothing is clicked or submitted, and pages behind a sign-in a
 ---
 
 
-### 11.4 One Figma screen → its components (app)
+### 11.4 Screen → Storybook (its own section in the app)
 
-1. **Add project** with an empty folder → Setup → **One Figma screen**.
-2. Drop the plugin's export of the file (plugin → Export, with the pages that hold the screen and its components). The drop zone then says *Reading from …*.
-3. In Figma, select the screen's frame → **Copy link**; paste it in **Screen link**.
-4. Optional: **Claude picks and names the new parts**, with *At most (USD)* (default 0.50). Uses your Claude Code login.
-5. **Read the screen**. Expect a *Figma screen* card: the components used (with counts), any from a library (left out), new parts, renders.
-6. **Run everything**. Expect a Storybook with those components and their variants.
+Not part of a project's Setup: **Screens** in the left menu.
 
-CLI: `ds-sync from-screen "<link>" --from figma-export.zip [--ai --budget 0.5]`. Without `--from` it uses the Figma API (`FIGMA_TOKEN`); Figma may answer with a long rate-limit wait on Starter plans.
+1. **The screen**: in Figma, select the screen's frame → right-click → **Copy link**, and paste it. The step gets a tick when the link has a `node-id`.
+2. **The Figma file**: drop the plugin's export of that file (plugin → Export, with the pages that hold the screen and its components). Without it, ds-sync uses the Figma API (needs a token; Starter plans allow few reads).
+3. **New parts (optional)**: **Claude picks and names the new parts**, with *At most (USD)* (default 0.50, 0.05–2). Uses your Claude Code login.
+4. **Where it goes**: React / Web Components / Both, a name, and a folder (empty: `~/ds-sync-screens/<screen>`).
+5. **Build the Storybook**. Expect: a new project, the Jobs page with *Read the Figma screen*, then *Run everything* starting on its own (generate, install, Storybook, check & fix, story tests, visual check, quality).
+6. Back on **Screens**, *Screens built* lists it with its component count and whether it is checked.
+
+CLI: `ds-sync from-screen "<link>" --from figma-export.zip [--ai --budget 0.5]`.
 
 ### 11.5 Projects page
 
