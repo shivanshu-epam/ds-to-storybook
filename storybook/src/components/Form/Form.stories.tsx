@@ -21,6 +21,7 @@ import { Form, type FormProps } from './Form';
  * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
  */
 const meta = {
+  tags: ['ds-c-Form'],
   title: 'Components/Form/Form',
   component: Form,
   argTypes: {

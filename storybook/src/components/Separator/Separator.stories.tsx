@@ -19,6 +19,7 @@ import { Separator, type SeparatorProps } from './Separator';
  * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
  */
 const meta = {
+  tags: ['ds-c-Separator'],
   title: 'Components/Breadcrumb/Separator',
   component: Separator,
   argTypes: {

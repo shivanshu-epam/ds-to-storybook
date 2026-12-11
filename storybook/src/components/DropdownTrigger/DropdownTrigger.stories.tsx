@@ -22,6 +22,7 @@ import { DropdownTrigger, type DropdownTriggerProps } from './DropdownTrigger';
  * @summary A dropdown is a select control: a trigger field that opens a menu of options.
  */
 const meta = {
+  tags: ['ds-c-DropdownTrigger'],
   title: 'Components/Dropdown/DropdownTrigger',
   component: DropdownTrigger,
   argTypes: {

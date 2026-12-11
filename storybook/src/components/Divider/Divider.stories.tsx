@@ -18,6 +18,7 @@ import { Divider, type DividerProps } from './Divider';
  * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
  */
 const meta = {
+  tags: ['ds-c-Divider'],
   title: 'Components/Divider/Divider',
   component: Divider,
   argTypes: {
@@ -51,6 +52,7 @@ export const OrientationAndState: Story = {
         rows={Object.keys(rows)}
         columns={Object.keys(columns)}
         cell={(row, column) => <Divider {...args} {...rows[row]} {...columns[column]} />}
+        bleed={[1, 1, 1, 1]}
       />
     );
   },

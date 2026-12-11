@@ -10,7 +10,8 @@ export class DsDropdownMenu extends LitElement {
   static override styles = [unsafeCSS(':host { display: contents; }'), unsafeCSS(css)];
   static override properties = {
     state: { type: String, reflect: true, attribute: "state" },
-    active: { state: true },
+    activeItem: { state: true },
+    hasItems: { state: true },
     showSearch: { type: Boolean, attribute: "show-search" },
     grouped: { type: Boolean, attribute: "grouped" },
     forceState: { type: String, attribute: 'data-force-state' },
@@ -19,7 +20,9 @@ export class DsDropdownMenu extends LitElement {
   /** Figma: State */
   declare state: "default" | "loading" | "empty";
   /** The active item (aria-activedescendant); -1 for none. */
-  declare active: number;
+  declare activeItem: number;
+  /** Some item is on screen; without one the list drops its role. */
+  declare hasItems: boolean;
   /** Figma: Show Search */
   declare showSearch: boolean;
   /** Figma: Grouped */
@@ -30,27 +33,36 @@ export class DsDropdownMenu extends LitElement {
   constructor() {
     super();
     this.state = "default";
-    this.active = -1;
+    this.activeItem = -1;
+    this.hasItems = true;
     this.showSearch = false;
     this.grouped = false;
     this.addEventListener('keydown', this.moveActive);
   }
 
   private items() {
-    return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]')];
+    // Only the items on screen: a copy that a variant hides is not in the list a screen reader hears.
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);
+  }
+
+  /** A list that shows no items is not one: the role goes when every item is hidden, also by CSS from outside. */
+  private checkItems() {
+    const slotted = [...this.renderRoot.querySelectorAll('slot')].flatMap((s) => (s as HTMLSlotElement).assignedElements());
+    const has = this.items().length > 0 || slotted.some((x) => x.getClientRects().length > 0);
+    if (has !== this.hasItems) this.hasItems = has;
   }
 
   /** Arrow keys, Home and End move the active item; Enter and Space choose it (WAI-ARIA menu). */
   private moveActive = (event: KeyboardEvent) => {
-    if (!(!["loading","empty"].includes(String(this.state)))) return;
+    if (!((!["loading","empty"].includes(String(this.state))) && this.hasItems)) return;
     const items = this.items();
     if (!items.length) return;
-    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === this.active);
+    const at = items.findIndex((x) => Number(x.dataset.dsIndex) === this.activeItem);
     const step = ({ ArrowDown: 1, ArrowUp: -1 } as Record<string, number>)[event.key];
     const to = step !== undefined ? (at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length) : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1;
     if (to >= 0) {
       event.preventDefault();
-      this.active = Number(items[to]!.dataset.dsIndex);
+      this.activeItem = Number(items[to]!.dataset.dsIndex);
       items[to]!.scrollIntoView?.({ block: 'nearest' });
     } else if ((event.key === ' ' || event.key === 'Enter') && at >= 0) {
       event.preventDefault();
@@ -74,10 +86,11 @@ export class DsDropdownMenu extends LitElement {
 
   override updated() {
     this.applyRepeated();
+    this.checkItems();
   }
 
   override render() {
-    return html`<div class="root" part="root" data-state=${this.state} role=${!["loading","empty"].includes(String(this.state)) ? "menu" : nothing} tabindex=${!["loading","empty"].includes(String(this.state)) ? '0' : nothing} aria-activedescendant=${!["loading","empty"].includes(String(this.state)) && this.active >= 0 ? `item-${this.active}` : nothing} aria-labelledby=${!["loading","empty"].includes(String(this.state)) ? 'group-label' : nothing} aria-busy=${this.state === "loading" ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
+    return html`<div class="root" part="root" data-state=${this.state} role=${(!["loading","empty"].includes(String(this.state))) && this.hasItems ? "menu" : nothing} tabindex=${(!["loading","empty"].includes(String(this.state))) && this.hasItems ? '0' : nothing} aria-activedescendant=${(!["loading","empty"].includes(String(this.state))) && this.hasItems && this.activeItem >= 0 ? `item-${this.activeItem}` : nothing} aria-labelledby=${(!["loading","empty"].includes(String(this.state))) && this.hasItems ? 'group-label' : nothing} aria-busy=${this.state === "loading" ? 'true' : nothing} data-force-state=${this.forceState ?? nothing}>
         ${this.showSearch ? html`<div class="searchRow" part="searchRow">
           <span class="searchIcon" part="searchIcon" aria-hidden="true">${icon("actionSearch16")}</span>
           <span class="searchPlaceholder" part="searchPlaceholder">${"Search…"}</span>
@@ -87,10 +100,10 @@ export class DsDropdownMenu extends LitElement {
         </div>` : nothing}
         <div class="optionsList" part="optionsList">
           <slot @slotchange=${this.applyRepeated}>
-            <span class="option" part="option"><ds-list-item style="display: block" role="menuitem" id="item-0" data-ds-item data-ds-index="0" data-force-state=${this.active === 0 ? 'focus' : nothing} .state=${"selected"} .hasTrailingControl=${true} .headline=${"Bubble tea"}><span slot="trailing-control" style="display:flex;width:16px;height:16px">${icon("formCheck16")}</span></ds-list-item></span>
-                      <span class="option" part="option"><ds-list-item style="display: block" role="menuitem" id="item-1" data-ds-item data-ds-index="1" data-force-state=${this.active === 1 ? 'focus' : nothing} .headline=${"Iced coffee"}></ds-list-item></span>
-                      <span class="option" part="option"><ds-list-item style="display: block" role="menuitem" id="item-2" data-ds-item data-ds-index="2" data-force-state=${this.active === 2 ? 'focus' : nothing} .headline=${"Green tea"}></ds-list-item></span>
-                      <span class="option" part="option"><ds-list-item style="display: block" role="menuitem" id="item-3" data-ds-item data-ds-index="3" data-force-state=${this.active === 3 ? 'focus' : nothing} .disabled=${true} .headline=${"Hot chocolate (sold out)"}></ds-list-item></span>
+            <span class="option" part="option"><ds-list-item style="display: block" role="menuitem" id="item-0" data-ds-item data-ds-index="0" data-force-state=${this.activeItem === 0 ? 'focus' : nothing} .state=${"selected"} .hasTrailingControl=${true} .headline=${"Bubble tea"}><span slot="trailing-control" style="display:flex;width:16px;height:16px">${icon("formCheck16")}</span></ds-list-item></span>
+                      <span class="option" part="option" data-copy="1"><ds-list-item style="display: block" role="menuitem" id="item-1" data-ds-item data-ds-index="1" data-force-state=${this.activeItem === 1 ? 'focus' : nothing} .headline=${"Iced coffee"}></ds-list-item></span>
+                      <span class="option" part="option" data-copy="2"><ds-list-item style="display: block" role="menuitem" id="item-2" data-ds-item data-ds-index="2" data-force-state=${this.activeItem === 2 ? 'focus' : nothing} .headline=${"Green tea"}></ds-list-item></span>
+                      <span class="option" part="option" data-copy="3"><ds-list-item style="display: block" role="menuitem" id="item-3" data-ds-item data-ds-index="3" data-force-state=${this.activeItem === 3 ? 'focus' : nothing} .disabled=${true} .headline=${"Hot chocolate (sold out)"}></ds-list-item></span>
           </slot>
         </div>
         <div class="loadingRow" part="loadingRow">

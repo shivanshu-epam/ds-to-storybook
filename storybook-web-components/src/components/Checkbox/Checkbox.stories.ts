@@ -24,6 +24,7 @@ import './ds-checkbox';
  * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
  */
 const meta = {
+  tags: ['ds-c-Checkbox'],
   title: "Components/Checkbox/Checkbox",
   component: 'ds-checkbox',
   args: { size: "sm", label: "Checkbox label", heading: "Label", onChange: fn() },

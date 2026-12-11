@@ -22,6 +22,7 @@ import { Input, type InputProps } from './Input';
  * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
  */
 const meta = {
+  tags: ['ds-c-Input'],
   title: 'Components/Input/Input',
   component: Input,
   args: { onChange: fn() },

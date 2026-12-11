@@ -12,7 +12,7 @@ import { ViewportsRadio, type ViewportsRadioProps } from './ViewportsRadio';
  * @summary A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsRadio', '!dev', '!manifest'],
   title: 'Components/Radio/ViewportsRadio',
   component: ViewportsRadio,
   argTypes: {

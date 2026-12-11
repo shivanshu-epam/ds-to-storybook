@@ -2,8 +2,12 @@ import type { CSSProperties, ReactNode } from 'react';
 
 const caption: CSSProperties = { fontSize: 12, lineHeight: '16px', color: 'inherit', opacity: 0.8, fontFamily: 'system-ui, sans-serif' };
 
-/** A labelled grid for variant × state stories. Scrollable and keyboard-focusable when wider than the canvas. */
-export function Matrix({ label, rows, columns, cell }: { label: string; rows: string[]; columns: string[]; cell: (row: string, column: string) => ReactNode }) {
+/**
+ * A labelled grid for variant × state stories. Scrollable and keyboard-focusable when wider than the canvas. bleed
+ * (top, right, bottom, left) pads each cell by how far the component paints outside its box, e.g. an open popover.
+ */
+export function Matrix({ label, rows, columns, cell, bleed }: { label: string; rows: string[]; columns: string[]; cell: (row: string, column: string) => ReactNode; bleed?: [number, number, number, number] }) {
+  const pad: CSSProperties | undefined = bleed ? { padding: bleed.map((n) => `${n}px`).join(' ') } : undefined;
   return (
     <div role="region" aria-label={label} tabIndex={0} style={{ overflowX: 'auto', maxWidth: '100%' }}>
       <table style={{ borderCollapse: 'separate', borderSpacing: 16 }}>
@@ -17,7 +21,7 @@ export function Matrix({ label, rows, columns, cell }: { label: string; rows: st
           {rows.map((r) => (
             <tr key={r}>
               <th scope="row" style={{ ...caption, textAlign: 'left', whiteSpace: 'nowrap' }}>{r}</th>
-              {columns.map((c) => <td key={c}>{cell(r, c)}</td>)}
+              {columns.map((c) => <td key={c} style={pad}>{cell(r, c)}</td>)}
             </tr>
           ))}
         </tbody>

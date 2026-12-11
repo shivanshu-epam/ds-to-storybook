@@ -23,6 +23,7 @@ import './ds-input';
  * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
  */
 const meta = {
+  tags: ['ds-c-Input'],
   title: "Components/Input/Input",
   component: 'ds-input',
   args: { appearance: "outlined", size: "sm", state: "default", disabled: false, required: true, showLeadingIcon: true, showTrailingIcon: false, clearable: false, showCharacterCount: false, label: "Label", placeholder: "Placeholder text", helperText: "We'll never share this.", characterCount: "0/100" },

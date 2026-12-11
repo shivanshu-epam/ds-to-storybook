@@ -23,6 +23,7 @@ import './ds-avatar-glyph';
  * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
  */
 const meta = {
+  tags: ['ds-c-AvatarGlyph'],
   title: "Components/Avatar/AvatarGlyph",
   component: 'ds-avatar-glyph',
   args: { type: "text", color: "1", size: "sm" },

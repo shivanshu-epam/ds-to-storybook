@@ -18,6 +18,7 @@ import { Switch, type SwitchProps } from './Switch';
  * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
  */
 const meta = {
+  tags: ['ds-c-Switch'],
   title: 'Components/Switch/Switch',
   component: Switch,
   args: { 'aria-label': 'Switch', onCheckedChange: fn() },

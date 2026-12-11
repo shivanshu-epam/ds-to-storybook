@@ -14,7 +14,7 @@ import './ds-viewports-avatar';
  * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsAvatar', '!dev', '!manifest'],
   title: "Components/Avatar/ViewportsAvatar",
   component: 'ds-viewports-avatar',
   args: { viewport: "mobile" },

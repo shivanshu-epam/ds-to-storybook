@@ -22,6 +22,7 @@ import './ds-dropdown';
  * @summary A dropdown is a select control: a trigger field that opens a menu of options.
  */
 const meta = {
+  tags: ['ds-c-Dropdown'],
   title: "Components/Dropdown/Dropdown",
   component: 'ds-dropdown',
   args: { size: "small", state: "collapsed" },

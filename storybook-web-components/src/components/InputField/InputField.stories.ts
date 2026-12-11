@@ -22,6 +22,7 @@ import './ds-input-field';
  * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
  */
 const meta = {
+  tags: ['ds-c-InputField'],
   title: "Components/Form/InputField",
   component: 'ds-input-field',
   args: { state: "default", disabled: false, required: false, helperMessage: false, labelText: "Email address", valueText: "Enter your email", helperText: "We'll never share your email", errorText: "Enter a valid email address", successText: "Email verified" },

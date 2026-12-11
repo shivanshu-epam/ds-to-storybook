@@ -8,13 +8,17 @@
   "exports": {
     ".": "./src/index.ts",
     "./tokens.css": "./src/tokens/tokens.css",
-    "./tokens.json": "./src/tokens/tokens.json"
+    "./tokens.json": "./src/tokens/tokens.json",
+    "./dist/*": "./dist/*"
   },
+  "customElements": "custom-elements.json",
   "scripts": {
     "storybook": "storybook dev -p 6007",
     "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:report": "vitest run --reporter=default --reporter=./.storybook/test-report.ts",
+    "build:lib": "vite build --config vite.lib.config.ts && node -e \"require('fs').copyFileSync('src/tokens/tokens.css', 'dist/tokens.css')\""
   },
   "dependencies": {
     "lit": "3.3.1",
@@ -26,6 +30,7 @@
     "@storybook/addon-docs": "10.6.3",
     "@storybook/addon-a11y": "10.6.3",
     "@storybook/addon-vitest": "10.6.3",
+    "@storybook/addon-mcp": "10.6.3",
     "vite": "8.3.5",
     "vitest": "5.0.5",
     "@vitest/browser": "5.0.5",

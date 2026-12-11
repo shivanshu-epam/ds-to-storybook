@@ -1,0 +1,6895 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Button/ds-button.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsButton",
+          "tagName": "ds-button",
+          "customElement": true,
+          "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "variant",
+              "fieldName": "variant",
+              "type": {
+                "text": "\"primary\" | \"secondary\" | \"ghost\" | \"danger\""
+              },
+              "description": "Figma: Variant (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "'button' | 'submit' | 'reset'"
+              }
+            },
+            {
+              "name": "leading-icon",
+              "fieldName": "leadingIcon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: Has leading icon (boolean)"
+            },
+            {
+              "name": "trailing-icon",
+              "fieldName": "trailingIcon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: Has trailing icon (boolean)"
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "accessible-expanded",
+              "fieldName": "accessibleExpanded",
+              "type": {
+                "text": "string | undefined"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "variant",
+              "type": {
+                "text": "\"primary\" | \"secondary\" | \"ghost\" | \"danger\""
+              },
+              "attribute": "variant"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "'button' | 'submit' | 'reset'"
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "leadingIcon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "leading-icon"
+            },
+            {
+              "kind": "field",
+              "name": "trailingIcon",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "trailing-icon"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "accessibleExpanded",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "accessible-expanded"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "button"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsButton",
+          "declaration": {
+            "name": "DsButton",
+            "module": "src/components/Button/ds-button.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-button",
+          "declaration": {
+            "name": "DsButton",
+            "module": "src/components/Button/ds-button.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsButton/ds-viewports-button.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsButton",
+          "tagName": "ds-viewports-button",
+          "customElement": true,
+          "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "buttonMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveButton"
+            },
+            {
+              "name": "viewportModesDriveGridLayoutAndTypograph"
+            },
+            {
+              "name": "buttonTablet"
+            },
+            {
+              "name": "buttonDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsButton",
+          "declaration": {
+            "name": "DsViewportsButton",
+            "module": "src/components/ViewportsButton/ds-viewports-button.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-button",
+          "declaration": {
+            "name": "DsViewportsButton",
+            "module": "src/components/ViewportsButton/ds-viewports-button.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ListItem/ds-list-item.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsListItem",
+          "tagName": "ds-list-item",
+          "customElement": true,
+          "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"default\" | \"menu\" | \"file\" | \"setting\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"selected\" | \"activated\" | \"dragged\" | \"skeleton\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "has-leading-control",
+              "fieldName": "hasLeadingControl",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "has-trailing-control",
+              "fieldName": "hasTrailingControl",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "headline",
+              "fieldName": "headline",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: Headline (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"default\" | \"menu\" | \"file\" | \"setting\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"selected\" | \"activated\" | \"dragged\" | \"skeleton\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "hasLeadingControl",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-leading-control"
+            },
+            {
+              "kind": "field",
+              "name": "hasTrailingControl",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-trailing-control"
+            },
+            {
+              "kind": "field",
+              "name": "headline",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "headline"
+            }
+          ],
+          "slots": [
+            {
+              "name": "leading-control",
+              "description": ""
+            },
+            {
+              "name": "trailing-control",
+              "description": ""
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "interactionWrapper"
+            },
+            {
+              "name": "visualContainer"
+            },
+            {
+              "name": "contentContainer"
+            },
+            {
+              "name": "leadingControl"
+            },
+            {
+              "name": "textColumn"
+            },
+            {
+              "name": "headline"
+            },
+            {
+              "name": "supportingText"
+            },
+            {
+              "name": "trailingControl"
+            },
+            {
+              "name": "trailingIcon"
+            },
+            {
+              "name": "leadingIcon"
+            },
+            {
+              "name": "metadata"
+            },
+            {
+              "name": "skLeading"
+            },
+            {
+              "name": "skText"
+            },
+            {
+              "name": "skBar1"
+            },
+            {
+              "name": "skBar2"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsListItem",
+          "declaration": {
+            "name": "DsListItem",
+            "module": "src/components/ListItem/ds-list-item.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-list-item",
+          "declaration": {
+            "name": "DsListItem",
+            "module": "src/components/ListItem/ds-list-item.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsListItem/ds-viewports-list-item.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsListItem",
+          "tagName": "ds-viewports-list-item",
+          "customElement": true,
+          "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "listItemMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveListItem"
+            },
+            {
+              "name": "listItemTablet"
+            },
+            {
+              "name": "listItemDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsListItem",
+          "declaration": {
+            "name": "DsViewportsListItem",
+            "module": "src/components/ViewportsListItem/ds-viewports-list-item.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-list-item",
+          "declaration": {
+            "name": "DsViewportsListItem",
+            "module": "src/components/ViewportsListItem/ds-viewports-list-item.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Checkbox/ds-checkbox.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsCheckbox",
+          "tagName": "ds-checkbox",
+          "customElement": true,
+          "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: CheckboxControl Size"
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: CheckboxField Value"
+            },
+            {
+              "name": "heading",
+              "fieldName": "heading",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: CheckboxField Label (Has label)"
+            },
+            {
+              "name": "checked",
+              "fieldName": "checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "indeterminate",
+              "fieldName": "indeterminate",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Type=Indeterminate"
+            },
+            {
+              "name": "error",
+              "fieldName": "error",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: State=Invalid"
+            },
+            {
+              "name": "invalid",
+              "fieldName": "invalid",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Type=Error-*"
+            },
+            {
+              "name": "warning",
+              "fieldName": "warning",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: State=Warning"
+            },
+            {
+              "name": "read-only",
+              "fieldName": "readOnly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Read-Only"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "accessible-label",
+              "fieldName": "accessibleLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "checked"
+            },
+            {
+              "kind": "field",
+              "name": "indeterminate",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "indeterminate"
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "error"
+            },
+            {
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "kind": "field",
+              "name": "warning",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "warning"
+            },
+            {
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "accessibleLabel",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "accessible-label"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "DsCheckboxGroup",
+          "tagName": "ds-checkbox-group",
+          "customElement": true,
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "legend",
+              "fieldName": "legend",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "orientation",
+              "fieldName": "orientation",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "error",
+              "fieldName": "error",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: State=Invalid"
+            },
+            {
+              "name": "warning",
+              "fieldName": "warning",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: State=Warning"
+            },
+            {
+              "name": "read-only",
+              "fieldName": "readOnly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Read-Only"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "legend",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "legend"
+            },
+            {
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "orientation"
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "error"
+            },
+            {
+              "kind": "field",
+              "name": "warning",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "warning"
+            },
+            {
+              "kind": "field",
+              "name": "readOnly",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "read-only"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsCheckbox",
+          "declaration": {
+            "name": "DsCheckbox",
+            "module": "src/components/Checkbox/ds-checkbox.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-checkbox",
+          "declaration": {
+            "name": "DsCheckbox",
+            "module": "src/components/Checkbox/ds-checkbox.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DsCheckboxGroup",
+          "declaration": {
+            "name": "DsCheckboxGroup",
+            "module": "src/components/Checkbox/ds-checkbox.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-checkbox-group",
+          "declaration": {
+            "name": "DsCheckboxGroup",
+            "module": "src/components/Checkbox/ds-checkbox.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsCheckbox/ds-viewports-checkbox.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsCheckbox",
+          "tagName": "ds-viewports-checkbox",
+          "customElement": true,
+          "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "checkboxMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveCheckboxControl"
+            },
+            {
+              "name": "liveCheckboxField"
+            },
+            {
+              "name": "liveCheckboxGroup"
+            },
+            {
+              "name": "checkboxTablet"
+            },
+            {
+              "name": "checkboxDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsCheckbox",
+          "declaration": {
+            "name": "DsViewportsCheckbox",
+            "module": "src/components/ViewportsCheckbox/ds-viewports-checkbox.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-checkbox",
+          "declaration": {
+            "name": "DsViewportsCheckbox",
+            "module": "src/components/ViewportsCheckbox/ds-viewports-checkbox.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Badge/ds-badge.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsBadge",
+          "tagName": "ds-badge",
+          "customElement": true,
+          "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "status",
+              "fieldName": "status",
+              "type": {
+                "text": "\"success\" | \"warning\" | \"error\" | \"info\" | \"neutral\""
+              },
+              "description": "Figma: Status (variant)"
+            },
+            {
+              "name": "style-variant",
+              "fieldName": "styleVariant",
+              "type": {
+                "text": "\"filled\" | \"outlined\" | \"subtle\""
+              },
+              "description": "Figma: Style (variant)"
+            },
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"text\" | \"dot\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "has-leading-icon",
+              "fieldName": "hasLeadingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has leading icon (boolean)"
+            },
+            {
+              "name": "is-dismissible",
+              "fieldName": "isDismissible",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Is dismissible (boolean)"
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Label (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "\"success\" | \"warning\" | \"error\" | \"info\" | \"neutral\""
+              },
+              "attribute": "status"
+            },
+            {
+              "kind": "field",
+              "name": "styleVariant",
+              "type": {
+                "text": "\"filled\" | \"outlined\" | \"subtle\""
+              },
+              "attribute": "style-variant"
+            },
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"text\" | \"dot\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "hasLeadingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-leading-icon"
+            },
+            {
+              "kind": "field",
+              "name": "isDismissible",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "is-dismissible"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "label"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "leadingIcon"
+            },
+            {
+              "name": "label"
+            },
+            {
+              "name": "dismissIcon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsBadge",
+          "declaration": {
+            "name": "DsBadge",
+            "module": "src/components/Badge/ds-badge.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-badge",
+          "declaration": {
+            "name": "DsBadge",
+            "module": "src/components/Badge/ds-badge.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsBadge/ds-viewports-badge.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsBadge",
+          "tagName": "ds-viewports-badge",
+          "customElement": true,
+          "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "badgeMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveBadge"
+            },
+            {
+              "name": "badgeTablet"
+            },
+            {
+              "name": "badgeDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsBadge",
+          "declaration": {
+            "name": "DsViewportsBadge",
+            "module": "src/components/ViewportsBadge/ds-viewports-badge.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-badge",
+          "declaration": {
+            "name": "DsViewportsBadge",
+            "module": "src/components/ViewportsBadge/ds-viewports-badge.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/BreadcrumbItem/ds-breadcrumb-item.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsBreadcrumbItem",
+          "tagName": "ds-breadcrumb-item",
+          "customElement": true,
+          "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"link\" | \"current\" | \"collapse\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "has-icon",
+              "fieldName": "hasIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has icon (boolean)"
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Label (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"link\" | \"current\" | \"collapse\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "hasIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-icon"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "label"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "leadingIcon"
+            },
+            {
+              "name": "label"
+            },
+            {
+              "name": "moreIcon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsBreadcrumbItem",
+          "declaration": {
+            "name": "DsBreadcrumbItem",
+            "module": "src/components/BreadcrumbItem/ds-breadcrumb-item.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-breadcrumb-item",
+          "declaration": {
+            "name": "DsBreadcrumbItem",
+            "module": "src/components/BreadcrumbItem/ds-breadcrumb-item.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Separator/ds-separator.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsSeparator",
+          "tagName": "ds-separator",
+          "customElement": true,
+          "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"slash\" | \"chevron\""
+              },
+              "description": "Figma: Type (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"slash\" | \"chevron\""
+              },
+              "attribute": "type"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "glyph"
+            },
+            {
+              "name": "glyph2"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsSeparator",
+          "declaration": {
+            "name": "DsSeparator",
+            "module": "src/components/Separator/ds-separator.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-separator",
+          "declaration": {
+            "name": "DsSeparator",
+            "module": "src/components/Separator/ds-separator.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsBreadcrumb/ds-viewports-breadcrumb.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsBreadcrumb",
+          "tagName": "ds-viewports-breadcrumb",
+          "customElement": true,
+          "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "breadcrumbMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveBreadcrumbItem"
+            },
+            {
+              "name": "liveSeparator"
+            },
+            {
+              "name": "breadcrumbTablet"
+            },
+            {
+              "name": "breadcrumbDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsBreadcrumb",
+          "declaration": {
+            "name": "DsViewportsBreadcrumb",
+            "module": "src/components/ViewportsBreadcrumb/ds-viewports-breadcrumb.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-breadcrumb",
+          "declaration": {
+            "name": "DsViewportsBreadcrumb",
+            "module": "src/components/ViewportsBreadcrumb/ds-viewports-breadcrumb.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Accordion/ds-accordion.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsAccordion",
+          "tagName": "ds-accordion",
+          "customElement": true,
+          "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "variant",
+              "fieldName": "variant",
+              "type": {
+                "text": "\"bordered\" | \"borderless\""
+              },
+              "description": "Figma: Style (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"small\" | \"large\" | \"medium\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "expand-mode",
+              "fieldName": "expandMode",
+              "type": {
+                "text": "'single' | 'multiple'"
+              },
+              "description": "Figma: Figma docs (single / multiple expand)"
+            },
+            {
+              "name": "heading-level",
+              "fieldName": "headingLevel",
+              "type": {
+                "text": "number"
+              },
+              "description": "Figma: — (not in Figma)"
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string[]"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "variant",
+              "type": {
+                "text": "\"bordered\" | \"borderless\""
+              },
+              "attribute": "variant"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"small\" | \"large\" | \"medium\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "expandMode",
+              "type": {
+                "text": "'single' | 'multiple'"
+              },
+              "attribute": "expand-mode"
+            },
+            {
+              "kind": "field",
+              "name": "headingLevel",
+              "type": {
+                "text": "number"
+              },
+              "attribute": "heading-level"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string[]"
+              },
+              "attribute": "value"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "DsAccordionItem",
+          "tagName": "ds-accordion-item",
+          "customElement": true,
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "heading",
+              "fieldName": "heading",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "heading"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsAccordion",
+          "declaration": {
+            "name": "DsAccordion",
+            "module": "src/components/Accordion/ds-accordion.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-accordion",
+          "declaration": {
+            "name": "DsAccordion",
+            "module": "src/components/Accordion/ds-accordion.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DsAccordionItem",
+          "declaration": {
+            "name": "DsAccordionItem",
+            "module": "src/components/Accordion/ds-accordion.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-accordion-item",
+          "declaration": {
+            "name": "DsAccordionItem",
+            "module": "src/components/Accordion/ds-accordion.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsAccordion/ds-viewports-accordion.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsAccordion",
+          "tagName": "ds-viewports-accordion",
+          "customElement": true,
+          "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "accordionMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveSmall"
+            },
+            {
+              "name": "liveMedium"
+            },
+            {
+              "name": "liveLarge"
+            },
+            {
+              "name": "accordionTablet"
+            },
+            {
+              "name": "accordionDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsAccordion",
+          "declaration": {
+            "name": "DsViewportsAccordion",
+            "module": "src/components/ViewportsAccordion/ds-viewports-accordion.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-accordion",
+          "declaration": {
+            "name": "DsViewportsAccordion",
+            "module": "src/components/ViewportsAccordion/ds-viewports-accordion.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/NavControl/ds-nav-control.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsNavControl",
+          "tagName": "ds-nav-control",
+          "customElement": true,
+          "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "direction",
+              "fieldName": "direction",
+              "type": {
+                "text": "\"prev\" | \"next\""
+              },
+              "description": "Figma: Direction (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "direction",
+              "type": {
+                "text": "\"prev\" | \"next\""
+              },
+              "attribute": "direction"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "icon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsNavControl",
+          "declaration": {
+            "name": "DsNavControl",
+            "module": "src/components/NavControl/ds-nav-control.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-nav-control",
+          "declaration": {
+            "name": "DsNavControl",
+            "module": "src/components/NavControl/ds-nav-control.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/PaginationDot/ds-pagination-dot.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsPaginationDot",
+          "tagName": "ds-pagination-dot",
+          "customElement": true,
+          "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [],
+          "members": [],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsPaginationDot",
+          "declaration": {
+            "name": "DsPaginationDot",
+            "module": "src/components/PaginationDot/ds-pagination-dot.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-pagination-dot",
+          "declaration": {
+            "name": "DsPaginationDot",
+            "module": "src/components/PaginationDot/ds-pagination-dot.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/AutoplayToggle/ds-autoplay-toggle.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsAutoplayToggle",
+          "tagName": "ds-autoplay-toggle",
+          "customElement": true,
+          "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"playing\" | \"paused\""
+              },
+              "description": "Figma: State (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"playing\" | \"paused\""
+              },
+              "attribute": "state"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "icon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsAutoplayToggle",
+          "declaration": {
+            "name": "DsAutoplayToggle",
+            "module": "src/components/AutoplayToggle/ds-autoplay-toggle.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-autoplay-toggle",
+          "declaration": {
+            "name": "DsAutoplayToggle",
+            "module": "src/components/AutoplayToggle/ds-autoplay-toggle.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsCarousel/ds-viewports-carousel.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsCarousel",
+          "tagName": "ds-viewports-carousel",
+          "customElement": true,
+          "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "carouselControlsMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveNavControl"
+            },
+            {
+              "name": "livePaginationDot"
+            },
+            {
+              "name": "liveAutoplayToggle"
+            },
+            {
+              "name": "carouselControlsTablet"
+            },
+            {
+              "name": "carouselControlsDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsCarousel",
+          "declaration": {
+            "name": "DsViewportsCarousel",
+            "module": "src/components/ViewportsCarousel/ds-viewports-carousel.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-carousel",
+          "declaration": {
+            "name": "DsViewportsCarousel",
+            "module": "src/components/ViewportsCarousel/ds-viewports-carousel.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/AvatarIdentity/ds-avatar-identity.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsAvatarIdentity",
+          "tagName": "ds-avatar-identity",
+          "customElement": true,
+          "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"selected\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "has-name",
+              "fieldName": "hasName",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has name (boolean)"
+            },
+            {
+              "name": "has-email",
+              "fieldName": "hasEmail",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has email (boolean)"
+            },
+            {
+              "name": "has-trailing-icon",
+              "fieldName": "hasTrailingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has trailing icon (boolean)"
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Name (text)"
+            },
+            {
+              "name": "email",
+              "fieldName": "email",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Email (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"selected\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "hasName",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-name"
+            },
+            {
+              "kind": "field",
+              "name": "hasEmail",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-email"
+            },
+            {
+              "kind": "field",
+              "name": "hasTrailingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-trailing-icon"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "email",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "email"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "avatar"
+            },
+            {
+              "name": "textCol"
+            },
+            {
+              "name": "name"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "trailing"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsAvatarIdentity",
+          "declaration": {
+            "name": "DsAvatarIdentity",
+            "module": "src/components/AvatarIdentity/ds-avatar-identity.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-avatar-identity",
+          "declaration": {
+            "name": "DsAvatarIdentity",
+            "module": "src/components/AvatarIdentity/ds-avatar-identity.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/AvatarGlyph/ds-avatar-glyph.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsAvatarGlyph",
+          "tagName": "ds-avatar-glyph",
+          "customElement": true,
+          "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"text\" | \"icon\" | \"image\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "color",
+              "fieldName": "color",
+              "type": {
+                "text": "\"1\" | \"2\" | \"3\" | \"4\" | \"5\""
+              },
+              "description": "Figma: Color (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: Size (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"text\" | \"icon\" | \"image\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "color",
+              "type": {
+                "text": "\"1\" | \"2\" | \"3\" | \"4\" | \"5\""
+              },
+              "attribute": "color"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            }
+          ],
+          "slots": [
+            {
+              "name": "icon",
+              "description": ""
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "initials"
+            },
+            {
+              "name": "icon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsAvatarGlyph",
+          "declaration": {
+            "name": "DsAvatarGlyph",
+            "module": "src/components/AvatarGlyph/ds-avatar-glyph.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-avatar-glyph",
+          "declaration": {
+            "name": "DsAvatarGlyph",
+            "module": "src/components/AvatarGlyph/ds-avatar-glyph.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsAvatar/ds-viewports-avatar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsAvatar",
+          "tagName": "ds-viewports-avatar",
+          "customElement": true,
+          "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "avatarMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveAvatarIdentity"
+            },
+            {
+              "name": "liveAvatarGlyph"
+            },
+            {
+              "name": "avatarTablet"
+            },
+            {
+              "name": "avatarDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsAvatar",
+          "declaration": {
+            "name": "DsViewportsAvatar",
+            "module": "src/components/ViewportsAvatar/ds-viewports-avatar.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-avatar",
+          "declaration": {
+            "name": "DsViewportsAvatar",
+            "module": "src/components/ViewportsAvatar/ds-viewports-avatar.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Alert/ds-alert.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsAlert",
+          "tagName": "ds-alert",
+          "customElement": true,
+          "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "sentiment",
+              "fieldName": "sentiment",
+              "type": {
+                "text": "\"danger\" | \"neutral\" | \"info\" | \"success\" | \"warning\""
+              },
+              "description": "Figma: Sentiment (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"md\" | \"sm\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"with-action-close\" | \"default\" | \"with-action\" | \"with-close\""
+              },
+              "description": "Figma: State (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "sentiment",
+              "type": {
+                "text": "\"danger\" | \"neutral\" | \"info\" | \"success\" | \"warning\""
+              },
+              "attribute": "sentiment"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"md\" | \"sm\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"with-action-close\" | \"default\" | \"with-action\" | \"with-close\""
+              },
+              "attribute": "state"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "interactionWrapper"
+            },
+            {
+              "name": "visualContainer"
+            },
+            {
+              "name": "leadingIcon"
+            },
+            {
+              "name": "contentContainer"
+            },
+            {
+              "name": "headline"
+            },
+            {
+              "name": "supportingText"
+            },
+            {
+              "name": "actionButton"
+            },
+            {
+              "name": "closeButton"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsAlert",
+          "declaration": {
+            "name": "DsAlert",
+            "module": "src/components/Alert/ds-alert.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-alert",
+          "declaration": {
+            "name": "DsAlert",
+            "module": "src/components/Alert/ds-alert.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsAlert/ds-viewports-alert.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsAlert",
+          "tagName": "ds-viewports-alert",
+          "customElement": true,
+          "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "alertMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveAlert"
+            },
+            {
+              "name": "alertTablet"
+            },
+            {
+              "name": "alertDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsAlert",
+          "declaration": {
+            "name": "DsViewportsAlert",
+            "module": "src/components/ViewportsAlert/ds-viewports-alert.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-alert",
+          "declaration": {
+            "name": "DsViewportsAlert",
+            "module": "src/components/ViewportsAlert/ds-viewports-alert.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Dialog/ds-dialog.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDialog",
+          "tagName": "ds-dialog",
+          "customElement": true,
+          "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "open",
+              "fieldName": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "modal",
+              "fieldName": "modal",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"confirmation\" | \"alert\" | \"form\" | \"full-screen\" | \"side-drawer\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\" | \"full\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"open\" | \"loading\" | \"error\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "has-close-button",
+              "fieldName": "hasCloseButton",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has close button (boolean)"
+            },
+            {
+              "name": "has-secondary-action",
+              "fieldName": "hasSecondaryAction",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has secondary action (boolean)"
+            },
+            {
+              "name": "has-subtitle",
+              "fieldName": "hasSubtitle",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Has subtitle (boolean)"
+            },
+            {
+              "name": "scrollable-content",
+              "fieldName": "scrollableContent",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Scrollable content (boolean)"
+            },
+            {
+              "name": "title-value",
+              "fieldName": "titleValue",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "subtitle",
+              "fieldName": "subtitle",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Subtitle (text)"
+            },
+            {
+              "name": "body-content",
+              "fieldName": "bodyContent",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Body content (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "open"
+            },
+            {
+              "kind": "field",
+              "name": "modal",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "modal"
+            },
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"confirmation\" | \"alert\" | \"form\" | \"full-screen\" | \"side-drawer\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\" | \"full\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"open\" | \"loading\" | \"error\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "hasCloseButton",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-close-button"
+            },
+            {
+              "kind": "field",
+              "name": "hasSecondaryAction",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-secondary-action"
+            },
+            {
+              "kind": "field",
+              "name": "hasSubtitle",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-subtitle"
+            },
+            {
+              "kind": "field",
+              "name": "scrollableContent",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "scrollable-content"
+            },
+            {
+              "kind": "field",
+              "name": "titleValue",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "title-value"
+            },
+            {
+              "kind": "field",
+              "name": "subtitle",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "subtitle"
+            },
+            {
+              "kind": "field",
+              "name": "bodyContent",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "body-content"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            },
+            {
+              "name": "footer",
+              "description": ""
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDialog",
+          "declaration": {
+            "name": "DsDialog",
+            "module": "src/components/Dialog/ds-dialog.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-dialog",
+          "declaration": {
+            "name": "DsDialog",
+            "module": "src/components/Dialog/ds-dialog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsDialog/ds-viewports-dialog.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsDialog",
+          "tagName": "ds-viewports-dialog",
+          "customElement": true,
+          "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "dialogMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveDialog"
+            },
+            {
+              "name": "dialogTablet"
+            },
+            {
+              "name": "dialogDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsDialog",
+          "declaration": {
+            "name": "DsViewportsDialog",
+            "module": "src/components/ViewportsDialog/ds-viewports-dialog.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-dialog",
+          "declaration": {
+            "name": "DsViewportsDialog",
+            "module": "src/components/ViewportsDialog/ds-viewports-dialog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/RadioControl/ds-radio-control.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsRadioControl",
+          "tagName": "ds-radio-control",
+          "customElement": true,
+          "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "checked",
+              "fieldName": "checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "accessible-label",
+              "fieldName": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"skeleton\" | \"invalid\" | \"warning\" | \"default\" | \"read-only\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "checked"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "accessible-label"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"skeleton\" | \"invalid\" | \"warning\" | \"default\" | \"read-only\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsRadioControl",
+          "declaration": {
+            "name": "DsRadioControl",
+            "module": "src/components/RadioControl/ds-radio-control.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-radio-control",
+          "declaration": {
+            "name": "DsRadioControl",
+            "module": "src/components/RadioControl/ds-radio-control.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/RadioField/ds-radio-field.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsRadioField",
+          "tagName": "ds-radio-field",
+          "customElement": true,
+          "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: value (text layer)"
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "checked",
+              "fieldName": "checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"invalid\" | \"warning\" | \"skeleton\" | \"default\" | \"read-only\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "position",
+              "fieldName": "position",
+              "type": {
+                "text": "\"left\" | \"right\""
+              },
+              "description": "Figma: Position (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "checked"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"invalid\" | \"warning\" | \"skeleton\" | \"default\" | \"read-only\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "position",
+              "type": {
+                "text": "\"left\" | \"right\""
+              },
+              "attribute": "position"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsRadioField",
+          "declaration": {
+            "name": "DsRadioField",
+            "module": "src/components/RadioField/ds-radio-field.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-radio-field",
+          "declaration": {
+            "name": "DsRadioField",
+            "module": "src/components/RadioField/ds-radio-field.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/RadioGroup/ds-radio-group.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsRadioGroup",
+          "tagName": "ds-radio-group",
+          "customElement": true,
+          "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: group-label (text layer)"
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"invalid\" | \"warning\" | \"default\" | \"read-only\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "horizontal",
+              "fieldName": "horizontal",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Horizontal (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"invalid\" | \"warning\" | \"default\" | \"read-only\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "horizontal",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "horizontal"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsRadioGroup",
+          "declaration": {
+            "name": "DsRadioGroup",
+            "module": "src/components/RadioGroup/ds-radio-group.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-radio-group",
+          "declaration": {
+            "name": "DsRadioGroup",
+            "module": "src/components/RadioGroup/ds-radio-group.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsRadio/ds-viewports-radio.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsRadio",
+          "tagName": "ds-viewports-radio",
+          "customElement": true,
+          "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "radioMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveRadioControl"
+            },
+            {
+              "name": "liveRadioField"
+            },
+            {
+              "name": "liveRadioGroup"
+            },
+            {
+              "name": "radioTablet"
+            },
+            {
+              "name": "radioDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsRadio",
+          "declaration": {
+            "name": "DsViewportsRadio",
+            "module": "src/components/ViewportsRadio/ds-viewports-radio.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-radio",
+          "declaration": {
+            "name": "DsViewportsRadio",
+            "module": "src/components/ViewportsRadio/ds-viewports-radio.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsDropdown/ds-viewports-dropdown.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsDropdown",
+          "tagName": "ds-viewports-dropdown",
+          "customElement": true,
+          "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "dropdownMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveDropdownTrigger"
+            },
+            {
+              "name": "liveDropdownMenu"
+            },
+            {
+              "name": "liveDropdown"
+            },
+            {
+              "name": "dropdownTablet"
+            },
+            {
+              "name": "dropdownDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsDropdown",
+          "declaration": {
+            "name": "DsViewportsDropdown",
+            "module": "src/components/ViewportsDropdown/ds-viewports-dropdown.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-dropdown",
+          "declaration": {
+            "name": "DsViewportsDropdown",
+            "module": "src/components/ViewportsDropdown/ds-viewports-dropdown.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/DropdownTrigger/ds-dropdown-trigger.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDropdownTrigger",
+          "tagName": "ds-dropdown-trigger",
+          "customElement": true,
+          "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"error\" | \"read-only\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "expanded",
+              "fieldName": "expanded",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Expanded (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "clearable",
+              "fieldName": "clearable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Clearable (boolean)"
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Value (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"error\" | \"read-only\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "expanded",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "expanded"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "clearable",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "clearable"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "value"
+            },
+            {
+              "name": "clearIcon"
+            },
+            {
+              "name": "chevron"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDropdownTrigger",
+          "declaration": {
+            "name": "DsDropdownTrigger",
+            "module": "src/components/DropdownTrigger/ds-dropdown-trigger.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-dropdown-trigger",
+          "declaration": {
+            "name": "DsDropdownTrigger",
+            "module": "src/components/DropdownTrigger/ds-dropdown-trigger.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/DropdownMenu/ds-dropdown-menu.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDropdownMenu",
+          "tagName": "ds-dropdown-menu",
+          "customElement": true,
+          "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"loading\" | \"empty\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "active-item",
+              "fieldName": "activeItem",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "has-items",
+              "fieldName": "hasItems",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "show-search",
+              "fieldName": "showSearch",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show Search (boolean)"
+            },
+            {
+              "name": "grouped",
+              "fieldName": "grouped",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Grouped (boolean)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"loading\" | \"empty\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "activeItem",
+              "type": {
+                "text": "number"
+              },
+              "attribute": "active-item"
+            },
+            {
+              "kind": "field",
+              "name": "hasItems",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "has-items"
+            },
+            {
+              "kind": "field",
+              "name": "showSearch",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-search"
+            },
+            {
+              "kind": "field",
+              "name": "grouped",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "grouped"
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default slot"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "searchRow"
+            },
+            {
+              "name": "searchIcon"
+            },
+            {
+              "name": "searchPlaceholder"
+            },
+            {
+              "name": "groupLabelWrap"
+            },
+            {
+              "name": "groupLabel"
+            },
+            {
+              "name": "optionsList"
+            },
+            {
+              "name": "option"
+            },
+            {
+              "name": "loadingRow"
+            },
+            {
+              "name": "loadingIcon"
+            },
+            {
+              "name": "loadingText"
+            },
+            {
+              "name": "emptyRow"
+            },
+            {
+              "name": "emptyText"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDropdownMenu",
+          "declaration": {
+            "name": "DsDropdownMenu",
+            "module": "src/components/DropdownMenu/ds-dropdown-menu.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-dropdown-menu",
+          "declaration": {
+            "name": "DsDropdownMenu",
+            "module": "src/components/DropdownMenu/ds-dropdown-menu.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Dropdown/ds-dropdown.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDropdown",
+          "tagName": "ds-dropdown",
+          "customElement": true,
+          "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"collapsed\" | \"expanded\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "accessible-label",
+              "fieldName": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"small\" | \"medium\" | \"large\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"collapsed\" | \"expanded\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "accessible-label"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "trigger"
+            },
+            {
+              "name": "menu"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDropdown",
+          "declaration": {
+            "name": "DsDropdown",
+            "module": "src/components/Dropdown/ds-dropdown.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-dropdown",
+          "declaration": {
+            "name": "DsDropdown",
+            "module": "src/components/Dropdown/ds-dropdown.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsForm/ds-viewports-form.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsForm",
+          "tagName": "ds-viewports-form",
+          "customElement": true,
+          "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "formMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveInputControl"
+            },
+            {
+              "name": "liveInputField"
+            },
+            {
+              "name": "liveForm"
+            },
+            {
+              "name": "formTablet"
+            },
+            {
+              "name": "formDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsForm",
+          "declaration": {
+            "name": "DsViewportsForm",
+            "module": "src/components/ViewportsForm/ds-viewports-form.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-form",
+          "declaration": {
+            "name": "DsViewportsForm",
+            "module": "src/components/ViewportsForm/ds-viewports-form.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/InputControl/ds-input-control.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsInputControl",
+          "tagName": "ds-input-control",
+          "customElement": true,
+          "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"filled\" | \"read-only\" | \"error\" | \"success\" | \"state9\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: Value (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"filled\" | \"read-only\" | \"error\" | \"success\" | \"state9\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "value"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "value"
+            },
+            {
+              "name": "errorIcon"
+            },
+            {
+              "name": "successIcon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsInputControl",
+          "declaration": {
+            "name": "DsInputControl",
+            "module": "src/components/InputControl/ds-input-control.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-input-control",
+          "declaration": {
+            "name": "DsInputControl",
+            "module": "src/components/InputControl/ds-input-control.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/InputField/ds-input-field.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsInputField",
+          "tagName": "ds-input-field",
+          "customElement": true,
+          "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"invalid\" | \"success\" | \"read-only\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "required",
+              "fieldName": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Required (boolean)"
+            },
+            {
+              "name": "helper-message",
+              "fieldName": "helperMessage",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Helper Message (boolean)"
+            },
+            {
+              "name": "label-text",
+              "fieldName": "labelText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Label/Text (text)"
+            },
+            {
+              "name": "value-text",
+              "fieldName": "valueText",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Figma: Value/Text (text)"
+            },
+            {
+              "name": "helper-text",
+              "fieldName": "helperText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Helper/Text (text)"
+            },
+            {
+              "name": "error-text",
+              "fieldName": "errorText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Error/Text (text)"
+            },
+            {
+              "name": "success-text",
+              "fieldName": "successText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Success/Text (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"invalid\" | \"success\" | \"read-only\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "required"
+            },
+            {
+              "kind": "field",
+              "name": "helperMessage",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "helper-message"
+            },
+            {
+              "kind": "field",
+              "name": "labelText",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "label-text"
+            },
+            {
+              "kind": "field",
+              "name": "valueText",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "value-text"
+            },
+            {
+              "kind": "field",
+              "name": "helperText",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "helper-text"
+            },
+            {
+              "kind": "field",
+              "name": "errorText",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "error-text"
+            },
+            {
+              "kind": "field",
+              "name": "successText",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "success-text"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "labelRow"
+            },
+            {
+              "name": "label"
+            },
+            {
+              "name": "required"
+            },
+            {
+              "name": "control"
+            },
+            {
+              "name": "helperText"
+            },
+            {
+              "name": "statusRow"
+            },
+            {
+              "name": "errorIcon"
+            },
+            {
+              "name": "errorText"
+            },
+            {
+              "name": "successIcon"
+            },
+            {
+              "name": "successText"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsInputField",
+          "declaration": {
+            "name": "DsInputField",
+            "module": "src/components/InputField/ds-input-field.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-input-field",
+          "declaration": {
+            "name": "DsInputField",
+            "module": "src/components/InputField/ds-input-field.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Form/ds-form.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsForm",
+          "tagName": "ds-form",
+          "customElement": true,
+          "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"submitting\" | \"success\" | \"error\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"submitting\" | \"success\" | \"error\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "sectionHeading"
+            },
+            {
+              "name": "fields"
+            },
+            {
+              "name": "fieldName"
+            },
+            {
+              "name": "fieldEmail"
+            },
+            {
+              "name": "fieldCountry"
+            },
+            {
+              "name": "label"
+            },
+            {
+              "name": "control"
+            },
+            {
+              "name": "fieldTerms"
+            },
+            {
+              "name": "actions"
+            },
+            {
+              "name": "secondaryButton"
+            },
+            {
+              "name": "primaryButton"
+            },
+            {
+              "name": "statusBanner"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsForm",
+          "declaration": {
+            "name": "DsForm",
+            "module": "src/components/Form/ds-form.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-form",
+          "declaration": {
+            "name": "DsForm",
+            "module": "src/components/Form/ds-form.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Divider/ds-divider.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDivider",
+          "tagName": "ds-divider",
+          "customElement": true,
+          "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "orientation",
+              "fieldName": "orientation",
+              "type": {
+                "text": "\"horizontal\" | \"vertical\""
+              },
+              "description": "Figma: Orientation (variant)"
+            },
+            {
+              "name": "style-variant",
+              "fieldName": "styleVariant",
+              "type": {
+                "text": "\"solid\" | \"dotted\" | \"dash\""
+              },
+              "description": "Figma: Style (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"selected\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "orientation",
+              "type": {
+                "text": "\"horizontal\" | \"vertical\""
+              },
+              "attribute": "orientation"
+            },
+            {
+              "kind": "field",
+              "name": "styleVariant",
+              "type": {
+                "text": "\"solid\" | \"dotted\" | \"dash\""
+              },
+              "attribute": "style-variant"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"selected\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "line"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDivider",
+          "declaration": {
+            "name": "DsDivider",
+            "module": "src/components/Divider/ds-divider.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-divider",
+          "declaration": {
+            "name": "DsDivider",
+            "module": "src/components/Divider/ds-divider.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsDivider/ds-viewports-divider.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsDivider",
+          "tagName": "ds-viewports-divider",
+          "customElement": true,
+          "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "dividerMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveDivider"
+            },
+            {
+              "name": "dividerTablet"
+            },
+            {
+              "name": "dividerDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsDivider",
+          "declaration": {
+            "name": "DsViewportsDivider",
+            "module": "src/components/ViewportsDivider/ds-viewports-divider.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-divider",
+          "declaration": {
+            "name": "DsViewportsDivider",
+            "module": "src/components/ViewportsDivider/ds-viewports-divider.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/DatePicker/ds-date-picker.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsDatePicker",
+          "tagName": "ds-date-picker",
+          "customElement": true,
+          "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "\"single\" | \"range\" | \"date-time\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"filled\" | \"read-only\" | \"error\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "show-calendar",
+              "fieldName": "showCalendar",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show Calendar (boolean)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "\"single\" | \"range\" | \"date-time\""
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"filled\" | \"read-only\" | \"error\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "showCalendar",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-calendar"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "fieldRow"
+            },
+            {
+              "name": "mMDDYYYY"
+            },
+            {
+              "name": "iconFormCalendar16"
+            },
+            {
+              "name": "n07302026"
+            },
+            {
+              "name": "n13452026"
+            },
+            {
+              "name": "mMDDYYYYHhMm"
+            },
+            {
+              "name": "pM07302026230"
+            },
+            {
+              "name": "n134520264"
+            },
+            {
+              "name": "calendarPanel"
+            },
+            {
+              "name": "header"
+            },
+            {
+              "name": "iconNavChevronLeft20"
+            },
+            {
+              "name": "july2026"
+            },
+            {
+              "name": "iconNavChevronRight20"
+            },
+            {
+              "name": "weekdays"
+            },
+            {
+              "name": "su"
+            },
+            {
+              "name": "mo"
+            },
+            {
+              "name": "tu"
+            },
+            {
+              "name": "we"
+            },
+            {
+              "name": "th"
+            },
+            {
+              "name": "fr"
+            },
+            {
+              "name": "sa"
+            },
+            {
+              "name": "week1"
+            },
+            {
+              "name": "stateDefault"
+            },
+            {
+              "name": "n28"
+            },
+            {
+              "name": "stateDefault2"
+            },
+            {
+              "name": "n29"
+            },
+            {
+              "name": "stateDefault3"
+            },
+            {
+              "name": "n30"
+            },
+            {
+              "name": "stateDefault4"
+            },
+            {
+              "name": "n1"
+            },
+            {
+              "name": "stateDefault5"
+            },
+            {
+              "name": "n2"
+            },
+            {
+              "name": "stateDefault6"
+            },
+            {
+              "name": "n3"
+            },
+            {
+              "name": "stateDefault7"
+            },
+            {
+              "name": "n4"
+            },
+            {
+              "name": "week2"
+            },
+            {
+              "name": "stateDefault8"
+            },
+            {
+              "name": "n5"
+            },
+            {
+              "name": "stateDefault9"
+            },
+            {
+              "name": "n6"
+            },
+            {
+              "name": "stateDefault10"
+            },
+            {
+              "name": "n7"
+            },
+            {
+              "name": "stateDefault11"
+            },
+            {
+              "name": "n8"
+            },
+            {
+              "name": "stateDefault12"
+            },
+            {
+              "name": "n9"
+            },
+            {
+              "name": "stateDefault13"
+            },
+            {
+              "name": "n10"
+            },
+            {
+              "name": "stateDefault14"
+            },
+            {
+              "name": "n11"
+            },
+            {
+              "name": "week3"
+            },
+            {
+              "name": "stateDefault15"
+            },
+            {
+              "name": "n12"
+            },
+            {
+              "name": "stateDefault16"
+            },
+            {
+              "name": "n13"
+            },
+            {
+              "name": "stateDefault17"
+            },
+            {
+              "name": "n14"
+            },
+            {
+              "name": "stateSelected"
+            },
+            {
+              "name": "n15"
+            },
+            {
+              "name": "stateDefault18"
+            },
+            {
+              "name": "n16"
+            },
+            {
+              "name": "stateDefault19"
+            },
+            {
+              "name": "n17"
+            },
+            {
+              "name": "stateDefault20"
+            },
+            {
+              "name": "n18"
+            },
+            {
+              "name": "week4"
+            },
+            {
+              "name": "stateDefault21"
+            },
+            {
+              "name": "n19"
+            },
+            {
+              "name": "stateDefault22"
+            },
+            {
+              "name": "n20"
+            },
+            {
+              "name": "stateDefault23"
+            },
+            {
+              "name": "n21"
+            },
+            {
+              "name": "stateDisabled"
+            },
+            {
+              "name": "n22"
+            },
+            {
+              "name": "stateDefault24"
+            },
+            {
+              "name": "n23"
+            },
+            {
+              "name": "stateDefault25"
+            },
+            {
+              "name": "n24"
+            },
+            {
+              "name": "stateDefault26"
+            },
+            {
+              "name": "n25"
+            },
+            {
+              "name": "week5"
+            },
+            {
+              "name": "stateDefault27"
+            },
+            {
+              "name": "n26"
+            },
+            {
+              "name": "stateDefault28"
+            },
+            {
+              "name": "n27"
+            },
+            {
+              "name": "stateDefault29"
+            },
+            {
+              "name": "n282"
+            },
+            {
+              "name": "stateDefault30"
+            },
+            {
+              "name": "n292"
+            },
+            {
+              "name": "stateToday"
+            },
+            {
+              "name": "n302"
+            },
+            {
+              "name": "ellipse"
+            },
+            {
+              "name": "stateDefault31"
+            },
+            {
+              "name": "n31"
+            },
+            {
+              "name": "stateDefault32"
+            },
+            {
+              "name": "n110"
+            },
+            {
+              "name": "week6"
+            },
+            {
+              "name": "stateDefault33"
+            },
+            {
+              "name": "n210"
+            },
+            {
+              "name": "stateDefault34"
+            },
+            {
+              "name": "n32"
+            },
+            {
+              "name": "stateDefault35"
+            },
+            {
+              "name": "n42"
+            },
+            {
+              "name": "stateDefault36"
+            },
+            {
+              "name": "n52"
+            },
+            {
+              "name": "stateDefault37"
+            },
+            {
+              "name": "n62"
+            },
+            {
+              "name": "stateDefault38"
+            },
+            {
+              "name": "n72"
+            },
+            {
+              "name": "stateDefault39"
+            },
+            {
+              "name": "n82"
+            },
+            {
+              "name": "presets"
+            },
+            {
+              "name": "presetItem"
+            },
+            {
+              "name": "today"
+            },
+            {
+              "name": "presetItem2"
+            },
+            {
+              "name": "yesterday"
+            },
+            {
+              "name": "presetItem3"
+            },
+            {
+              "name": "last7Days"
+            },
+            {
+              "name": "presetItem4"
+            },
+            {
+              "name": "last30Days"
+            },
+            {
+              "name": "presetItem5"
+            },
+            {
+              "name": "thisMonth"
+            },
+            {
+              "name": "presetItem6"
+            },
+            {
+              "name": "lastMonth"
+            },
+            {
+              "name": "vDivider"
+            },
+            {
+              "name": "rightSide"
+            },
+            {
+              "name": "monthsRow"
+            },
+            {
+              "name": "monthJuly2026"
+            },
+            {
+              "name": "header2"
+            },
+            {
+              "name": "iconNavChevronLeft202"
+            },
+            {
+              "name": "july20262"
+            },
+            {
+              "name": "iconNavChevronRight202"
+            },
+            {
+              "name": "weekdays2"
+            },
+            {
+              "name": "su2"
+            },
+            {
+              "name": "mo2"
+            },
+            {
+              "name": "tu2"
+            },
+            {
+              "name": "we2"
+            },
+            {
+              "name": "th2"
+            },
+            {
+              "name": "fr2"
+            },
+            {
+              "name": "sa2"
+            },
+            {
+              "name": "week12"
+            },
+            {
+              "name": "stateDefault40"
+            },
+            {
+              "name": "n283"
+            },
+            {
+              "name": "stateDefault41"
+            },
+            {
+              "name": "n293"
+            },
+            {
+              "name": "stateDefault42"
+            },
+            {
+              "name": "n303"
+            },
+            {
+              "name": "stateDefault43"
+            },
+            {
+              "name": "n111"
+            },
+            {
+              "name": "stateDefault44"
+            },
+            {
+              "name": "n211"
+            },
+            {
+              "name": "stateDefault45"
+            },
+            {
+              "name": "n33"
+            },
+            {
+              "name": "stateDefault46"
+            },
+            {
+              "name": "n43"
+            },
+            {
+              "name": "week22"
+            },
+            {
+              "name": "stateDefault47"
+            },
+            {
+              "name": "n53"
+            },
+            {
+              "name": "stateDefault48"
+            },
+            {
+              "name": "n63"
+            },
+            {
+              "name": "stateDefault49"
+            },
+            {
+              "name": "n73"
+            },
+            {
+              "name": "stateDefault50"
+            },
+            {
+              "name": "n83"
+            },
+            {
+              "name": "stateDefault51"
+            },
+            {
+              "name": "n92"
+            },
+            {
+              "name": "stateDefault52"
+            },
+            {
+              "name": "n102"
+            },
+            {
+              "name": "stateDefault53"
+            },
+            {
+              "name": "n112"
+            },
+            {
+              "name": "week32"
+            },
+            {
+              "name": "stateDefault54"
+            },
+            {
+              "name": "n122"
+            },
+            {
+              "name": "stateDefault55"
+            },
+            {
+              "name": "n132"
+            },
+            {
+              "name": "stateDefault56"
+            },
+            {
+              "name": "n142"
+            },
+            {
+              "name": "stateDefault57"
+            },
+            {
+              "name": "n152"
+            },
+            {
+              "name": "stateDefault58"
+            },
+            {
+              "name": "n162"
+            },
+            {
+              "name": "stateDefault59"
+            },
+            {
+              "name": "n172"
+            },
+            {
+              "name": "stateDefault60"
+            },
+            {
+              "name": "n182"
+            },
+            {
+              "name": "week42"
+            },
+            {
+              "name": "stateDefault61"
+            },
+            {
+              "name": "n192"
+            },
+            {
+              "name": "stateSelected2"
+            },
+            {
+              "name": "n202"
+            },
+            {
+              "name": "stateInRange"
+            },
+            {
+              "name": "n212"
+            },
+            {
+              "name": "stateInRange2"
+            },
+            {
+              "name": "n222"
+            },
+            {
+              "name": "stateInRange3"
+            },
+            {
+              "name": "n232"
+            },
+            {
+              "name": "stateInRange4"
+            },
+            {
+              "name": "n242"
+            },
+            {
+              "name": "stateInRange5"
+            },
+            {
+              "name": "n252"
+            },
+            {
+              "name": "week52"
+            },
+            {
+              "name": "stateInRange6"
+            },
+            {
+              "name": "n262"
+            },
+            {
+              "name": "stateInRange7"
+            },
+            {
+              "name": "n272"
+            },
+            {
+              "name": "stateInRange8"
+            },
+            {
+              "name": "n284"
+            },
+            {
+              "name": "stateInRange9"
+            },
+            {
+              "name": "n294"
+            },
+            {
+              "name": "stateInRange10"
+            },
+            {
+              "name": "n304"
+            },
+            {
+              "name": "stateInRange11"
+            },
+            {
+              "name": "n312"
+            },
+            {
+              "name": "stateDefault62"
+            },
+            {
+              "name": "n113"
+            },
+            {
+              "name": "week62"
+            },
+            {
+              "name": "stateDefault63"
+            },
+            {
+              "name": "n213"
+            },
+            {
+              "name": "stateDefault64"
+            },
+            {
+              "name": "n34"
+            },
+            {
+              "name": "stateDefault65"
+            },
+            {
+              "name": "n44"
+            },
+            {
+              "name": "stateDefault66"
+            },
+            {
+              "name": "n54"
+            },
+            {
+              "name": "stateDefault67"
+            },
+            {
+              "name": "n64"
+            },
+            {
+              "name": "stateDefault68"
+            },
+            {
+              "name": "n74"
+            },
+            {
+              "name": "stateDefault69"
+            },
+            {
+              "name": "n84"
+            },
+            {
+              "name": "monthAugust2026"
+            },
+            {
+              "name": "header3"
+            },
+            {
+              "name": "iconNavChevronLeft203"
+            },
+            {
+              "name": "august2026"
+            },
+            {
+              "name": "iconNavChevronRight203"
+            },
+            {
+              "name": "weekdays3"
+            },
+            {
+              "name": "su3"
+            },
+            {
+              "name": "mo3"
+            },
+            {
+              "name": "tu3"
+            },
+            {
+              "name": "we3"
+            },
+            {
+              "name": "th3"
+            },
+            {
+              "name": "fr3"
+            },
+            {
+              "name": "sa3"
+            },
+            {
+              "name": "week13"
+            },
+            {
+              "name": "stateInRange12"
+            },
+            {
+              "name": "n263"
+            },
+            {
+              "name": "stateInRange13"
+            },
+            {
+              "name": "n273"
+            },
+            {
+              "name": "stateInRange14"
+            },
+            {
+              "name": "n285"
+            },
+            {
+              "name": "stateInRange15"
+            },
+            {
+              "name": "n295"
+            },
+            {
+              "name": "stateInRange16"
+            },
+            {
+              "name": "n305"
+            },
+            {
+              "name": "stateInRange17"
+            },
+            {
+              "name": "n313"
+            },
+            {
+              "name": "stateInRange18"
+            },
+            {
+              "name": "n114"
+            },
+            {
+              "name": "week23"
+            },
+            {
+              "name": "stateInRange19"
+            },
+            {
+              "name": "n214"
+            },
+            {
+              "name": "stateInRange20"
+            },
+            {
+              "name": "n35"
+            },
+            {
+              "name": "stateInRange21"
+            },
+            {
+              "name": "n45"
+            },
+            {
+              "name": "stateSelected3"
+            },
+            {
+              "name": "n55"
+            },
+            {
+              "name": "stateDefault70"
+            },
+            {
+              "name": "n65"
+            },
+            {
+              "name": "stateDefault71"
+            },
+            {
+              "name": "n75"
+            },
+            {
+              "name": "stateDefault72"
+            },
+            {
+              "name": "n85"
+            },
+            {
+              "name": "week33"
+            },
+            {
+              "name": "stateDefault73"
+            },
+            {
+              "name": "n93"
+            },
+            {
+              "name": "stateDefault74"
+            },
+            {
+              "name": "n103"
+            },
+            {
+              "name": "stateDefault75"
+            },
+            {
+              "name": "n115"
+            },
+            {
+              "name": "stateDefault76"
+            },
+            {
+              "name": "n123"
+            },
+            {
+              "name": "stateDefault77"
+            },
+            {
+              "name": "n133"
+            },
+            {
+              "name": "stateDefault78"
+            },
+            {
+              "name": "n143"
+            },
+            {
+              "name": "stateDefault79"
+            },
+            {
+              "name": "n153"
+            },
+            {
+              "name": "week43"
+            },
+            {
+              "name": "stateDefault80"
+            },
+            {
+              "name": "n163"
+            },
+            {
+              "name": "stateDefault81"
+            },
+            {
+              "name": "n173"
+            },
+            {
+              "name": "stateDefault82"
+            },
+            {
+              "name": "n183"
+            },
+            {
+              "name": "stateDefault83"
+            },
+            {
+              "name": "n193"
+            },
+            {
+              "name": "stateDefault84"
+            },
+            {
+              "name": "n203"
+            },
+            {
+              "name": "stateDefault85"
+            },
+            {
+              "name": "n215"
+            },
+            {
+              "name": "stateDefault86"
+            },
+            {
+              "name": "n223"
+            },
+            {
+              "name": "week53"
+            },
+            {
+              "name": "stateDefault87"
+            },
+            {
+              "name": "n233"
+            },
+            {
+              "name": "stateDefault88"
+            },
+            {
+              "name": "n243"
+            },
+            {
+              "name": "stateDefault89"
+            },
+            {
+              "name": "n253"
+            },
+            {
+              "name": "stateDefault90"
+            },
+            {
+              "name": "n264"
+            },
+            {
+              "name": "stateDefault91"
+            },
+            {
+              "name": "n274"
+            },
+            {
+              "name": "stateDefault92"
+            },
+            {
+              "name": "n286"
+            },
+            {
+              "name": "stateDefault93"
+            },
+            {
+              "name": "n296"
+            },
+            {
+              "name": "week63"
+            },
+            {
+              "name": "stateDefault94"
+            },
+            {
+              "name": "n306"
+            },
+            {
+              "name": "stateDefault95"
+            },
+            {
+              "name": "n314"
+            },
+            {
+              "name": "stateDefault96"
+            },
+            {
+              "name": "n116"
+            },
+            {
+              "name": "stateDefault97"
+            },
+            {
+              "name": "n216"
+            },
+            {
+              "name": "stateDefault98"
+            },
+            {
+              "name": "n36"
+            },
+            {
+              "name": "stateDefault99"
+            },
+            {
+              "name": "n46"
+            },
+            {
+              "name": "stateDefault100"
+            },
+            {
+              "name": "n56"
+            },
+            {
+              "name": "hDivider"
+            },
+            {
+              "name": "footer"
+            },
+            {
+              "name": "button"
+            },
+            {
+              "name": "actions"
+            },
+            {
+              "name": "button2"
+            },
+            {
+              "name": "calendar"
+            },
+            {
+              "name": "header4"
+            },
+            {
+              "name": "iconNavChevronLeft204"
+            },
+            {
+              "name": "july20263"
+            },
+            {
+              "name": "iconNavChevronRight204"
+            },
+            {
+              "name": "weekdays4"
+            },
+            {
+              "name": "su4"
+            },
+            {
+              "name": "mo4"
+            },
+            {
+              "name": "tu4"
+            },
+            {
+              "name": "we4"
+            },
+            {
+              "name": "th4"
+            },
+            {
+              "name": "fr4"
+            },
+            {
+              "name": "sa4"
+            },
+            {
+              "name": "week14"
+            },
+            {
+              "name": "stateDefault101"
+            },
+            {
+              "name": "n287"
+            },
+            {
+              "name": "stateDefault102"
+            },
+            {
+              "name": "n297"
+            },
+            {
+              "name": "stateDefault103"
+            },
+            {
+              "name": "n307"
+            },
+            {
+              "name": "stateDefault104"
+            },
+            {
+              "name": "n117"
+            },
+            {
+              "name": "stateDefault105"
+            },
+            {
+              "name": "n217"
+            },
+            {
+              "name": "stateDefault106"
+            },
+            {
+              "name": "n37"
+            },
+            {
+              "name": "stateDefault107"
+            },
+            {
+              "name": "n47"
+            },
+            {
+              "name": "week24"
+            },
+            {
+              "name": "stateDefault108"
+            },
+            {
+              "name": "n57"
+            },
+            {
+              "name": "stateDefault109"
+            },
+            {
+              "name": "n66"
+            },
+            {
+              "name": "stateDefault110"
+            },
+            {
+              "name": "n76"
+            },
+            {
+              "name": "stateDefault111"
+            },
+            {
+              "name": "n86"
+            },
+            {
+              "name": "stateDefault112"
+            },
+            {
+              "name": "n94"
+            },
+            {
+              "name": "stateDefault113"
+            },
+            {
+              "name": "n104"
+            },
+            {
+              "name": "stateDefault114"
+            },
+            {
+              "name": "n118"
+            },
+            {
+              "name": "week34"
+            },
+            {
+              "name": "stateDefault115"
+            },
+            {
+              "name": "n124"
+            },
+            {
+              "name": "stateDefault116"
+            },
+            {
+              "name": "n134"
+            },
+            {
+              "name": "stateDefault117"
+            },
+            {
+              "name": "n144"
+            },
+            {
+              "name": "stateDefault118"
+            },
+            {
+              "name": "n154"
+            },
+            {
+              "name": "stateDefault119"
+            },
+            {
+              "name": "n164"
+            },
+            {
+              "name": "stateDefault120"
+            },
+            {
+              "name": "n174"
+            },
+            {
+              "name": "stateDefault121"
+            },
+            {
+              "name": "n184"
+            },
+            {
+              "name": "week44"
+            },
+            {
+              "name": "stateDefault122"
+            },
+            {
+              "name": "n194"
+            },
+            {
+              "name": "stateDefault123"
+            },
+            {
+              "name": "n204"
+            },
+            {
+              "name": "stateDefault124"
+            },
+            {
+              "name": "n218"
+            },
+            {
+              "name": "stateDefault125"
+            },
+            {
+              "name": "n224"
+            },
+            {
+              "name": "stateDefault126"
+            },
+            {
+              "name": "n234"
+            },
+            {
+              "name": "stateDefault127"
+            },
+            {
+              "name": "n244"
+            },
+            {
+              "name": "stateDefault128"
+            },
+            {
+              "name": "n254"
+            },
+            {
+              "name": "week54"
+            },
+            {
+              "name": "stateDefault129"
+            },
+            {
+              "name": "n265"
+            },
+            {
+              "name": "stateDefault130"
+            },
+            {
+              "name": "n275"
+            },
+            {
+              "name": "stateDefault131"
+            },
+            {
+              "name": "n288"
+            },
+            {
+              "name": "stateDefault132"
+            },
+            {
+              "name": "n298"
+            },
+            {
+              "name": "stateSelected4"
+            },
+            {
+              "name": "n308"
+            },
+            {
+              "name": "stateDefault133"
+            },
+            {
+              "name": "n315"
+            },
+            {
+              "name": "stateDefault134"
+            },
+            {
+              "name": "n119"
+            },
+            {
+              "name": "week64"
+            },
+            {
+              "name": "stateDefault135"
+            },
+            {
+              "name": "n219"
+            },
+            {
+              "name": "stateDefault136"
+            },
+            {
+              "name": "n38"
+            },
+            {
+              "name": "stateDefault137"
+            },
+            {
+              "name": "n48"
+            },
+            {
+              "name": "stateDefault138"
+            },
+            {
+              "name": "n58"
+            },
+            {
+              "name": "stateDefault139"
+            },
+            {
+              "name": "n67"
+            },
+            {
+              "name": "stateDefault140"
+            },
+            {
+              "name": "n77"
+            },
+            {
+              "name": "stateDefault141"
+            },
+            {
+              "name": "n87"
+            },
+            {
+              "name": "timeRow"
+            },
+            {
+              "name": "time"
+            },
+            {
+              "name": "timeBox"
+            },
+            {
+              "name": "n02"
+            },
+            {
+              "name": "layer"
+            },
+            {
+              "name": "timeBox2"
+            },
+            {
+              "name": "n309"
+            },
+            {
+              "name": "ampm"
+            },
+            {
+              "name": "segAM"
+            },
+            {
+              "name": "aM"
+            },
+            {
+              "name": "segPM"
+            },
+            {
+              "name": "pM"
+            },
+            {
+              "name": "divider"
+            },
+            {
+              "name": "summaryRow"
+            },
+            {
+              "name": "selectedJul302026230PM"
+            },
+            {
+              "name": "button3"
+            },
+            {
+              "name": "fieldsRow"
+            },
+            {
+              "name": "fieldRow2"
+            },
+            {
+              "name": "mMDDYYYY2"
+            },
+            {
+              "name": "iconFormCalendar162"
+            },
+            {
+              "name": "n07202026"
+            },
+            {
+              "name": "n134520262"
+            },
+            {
+              "name": "fieldRow3"
+            },
+            {
+              "name": "mMDDYYYY3"
+            },
+            {
+              "name": "iconFormCalendar163"
+            },
+            {
+              "name": "n08052026"
+            },
+            {
+              "name": "n134520263"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsDatePicker",
+          "declaration": {
+            "name": "DsDatePicker",
+            "module": "src/components/DatePicker/ds-date-picker.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-date-picker",
+          "declaration": {
+            "name": "DsDatePicker",
+            "module": "src/components/DatePicker/ds-date-picker.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsDatePicker/ds-viewports-date-picker.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsDatePicker",
+          "tagName": "ds-viewports-date-picker",
+          "customElement": true,
+          "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "datePickerMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveDatePicker"
+            },
+            {
+              "name": "datePickerTablet"
+            },
+            {
+              "name": "datePickerDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsDatePicker",
+          "declaration": {
+            "name": "DsViewportsDatePicker",
+            "module": "src/components/ViewportsDatePicker/ds-viewports-date-picker.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-date-picker",
+          "declaration": {
+            "name": "DsViewportsDatePicker",
+            "module": "src/components/ViewportsDatePicker/ds-viewports-date-picker.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Switch/ds-switch.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsSwitch",
+          "tagName": "ds-switch",
+          "customElement": true,
+          "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "checked",
+              "fieldName": "checked",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "accessible-label",
+              "fieldName": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "interaction",
+              "fieldName": "interaction",
+              "type": {
+                "text": "\"default\" | \"loading\""
+              },
+              "description": "Figma: Interaction (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"medium\" | \"small\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "show-inner-content",
+              "fieldName": "showInnerContent",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show Inner Content (boolean)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "checked",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "checked"
+            },
+            {
+              "kind": "field",
+              "name": "accessibleLabel",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "accessible-label"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "interaction",
+              "type": {
+                "text": "\"default\" | \"loading\""
+              },
+              "attribute": "interaction"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"medium\" | \"small\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "showInnerContent",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-inner-content"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "track"
+            },
+            {
+              "name": "handle"
+            },
+            {
+              "name": "innerIcon"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsSwitch",
+          "declaration": {
+            "name": "DsSwitch",
+            "module": "src/components/Switch/ds-switch.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-switch",
+          "declaration": {
+            "name": "DsSwitch",
+            "module": "src/components/Switch/ds-switch.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsSwitch/ds-viewports-switch.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsSwitch",
+          "tagName": "ds-viewports-switch",
+          "customElement": true,
+          "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "switchMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveSwitch"
+            },
+            {
+              "name": "switchTablet"
+            },
+            {
+              "name": "switchDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsSwitch",
+          "declaration": {
+            "name": "DsViewportsSwitch",
+            "module": "src/components/ViewportsSwitch/ds-viewports-switch.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-switch",
+          "declaration": {
+            "name": "DsViewportsSwitch",
+            "module": "src/components/ViewportsSwitch/ds-viewports-switch.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/Input/ds-input.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsInput",
+          "tagName": "ds-input",
+          "customElement": true,
+          "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "type",
+              "fieldName": "type",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "maxlength",
+              "fieldName": "maxlength",
+              "type": {
+                "text": "number | undefined"
+              }
+            },
+            {
+              "name": "autocomplete",
+              "fieldName": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              }
+            },
+            {
+              "name": "invalid",
+              "fieldName": "invalid",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: —"
+            },
+            {
+              "name": "appearance",
+              "fieldName": "appearance",
+              "type": {
+                "text": "\"outlined\" | \"filled\" | \"borderless\" | \"inline\""
+              },
+              "description": "Figma: Type (variant)"
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "description": "Figma: Size (variant)"
+            },
+            {
+              "name": "state",
+              "fieldName": "state",
+              "type": {
+                "text": "\"default\" | \"error\" | \"filled\""
+              },
+              "description": "Figma: State (variant)"
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: State=Disabled"
+            },
+            {
+              "name": "required",
+              "fieldName": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Required (boolean)"
+            },
+            {
+              "name": "show-leading-icon",
+              "fieldName": "showLeadingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show leading icon (boolean)"
+            },
+            {
+              "name": "show-trailing-icon",
+              "fieldName": "showTrailingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show trailing icon (boolean)"
+            },
+            {
+              "name": "clearable",
+              "fieldName": "clearable",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Clearable (boolean)"
+            },
+            {
+              "name": "show-character-count",
+              "fieldName": "showCharacterCount",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Figma: Show character count (boolean)"
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Label (text)"
+            },
+            {
+              "name": "placeholder",
+              "fieldName": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Placeholder (text)"
+            },
+            {
+              "name": "helper-text",
+              "fieldName": "helperText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Helper text (text)"
+            },
+            {
+              "name": "character-count",
+              "fieldName": "characterCount",
+              "type": {
+                "text": "string"
+              },
+              "description": "Figma: Character count (text)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "value"
+            },
+            {
+              "kind": "field",
+              "name": "type",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "type"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "name"
+            },
+            {
+              "kind": "field",
+              "name": "maxlength",
+              "type": {
+                "text": "number | undefined"
+              },
+              "attribute": "maxlength"
+            },
+            {
+              "kind": "field",
+              "name": "autocomplete",
+              "type": {
+                "text": "string | undefined"
+              },
+              "attribute": "autocomplete"
+            },
+            {
+              "kind": "field",
+              "name": "invalid",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "invalid"
+            },
+            {
+              "kind": "field",
+              "name": "appearance",
+              "type": {
+                "text": "\"outlined\" | \"filled\" | \"borderless\" | \"inline\""
+              },
+              "attribute": "appearance"
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "\"sm\" | \"md\" | \"lg\""
+              },
+              "attribute": "size"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "\"default\" | \"error\" | \"filled\""
+              },
+              "attribute": "state"
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "disabled"
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "required"
+            },
+            {
+              "kind": "field",
+              "name": "showLeadingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-leading-icon"
+            },
+            {
+              "kind": "field",
+              "name": "showTrailingIcon",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-trailing-icon"
+            },
+            {
+              "kind": "field",
+              "name": "clearable",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "clearable"
+            },
+            {
+              "kind": "field",
+              "name": "showCharacterCount",
+              "type": {
+                "text": "boolean"
+              },
+              "attribute": "show-character-count"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "placeholder"
+            },
+            {
+              "kind": "field",
+              "name": "helperText",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "helper-text"
+            },
+            {
+              "kind": "field",
+              "name": "characterCount",
+              "type": {
+                "text": "string"
+              },
+              "attribute": "character-count"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsInput",
+          "declaration": {
+            "name": "DsInput",
+            "module": "src/components/Input/ds-input.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-input",
+          "declaration": {
+            "name": "DsInput",
+            "module": "src/components/Input/ds-input.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/components/ViewportsInput/ds-viewports-input.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DsViewportsInput",
+          "tagName": "ds-viewports-input",
+          "customElement": true,
+          "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "attributes": [
+            {
+              "name": "viewport",
+              "fieldName": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "description": "Figma: Viewport (variant)"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "viewport",
+              "type": {
+                "text": "\"mobile\" | \"tablet\" | \"desktop\""
+              },
+              "attribute": "viewport"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "root"
+            },
+            {
+              "name": "inputMobile"
+            },
+            {
+              "name": "responsiveContent"
+            },
+            {
+              "name": "liveInput"
+            },
+            {
+              "name": "inputTablet"
+            },
+            {
+              "name": "inputDesktop"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "DsViewportsInput",
+          "declaration": {
+            "name": "DsViewportsInput",
+            "module": "src/components/ViewportsInput/ds-viewports-input.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ds-viewports-input",
+          "declaration": {
+            "name": "DsViewportsInput",
+            "module": "src/components/ViewportsInput/ds-viewports-input.ts"
+          }
+        }
+      ]
+    }
+  ]
+}

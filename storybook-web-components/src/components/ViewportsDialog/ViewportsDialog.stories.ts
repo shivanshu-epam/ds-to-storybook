@@ -14,7 +14,7 @@ import './ds-viewports-dialog';
  * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsDialog', '!dev', '!manifest'],
   title: "Components/Dialog/ViewportsDialog",
   component: 'ds-viewports-dialog',
   args: { viewport: "mobile" },

@@ -1,7 +1,12 @@
 import type { Decorator, Preview } from '@storybook/web-components-vite';
+import { configure, prettyDOM } from 'storybook/test';
 
 import '../src/styles/base.css';
 import '../src/index';
+
+// A failing query names what it looked for and shows at most 1,500 characters of the page (Testing Library prints the
+// whole page by default): a large library's results stay small enough for the JSON report.
+configure({ getElementError: (message, container) => { const e = new Error([message, container ? prettyDOM(container, 1500) : ''].filter(Boolean).join('\n\n')); e.name = 'TestingLibraryElementError'; return e; } });
 
 // Set by vitest.config.ts: the story tests run once per Figma mode.
 const TEST_MODES: Record<string, string> = JSON.parse(import.meta.env.VITE_DS_MODES ?? '{}');

@@ -20,6 +20,7 @@ import './ds-date-picker';
  * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
  */
 const meta = {
+  tags: ['ds-c-DatePicker'],
   title: "Components/Date Picker/DatePicker",
   component: 'ds-date-picker',
   args: { type: "single", state: "default", disabled: false, showCalendar: false },

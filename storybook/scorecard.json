@@ -1,6 +1,6 @@
 {
   "fileKey": "I983NcgqSiY14YkpJbwjG8",
-  "version": "2428732843115385083",
+  "version": "2431273866592436267",
   "components": [
     {
       "component": "Button",
@@ -17,8 +17,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "38/60 designed variants match Figma (worst 4.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -77,8 +77,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 1.9%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -137,8 +137,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "108/108 designed variants match Figma (worst 0.7%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -197,8 +197,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.2%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -261,8 +261,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "104/116 designed variants match Figma (worst 3.3%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -321,8 +321,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 1.2%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -381,8 +381,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "74/90 designed variants match Figma (worst 5.1%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -441,8 +441,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -501,8 +501,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "6/8 designed variants match Figma (worst 2.8%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -561,8 +561,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "2/2 designed variants match Figma (worst 0.3%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -621,8 +621,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.1%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -681,8 +681,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "30/30 designed variants match Figma (worst 1.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -741,8 +741,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "2/3 designed variants match Figma (worst 2.5%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -801,8 +801,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "8/8 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -861,8 +861,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "2/2 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -882,7 +882,7 @@
         {
           "name": "Interaction",
           "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "value": "visuals only: the name suggests behaviour that no template provides; add an archetype decision"
         },
         {
           "name": "Tokens",
@@ -921,8 +921,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "2/2 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -942,7 +942,7 @@
         {
           "name": "Interaction",
           "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "value": "visuals only: the name suggests behaviour that no template provides; add an archetype decision"
         },
         {
           "name": "Tokens",
@@ -981,8 +981,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1041,8 +1041,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "6/6 designed variants match Figma (worst 0.3%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1101,8 +1101,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "21/21 designed variants match Figma (worst 1.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1161,8 +1161,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1221,8 +1221,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "40/40 designed variants match Figma (worst 1.8%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1281,8 +1281,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 1.2%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1341,8 +1341,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "22/30 designed variants match Figma (worst 5.9%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1401,8 +1401,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 3.1%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1461,8 +1461,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "17/17 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1521,8 +1521,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "12/14 designed variants match Figma (worst 3.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1581,8 +1581,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "4/8 designed variants match Figma (worst 2.6%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1641,8 +1641,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 0.7%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1701,8 +1701,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 1.1%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1761,8 +1761,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "21/21 designed variants match Figma (worst 0.4%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1782,7 +1782,7 @@
         {
           "name": "Interaction",
           "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "value": "visuals only: the name suggests behaviour that no template provides; add an archetype decision"
         },
         {
           "name": "Tokens",
@@ -1821,8 +1821,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "0/3 designed variants match Figma (worst 8.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1881,8 +1881,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "6/6 designed variants match Figma (worst 0.3%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -1941,8 +1941,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/3 designed variants match Figma (worst 4.5%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2001,8 +2001,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "7/9 designed variants match Figma (worst 3.2%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2022,7 +2022,7 @@
         {
           "name": "Interaction",
           "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "value": "visuals only: the name suggests behaviour that no template provides; add an archetype decision"
         },
         {
           "name": "Tokens",
@@ -2061,8 +2061,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "1/6 designed variants match Figma (worst 5.2%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2082,7 +2082,7 @@
         {
           "name": "Interaction",
           "status": "warn",
-          "value": "visuals only: the name suggests behaviour that no template provides (add an archetype decision)"
+          "value": "visuals only: the name suggests behaviour that no template provides; add an archetype decision"
         },
         {
           "name": "Tokens",
@@ -2121,8 +2121,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "fail",
-          "value": "2/5 designed variants match Figma (worst 3.7%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2181,8 +2181,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "60/60 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2241,8 +2241,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 1.6%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2301,8 +2301,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "warn",
-          "value": "17/21 designed variants match Figma (worst 2.4%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2361,8 +2361,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.6%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2421,8 +2421,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "12/12 designed variants match Figma (worst 1.9%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2481,8 +2481,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2541,8 +2541,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "72/72 designed variants match Figma (worst 2.0%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
@@ -2601,8 +2601,8 @@
       "measures": [
         {
           "name": "Visual fidelity",
-          "status": "pass",
-          "value": "3/3 designed variants match Figma (worst 0.4%)"
+          "status": "n/a",
+          "value": "not measured: run ds-sync visual"
         },
         {
           "name": "Variants",
