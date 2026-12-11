@@ -85,7 +85,7 @@ declare module 'react' {
       'ds-viewports-radio': El<DsViewportsRadio, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-viewports-dropdown': El<DsViewportsDropdown, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-dropdown-trigger': El<DsDropdownTrigger, { size?: "small" | "medium" | "large"; state?: "default" | "error" | "read-only"; expanded?: boolean; disabled?: boolean; clearable?: boolean; value?: string }>;
-      'ds-dropdown-menu': El<DsDropdownMenu, { state?: "default" | "loading" | "empty"; active?: number; showSearch?: boolean; grouped?: boolean }>;
+      'ds-dropdown-menu': El<DsDropdownMenu, { state?: "default" | "loading" | "empty"; activeItem?: number; hasItems?: boolean; showSearch?: boolean; grouped?: boolean }>;
       'ds-dropdown': El<DsDropdown, { size?: "small" | "medium" | "large"; state?: "collapsed" | "expanded"; accessibleLabel?: string | undefined }>;
       'ds-viewports-form': El<DsViewportsForm, { viewport?: "mobile" | "tablet" | "desktop" }>;
       'ds-input-control': El<DsInputControl, { state?: "default" | "filled" | "read-only" | "error" | "success" | "state9"; disabled?: boolean; value?: string | undefined }>;

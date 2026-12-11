@@ -13,7 +13,7 @@ import { ViewportsForm, type ViewportsFormProps } from './ViewportsForm';
  * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsForm', '!dev', '!manifest'],
   title: 'Components/Form/ViewportsForm',
   component: ViewportsForm,
   argTypes: {

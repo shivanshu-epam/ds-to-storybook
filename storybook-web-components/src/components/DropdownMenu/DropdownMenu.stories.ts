@@ -22,6 +22,7 @@ import './ds-dropdown-menu';
  * @summary A dropdown is a select control: a trigger field that opens a menu of options.
  */
 const meta = {
+  tags: ['ds-c-DropdownMenu'],
   title: "Components/Dropdown/DropdownMenu",
   component: 'ds-dropdown-menu',
   args: { state: "default", showSearch: false, grouped: false },
@@ -74,7 +75,7 @@ export const MovesFocus: Story = {
   play: async ({ canvasElement }) => {
     const root = shadowOf(canvasElement, 'ds-dropdown-menu') as unknown as HTMLElement;
     const list = within(root).getByRole('menu');
-    const items = [...root.querySelectorAll<HTMLElement>('[data-ds-item]')];
+    const items = [...root.querySelectorAll<HTMLElement>('[data-ds-item]')].filter((x) => x.getClientRects().length > 0);
     await expect(items.length).toBeGreaterThan(1);
     list.focus();
     await userEvent.keyboard('{Home}');

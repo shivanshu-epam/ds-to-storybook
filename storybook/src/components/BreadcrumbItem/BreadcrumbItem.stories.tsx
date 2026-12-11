@@ -20,6 +20,7 @@ import { BreadcrumbItem, type BreadcrumbItemProps } from './BreadcrumbItem';
  * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
  */
 const meta = {
+  tags: ['ds-c-BreadcrumbItem'],
   title: 'Components/Breadcrumb/BreadcrumbItem',
   component: BreadcrumbItem,
   argTypes: {
@@ -56,6 +57,7 @@ export const TypeAndState: Story = {
         rows={Object.keys(rows)}
         columns={Object.keys(columns)}
         cell={(row, column) => <BreadcrumbItem {...args} {...rows[row]} {...columns[column]} />}
+        bleed={[3, 3, 3, 3]}
       />
     );
   },

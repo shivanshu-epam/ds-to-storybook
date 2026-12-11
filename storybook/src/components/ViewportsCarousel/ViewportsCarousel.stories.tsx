@@ -12,7 +12,7 @@ import { ViewportsCarousel, type ViewportsCarouselProps } from './ViewportsCarou
  * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsCarousel', '!dev', '!manifest'],
   title: 'Components/Carousel/ViewportsCarousel',
   component: ViewportsCarousel,
   argTypes: {

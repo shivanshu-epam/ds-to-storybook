@@ -21,6 +21,7 @@ import { ListItem, type ListItemProps } from './ListItem';
  * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
  */
 const meta = {
+  tags: ['ds-c-ListItem'],
   title: 'Components/List-item/ListItem',
   component: ListItem,
   argTypes: {

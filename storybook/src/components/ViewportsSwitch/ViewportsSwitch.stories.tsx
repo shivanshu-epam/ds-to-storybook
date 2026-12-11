@@ -12,7 +12,7 @@ import { ViewportsSwitch, type ViewportsSwitchProps } from './ViewportsSwitch';
  * @summary A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsSwitch', '!dev', '!manifest'],
   title: 'Components/Switch/ViewportsSwitch',
   component: ViewportsSwitch,
   argTypes: {

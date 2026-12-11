@@ -22,6 +22,7 @@ import './ds-alert';
  * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
  */
 const meta = {
+  tags: ['ds-c-Alert'],
   title: "Components/Alert/Alert",
   component: 'ds-alert',
   args: { sentiment: "neutral", size: "sm", state: "default" },

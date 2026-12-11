@@ -13,7 +13,7 @@ import { ViewportsInput, type ViewportsInputProps } from './ViewportsInput';
  * @summary A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsInput', '!dev', '!manifest'],
   title: 'Components/Input/ViewportsInput',
   component: ViewportsInput,
   argTypes: {

@@ -27,6 +27,7 @@ const FIELD_STATE_ARGS: Record<string, Partial<CheckboxProps>> = { 'Focus': { 'd
  * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
  */
 const meta = {
+  tags: ['ds-c-Checkbox'],
   title: "Components/Checkbox/Checkbox",
   component: Checkbox,
   args: { size: 'sm', label: 'Checkbox label', heading: 'Label', onChange: fn() },

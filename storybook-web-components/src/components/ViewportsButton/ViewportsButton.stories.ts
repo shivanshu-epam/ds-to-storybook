@@ -14,7 +14,7 @@ import './ds-viewports-button';
  * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsButton', '!dev', '!manifest'],
   title: "Components/Button/ViewportsButton",
   component: 'ds-viewports-button',
   args: { viewport: "mobile" },

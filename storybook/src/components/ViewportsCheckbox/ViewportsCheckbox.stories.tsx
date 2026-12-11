@@ -13,7 +13,7 @@ import { ViewportsCheckbox, type ViewportsCheckboxProps } from './ViewportsCheck
  * @summary A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsCheckbox', '!dev', '!manifest'],
   title: 'Components/Checkbox/ViewportsCheckbox',
   component: ViewportsCheckbox,
   argTypes: {

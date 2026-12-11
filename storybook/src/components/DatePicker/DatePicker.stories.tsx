@@ -19,6 +19,7 @@ import { DatePicker, type DatePickerProps } from './DatePicker';
  * @summary A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.
  */
 const meta = {
+  tags: ['ds-c-DatePicker'],
   title: 'Components/Date Picker/DatePicker',
   component: DatePicker,
   argTypes: {
