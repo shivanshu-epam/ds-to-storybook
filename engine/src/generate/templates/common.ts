@@ -8,6 +8,8 @@ export interface GeneratedFile {
   content: string;
   /** A binary file copied as it is (font files): content is ignored. */
   copyFrom?: string;
+  /** A binary file written as it is (a website's picture, from its export): content is ignored. */
+  binary?: Buffer;
 }
 
 export interface ComponentReport {

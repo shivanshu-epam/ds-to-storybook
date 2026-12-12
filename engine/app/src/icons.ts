@@ -115,6 +115,20 @@ import i_checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw';
 import i_more_horiz from '@material-symbols/svg-400/outlined/more_horiz.svg?raw';
 import i_radio_button_unchecked from '@material-symbols/svg-400/outlined/radio_button_unchecked.svg?raw';
 import i_lightbulb from '@material-symbols/svg-400/outlined/lightbulb.svg?raw';
+import i_add_photo from '@material-symbols/svg-400/outlined/add_photo_alternate.svg?raw';
+import i_difference from '@material-symbols/svg-400/outlined/difference.svg?raw';
+import i_help from '@material-symbols/svg-400/outlined/help.svg?raw';
+import i_arrow_downward from '@material-symbols/svg-400/outlined/arrow_downward.svg?raw';
+import i_view_quilt from '@material-symbols/svg-400/outlined/view_quilt.svg?raw';
+import i_travel_explore from '@material-symbols/svg-400/outlined/travel_explore.svg?raw';
+import i_left_panel_close from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw';
+import i_left_panel_open from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw';
+import i_folder_zip from '@material-symbols/svg-400/outlined/folder_zip.svg?raw';
+import i_timer from '@material-symbols/svg-400/outlined/timer.svg?raw';
+import i_stop_circle from '@material-symbols/svg-400/outlined/stop_circle.svg?raw';
+import i_label from '@material-symbols/svg-400/outlined/label.svg?raw';
+import i_money_off from '@material-symbols/svg-400/outlined/money_off.svg?raw';
+import i_payments from '@material-symbols/svg-400/outlined/payments.svg?raw';
 const RAW = {
   home: i_home,
   overview: i_overview,
@@ -229,6 +243,20 @@ const RAW = {
   more_horiz: i_more_horiz,
   radio_button_unchecked: i_radio_button_unchecked,
   lightbulb: i_lightbulb,
+  add_photo: i_add_photo,
+  difference: i_difference,
+  help: i_help,
+  arrow_downward: i_arrow_downward,
+  view_quilt: i_view_quilt,
+  travel_explore: i_travel_explore,
+  left_panel_close: i_left_panel_close,
+  left_panel_open: i_left_panel_open,
+  folder_zip: i_folder_zip,
+  timer: i_timer,
+  stop_circle: i_stop_circle,
+  label: i_label,
+  money_off: i_money_off,
+  payments: i_payments,
 };
 
 export type IconName = keyof typeof RAW;

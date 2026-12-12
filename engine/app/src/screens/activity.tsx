@@ -70,9 +70,9 @@ function LiveJob({ id, job }: { id: string; job: JobSnapshot }) {
   const failed = job.steps.find((s) => s.status === 'failed');
   const stop = async () => { try { await post('/api/stop'); toast('Stopping…'); } catch (e) { toast((e as Error).message); } };
   return (
-    <Card title={JOB_NAMES[job.name] ?? job.name} icon="jobs"
+    <Card title={<span className="row">{JOB_NAMES[job.name] ?? job.name}<Status tone={st.tone} icon={st.icon}>{st.label}</Status></span>} icon="jobs"
       subtitle={`${job.status === 'running' ? 'Started' : 'Ran'} ${ago(job.started)} · ${dur(job.started, job.ended)} · ${job.steps.filter((x) => x.status === 'done' || x.status === 'warning').length} of ${job.steps.length} steps${queued ? ` · ${queued} queued` : ''}`}
-      actions={<>{job.status === 'running' && <Button kind="tonal" icon="stop" onClick={() => void stop()}>Stop</Button>}<Status tone={st.tone} icon={st.icon}>{st.label}</Status></>}>
+      actions={job.status === 'running' ? <Button kind="outline" danger icon="stop_circle" onClick={() => void stop()}>Stop</Button> : undefined}>
       <div className="stack">
         {failed && (
           <Banner tone="error" title={`${failed.title} failed`} action={<Button kind="tonal" icon="restart" onClick={() => void runJob(id, job.name, {}, toast)}>Run again</Button>}>
@@ -93,14 +93,21 @@ const day = (t: number) => {
 
 type Entry = { at: number; key: string } & ({ kind: 'job'; j: JobRow } | { kind: 'cs'; c: SyncInfo['changeSets'][number] });
 
-function History({ id, jobs, sync }: { id: string; jobs: JobRow[]; sync: SyncInfo | undefined }) {
+const time = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+/** Everything that happened, newest first, by day. Each row has the same columns: what, how its steps went (or the
+ *  change set's state), when, and how long. */
+function History({ id, jobs, sync, live }: { id: string; jobs: JobRow[]; sync: SyncInfo | undefined; live?: number }) {
   const [all, setAll] = useState(false);
   const entries: Entry[] = [
     ...jobs.map((j) => ({ at: j.started, key: `j${j.id}`, kind: 'job' as const, j })),
     ...(sync?.changeSets ?? []).map((c) => ({ at: c.created, key: `c${c.id}`, kind: 'cs' as const, c })),
-  ].sort((a, b) => b.at - a.at);
+  ].filter((e) => !(e.kind === 'job' && e.j.id === live)).sort((a, b) => b.at - a.at);
   const shown = all ? entries : entries.slice(0, 25);
-  if (!entries.length) return <Empty icon="history" title="Nothing has happened yet">Jobs you run and changes that arrive from Figma are listed here.</Empty>;
+  if (!entries.length) {
+    return live ? <Text size="small" secondary tagName="p">Finished jobs, and changes that arrive from Figma, are listed here.</Text>
+      : <Empty icon="history" title="Nothing has happened yet">Jobs you run and changes that arrive from Figma are listed here.</Empty>;
+  }
   let last = '';
   return (
     <>
@@ -119,8 +126,11 @@ function History({ id, jobs, sync }: { id: string; jobs: JobRow[]; sync: SyncInf
                   <Text size="small" weight="bold">{JOB_NAMES[e.j.name] ?? e.j.name}</Text>
                   {failed && <Text size="tiny" skin="error" tagName="p" className="clamp">{failed.title}{failed.note ? `: ${failed.note}` : ''}</Text>}
                 </div>
-                <span className="job-dots" aria-label={e.j.steps.map((x) => `${x.title}: ${STEP[x.status].label}`).join(', ')}>{e.j.steps.map((x, i) => <span key={i} className={STEP[x.status].tone} title={`${x.title}: ${STEP[x.status].label}${x.note ? ` (${x.note})` : ''}`} />)}</span>
-                <Text size="tiny" secondary className="history-when" title={when(e.at)}>{new Date(e.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · {dur(e.j.started, e.j.ended)}</Text>
+                <span className="history-state">
+                  <span className="job-dots" aria-label={e.j.steps.map((x) => `${x.title}: ${STEP[x.status].label}`).join(', ')}>{e.j.steps.map((x, i) => <span key={i} className={STEP[x.status].tone} title={`${x.title}: ${STEP[x.status].label}${x.note ? ` (${x.note})` : ''}`} />)}</span>
+                </span>
+                <Text size="tiny" secondary className="history-when num" title={when(e.at)}>{time(e.at)}</Text>
+                <Text size="tiny" secondary className="history-took num">{dur(e.j.started, e.j.ended)}</Text>
               </li>
             )];
           }
@@ -134,8 +144,9 @@ function History({ id, jobs, sync }: { id: string; jobs: JobRow[]; sync: SyncInf
                 <Text size="small" weight="bold"><a href={href(id, 'changes', c.id)}>Changes from {c.fileName}</a></Text>
                 <Text size="tiny" secondary tagName="p">{plural(c.items.length, 'change')}{pending ? `, ${pending} waiting` : ''}{c.createdBy ? ` · sent by ${c.createdBy}` : ''}{c.note ? ` · ${c.note}` : ''}</Text>
               </div>
-              <Status tone={st.tone} size="tiny">{st.label}</Status>
-              <Text size="tiny" secondary className="history-when" title={when(e.at)}>{new Date(e.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</Text>
+              <span className="history-state"><Status tone={st.tone} size="tiny">{st.label}</Status></span>
+              <Text size="tiny" secondary className="history-when num" title={when(e.at)}>{time(e.at)}</Text>
+              <span className="history-took" />
             </li>
           )];
         })}
@@ -156,10 +167,10 @@ export function ActivityScreen({ id }: { id: string }) {
     <div className="stack">
       {live ? <LiveJob id={id} job={live} />
         : lastFailed ? <LiveJob id={id} job={{ id: lastFailed.id, name: lastFailed.name, status: 'failed', started: lastFailed.started, ended: lastFailed.ended ?? undefined, steps: lastFailed.steps }} />
-          : job?.status === 'running' ? <Banner tone="info">Another project's job is running ({JOB_NAMES[job.name] ?? job.name}). Jobs run one at a time; a job you start here waits for it.</Banner> : null}
-      <Card title="History" icon="history" subtitle="Jobs and changes from Figma, newest first.">
-        {jobs ? <History id={id} jobs={jobs} sync={sync} /> : <Loader size="small" />}
-      </Card>
+          : job?.status === 'running' ? <Banner tone="info">Another project's job is running ({JOB_NAMES[job.name] ?? job.name}). Jobs run one at a time: start one here when it ends.</Banner> : null}
+      <section className="list-card card-pad" aria-label="History">
+        {jobs ? <History id={id} jobs={jobs} sync={sync} live={live?.status === 'running' ? live.id : undefined} /> : <Loader size="small" />}
+      </section>
     </div>
   );
 }

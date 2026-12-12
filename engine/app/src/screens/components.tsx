@@ -36,9 +36,9 @@ function Registry({ id }: { id: string }) {
   const setV = (v: 'grid' | 'table') => { setView(v); localStorage.setItem(VIEW_KEY, v); };
   return (
     <>
-      {data.length === 0 ? <Empty icon="components" title="Nothing generated yet">Run everything (at the top) generates the Storybook and lists its components here.</Empty> : (
-        <div className="stack">
-          <div className="toolbar">
+      {data.length === 0 ? <section className="list-card"><Empty icon="components" title="Nothing generated yet">Build the Storybook (from Home) and its components are listed here.</Empty></section> : (
+        <section className="list-card" aria-label="Components">
+          <div className="list-toolbar toolbar">
             <div className="search"><TextField label="" placeholder={`Search ${plural(data.length, 'component')}`} value={q} onValue={setQ} icon="search" /></div>
             <Select className="filter" value={filter} onValue={(v) => setFilter(v as Filter)}
               options={([['all', 'All'], ['attention', 'Not in sync'], ['issues', 'With open items'], ['blocks', 'Building blocks']] as const).map(([f, label]) => ({ value: f, label: `${label} · ${data.filter((r) => match(r, f)).length}` }))} />
@@ -48,7 +48,7 @@ function Registry({ id }: { id: string }) {
             <Segmented label="View" value={view} onChange={setV} options={[{ value: 'grid', label: 'Gallery', icon: 'grid_view' }, { value: 'table', label: 'Table', icon: 'view_list' }]} />
           </div>
           {!rows.length ? <Empty icon="search" title="No component matches" /> : view === 'grid' ? (
-            <div className="comp-grid">
+            <div className="comp-grid card-pad">
               {rows.map((r) => {
                 const st = STATUS[r.status];
                 const issues = r.open + r.knownIssues;
@@ -70,7 +70,7 @@ function Registry({ id }: { id: string }) {
               })}
             </div>
           ) : (
-            <Card flush>
+            <div className="table-scroll">
               <table className="table">
                 <thead><tr><th /><th>Component</th><th>Figma</th><th className="num">Props</th><th className="num">Variants</th><th>Status</th><th className="num">Open</th></tr></thead>
                 <tbody>
@@ -94,9 +94,9 @@ function Registry({ id }: { id: string }) {
                   })}
                 </tbody>
               </table>
-            </Card>
+            </div>
           )}
-        </div>
+        </section>
       )}
     </>
   );

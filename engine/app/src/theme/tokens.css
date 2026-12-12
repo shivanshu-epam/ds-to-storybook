@@ -13,7 +13,8 @@
   --ds-surface-sunken: var(--wds-color-fill-surface-sunken, #f8f6f6);
   --ds-text: var(--wds-color-text-standard-primary, #151414);
   --ds-text-2: var(--wds-color-text-standard-secondary, #383838);
-  --ds-muted: var(--wds-color-black-400, #767574);
+  /* Wix's black-400 (#767574) is 4.3:1 on the stage grey: under WCAG AA for small text. This one is 6:1. */
+  --ds-muted: #5c5b5a;
   --ds-line: var(--wds-color-black-600, #e8e7e7);
   --ds-line-strong: var(--wds-color-black-550, #dedede);
   --ds-primary: var(--wds-color-fill-standard-primary, #2f5dff);
@@ -28,7 +29,9 @@
   --ds-danger-soft: var(--wds-color-red-600, #fcebeb);
   --ds-radius: var(--wds-border-radius-600, 12px);
   --ds-radius-sm: var(--wds-border-radius-400, 8px);
-  --ds-shadow: var(--wds-shadow-100);
+  /* Every card's shadow is Wix Card's own, so cards drawn here and Wix's look the same. */
+  --ds-shadow: var(--wds-card-base-shadow, 0 8px 30px 0 rgba(19, 23, 32, 0.1));
+  --ds-shadow-small: var(--wds-shadow-200);
   --ds-shadow-raised: var(--wds-shadow-300);
 
   /* Change kinds (a review's chips) and chart series. */
@@ -41,6 +44,23 @@
   --ds-kind-docs: #6b7280; --ds-kind-docs-container: #eef0f3; --ds-kind-on-docs-container: #3f4552;
   --ds-kind-tokens: #b4573a; --ds-kind-tokens-container: #fdebe4; --ds-kind-on-tokens-container: #7a3520;
   --ds-viz-1: #2f5dff; --ds-viz-2: #4b916d; --ds-viz-3: #f9ad4d; --ds-viz-4: #df3336; --ds-viz-5: #9a4f93; --ds-viz-6: #a8a6a5;
+}
+/* Primary buttons: white labels on the logo's blue, in both themes (WCAG AA, 4.5:1 or more). Wix's unversioned button
+   rule falls back to the black text colour when these are unset, which made "New project" black on blue. */
+:root, :root.dark {
+  --wds-button-label-fill-standard-primary: #ffffff;
+  --wds-button-label-fill-standard-primary-hover: #ffffff;
+  --wds-button-label-fill-standard-primary-active: #ffffff;
+}
+:root {
+  --wds-button-fill-standard-primary: #2f5dff;        /* white on it 5.1:1 */
+  --wds-button-fill-standard-primary-hover: #1c3fe5;  /* 7.0:1 */
+  --wds-button-fill-standard-primary-active: #0f2ccf; /* 8.6:1 */
+}
+:root.dark {
+  --wds-button-fill-standard-primary: #3c67ff;        /* 4.6:1 */
+  --wds-button-fill-standard-primary-hover: #2f5dff;
+  --wds-button-fill-standard-primary-active: #1c3fe5;
 }
 :root.dark {
   --ds-muted: var(--wds-color-black-400, #a8a6a5);

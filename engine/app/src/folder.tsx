@@ -1,6 +1,6 @@
 // A folder field with Choose…: the system's folder dialog (Finder on a Mac) opened by the app's server, and where there is
 // none, the app's own folder browser. Typing the path still works.
-import { Text } from '@wix/design-system';
+import { Text, TextButton } from '@wix/design-system';
 import { useEffect, useState } from 'react';
 
 import { api, post } from './api.ts';
@@ -24,8 +24,8 @@ export function FolderField({ label = 'Folder', value, onValue, placeholder, sup
   };
   return (
     <div className={`folder-field ${className ?? ''}`}>
-      <TextField className="grow" label={label} value={value} onValue={onValue} placeholder={placeholder} supporting={supporting} error={error} icon="folder" autoFocus={autoFocus} onEnter={onEnter} />
-      <span className="folder-choose"><Button kind="tonal" size="medium" icon="folder_open" onClick={() => void choose()} disabled={busy}>{busy ? 'Choosing…' : 'Choose…'}</Button></span>
+      <TextField label={label} value={value} onValue={onValue} placeholder={placeholder} supporting={supporting} error={error} icon="folder" autoFocus={autoFocus} onEnter={onEnter}
+        end={<TextButton size="small" onClick={() => void choose()} disabled={busy}>{busy ? 'Choosing…' : 'Choose…'}</TextButton>} />
       <FolderBrowser start={browse} onClose={() => setBrowse(undefined)} onPick={(d) => { onValue(d); setBrowse(undefined); }} />
     </div>
   );

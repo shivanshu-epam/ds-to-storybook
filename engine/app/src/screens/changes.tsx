@@ -5,7 +5,8 @@
 import { Box, Heading, Loader, Text } from '@wix/design-system';
 import { useEffect, useMemo, useState } from 'react';
 
-import { post, type Approval, type ChangeSet, type Counts, type Item, type ItemStatus, type ProjectState, type Proposal, uploadZip } from '../api.ts';
+import { post, type Approval, type ChangeSet, type Counts, type Item, type ItemStatus, type ProjectState, type Proposal, type SyncInfo, uploadZip } from '../api.ts';
+import { FigmaLogo } from '../art.tsx';
 import { go, href, useRoute } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../ui.tsx';
 import { ChangeLine, Compare, KindChip, renderUrl, StackBar, Thumb, variantOf } from '../viz.tsx';
 import { DropZone } from './new-project.tsx';
-import { runJob } from './run.tsx';
+import { refreshAction, runJob } from './run.tsx';
 
 function Upload({ id, onDone }: { id: string; onDone: (cs: string) => void }) {
   const { toast } = useApp();
@@ -84,17 +85,16 @@ function ProposalCard({ id, p, by }: { id: string; p: Proposal; by: string }) {
 /** Names and descriptions Claude suggests for properties Figma left unclear; a person accepts, edits or rejects them. */
 function Suggestions({ id, s }: { id: string; s: ProjectState }) {
   const { toast, job, settings } = useApp();
-  const [budget, setBudget] = useState('0.50');
+  // The cap per component is the one in Settings, AI & spending: no price field here.
+  const budget = (settings?.aiBudgetCall ?? 0.5).toFixed(2);
   const claudeOk = s.keys.anthropic || s.claude;
   const running = job?.status === 'running';
   return (
     <Card title="Suggested by AI" subtitle="Claude suggests clearer names and descriptions for properties Figma left unclear. Nothing changes until you accept; your edits guide later suggestions." icon="ai"
-      actions={<>
-        <span className="budget-field"><TextField label="" type="number" value={budget} onValue={setBudget} placeholder="0.50" /></span>
-        <Button kind="tonal" icon="ai" onClick={() => void runJob(id, 'interpret', { budget: Number(budget) }, toast)} disabled={running || !s.generated || !claudeOk} title={`At most $${budget} per component`}>Suggest</Button>
-      </>}>
+      actions={<Button kind="tonal" icon="ai" onClick={() => void runJob(id, 'interpret', { budget: Number(budget) }, toast)} disabled={running || !s.generated || !claudeOk}
+        title={`Uses Claude: up to $${budget} per component (Settings, AI & spending)`}>Suggest · up to ${budget} each</Button>}>
       {claudeOk === false ? <Text size="small" secondary tagName="p">Needs Claude Code (installed and logged in) or an Anthropic API key in this project's Settings.</Text>
-        : !s.proposals.length ? <Text size="small" secondary tagName="p">No suggestions waiting.{s.lessons ? ` ${plural(s.lessons, 'correction')} remembered for later suggestions.` : ''} "Suggest" asks Claude, at most the amount shown per component.</Text>
+        : !s.proposals.length ? <Text size="small" secondary tagName="p">No suggestions waiting.{s.lessons ? ` ${plural(s.lessons, 'correction')} remembered for later suggestions.` : ''} "Suggest" asks Claude, up to ${budget} per component; change the cap in <a href="#/settings/ai">Settings</a>.</Text>
         : <div className="stack">{s.proposals.map((p) => <ProposalCard key={p.set} id={id} p={p} by={settings?.name ?? ''} />)}</div>}
     </Card>
   );
@@ -105,8 +105,8 @@ function SinceBuild({ id, s }: { id: string; s: ProjectState }) {
   const { toast, job } = useApp();
   const t = s.triage;
   return (
-    <Card title="What changed in Figma since the last build" icon="changes"
-      actions={<Button kind="tonal" icon="refresh" onClick={() => void runJob(id, 'changes', {}, toast)} disabled={job?.status === 'running' || !s.generated}>Compare</Button>}>
+    <Card title="Check Figma for changes" icon="changes" subtitle="Reads the design again and lists what differs from the code, without changing anything."
+      actions={<Button kind="outline" icon="refresh" onClick={() => void runJob(id, 'changes', {}, toast)} disabled={job?.status === 'running' || !s.generated}>Check</Button>}>
       <div className="stack">
         {s.changes ? (
           s.changes.components.length === 0 ? <Text size="small" secondary tagName="p">No changes since the code was generated.</Text> : (
@@ -120,7 +120,7 @@ function SinceBuild({ id, s }: { id: string; s: ProjectState }) {
               {s.changes.components.length > 20 && <Text size="tiny" secondary>and {s.changes.components.length - 20} more.</Text>}
             </div>
           )
-        ) : <Text size="small" secondary tagName="p">Not compared yet. Compare reads the design and lists what differs from the generated code, without changing anything.</Text>}
+        ) : <Text size="small" secondary tagName="p">Not checked yet.</Text>}
         {t && (
           <Banner tone={t.level === 'auto' ? 'success' : t.level === 'breaking' ? 'error' : 'warning'} title={t.level === 'auto' ? 'This update can merge on its own' : t.level === 'breaking' ? 'A breaking change: a person has to review it' : 'A person has to review it'}>
             <ul className="plain-list">{t.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
@@ -131,49 +131,123 @@ function SinceBuild({ id, s }: { id: string; s: ProjectState }) {
   );
 }
 
+/** How changes reach the code, in three steps with where each stands: sent from Figma (or uploaded), reviewed per
+ *  component, applied (the code is regenerated with what was approved). */
+function Flow({ id, s, sets }: { id: string; s: ProjectState; sets: ChangeSet[] }) {
+  const conns = s.pluginConnections.length;
+  const waiting = sets.filter((c) => c.status === 'open').reduce((n, c) => n + (c.counts?.pending ?? 0), 0);
+  const applied = sets.find((c) => c.status === 'applied');
+  return (
+    <ol className="flow-strip" aria-label="How changes reach the code">
+      <li>
+        <span className="flow-strip-icon"><FigmaLogo size={22} /></span>
+        <span className="grow min0">
+          <Text size="small" weight="bold">1. Sent from Figma</Text>
+          <Text size="small" secondary tagName="p">{conns ? `The plugin is connected (${conns} file${conns === 1 ? '' : 's'}).` : <>Connect the plugin, or upload an export.</>}</Text>
+          {!conns && <span className="row wrap flow-strip-act"><Button kind="text" size="tiny" href={href(id, 'integrations')}>Connect the plugin</Button></span>}
+        </span>
+      </li>
+      <li>
+        <span className="flow-strip-icon"><Icon name="checklist" size={22} /></span>
+        <span className="grow min0">
+          <Text size="small" weight="bold">2. You review</Text>
+          <Text size="small" secondary tagName="p">{waiting ? `${plural(waiting, 'change')} waiting for your decision.` : 'Approve or reject each component. Nothing waiting.'}</Text>
+        </span>
+      </li>
+      <li>
+        <span className="flow-strip-icon"><Icon name="rocket" size={22} /></span>
+        <span className="grow min0">
+          <Text size="small" weight="bold">3. Applied to the code</Text>
+          <Text size="small" secondary tagName="p">{applied ? `Last applied ${ago(applied.applied ?? applied.created)}. Only approved changes reach the code.` : 'Only approved changes reach the code, when you apply them.'}</Text>
+        </span>
+      </li>
+    </ol>
+  );
+}
+
+/** What a change set touches: its kinds of change, most first. */
+function kindsOf(items: { kinds: string[] }[] | undefined): [string, number][] {
+  const n = new Map<string, number>();
+  for (const i of items ?? []) for (const k of i.kinds) n.set(k, (n.get(k) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]);
+}
+
 function List({ id }: { id: string }) {
   const route = useRoute();
   const { data: s } = useApi<ProjectState>(`/api/projects/${id}/state`);
   const { data: sets, error } = useApi<ChangeSet[]>(`/api/projects/${id}/changesets`);
+  const { data: sync } = useApi<SyncInfo>(`/api/projects/${id}/sync`);
+  const { job } = useApp();
   const [uploading, setUploading] = useState(route.query.get('upload') === '1');
+  const [show, setShow] = useState<'review' | 'all'>('all');
   useEffect(() => { if (route.query.get('upload') === '1') setUploading(true); }, [route]);
   if (error) return <Banner tone="error">{error}</Banner>;
   if (!sets || !s) return <Loading />;
-  if (!s.config) return <Empty icon="changes" title="Connect a source first" action={<Button href={href(id, 'settings')}>Connect</Button>}>Changes are compared with the project's first export.</Empty>;
+  if (!s.config) return <section className="list-card"><Empty icon="changes" title="Connect a source first" action={<Button kind="outline" href={href(id, 'integrations')}>Connect the Figma plugin</Button>}>Changes are compared with the project's first export. Send it from the Figma plugin, or upload it in Settings.</Empty></section>;
   const readFrom = s.figma.export?.website ? 'website' : s.figma.export?.screen ? 'screen' : null;
+  const refresh = refreshAction({ id, name: s.project.name }, s);
+  const running = job?.status === 'running';
+  const items = new Map((sync?.changeSets ?? []).map((c) => [c.id, c.items]));
+  const empty = (c: ChangeSet) => c.status === 'open' && c.counts?.total === 0;
+  const toReview = sets.filter((c) => (c.status === 'open' && !empty(c)) || c.status === 'analysing' || c.status === 'applying' || c.status === 'failed');
+  const shown = show === 'review' ? toReview : sets;
+  if (readFrom) {
+    return (
+      <Card title={`Changes on the ${readFrom === 'website' ? 'website' : 'Figma screen'}`} icon="changes"
+        subtitle={`This project is read from a ${readFrom === 'website' ? 'website' : 'Figma screen'}, so there is nothing to review here. Read it again to pick up its changes: the Storybook is rebuilt and checked against it.`}
+        actions={refresh?.run && <Button icon={refresh.icon} onClick={refresh.run} disabled={running}>{refresh.label}</Button>}>
+        {s.figma.export?.exportedAt && <Text size="small" secondary tagName="p">Last read {ago(s.figma.export.exportedAt)}.</Text>}
+      </Card>
+    );
+  }
   return (
     <div className="stack">
-      {readFrom ? (
-        <Banner tone="info" action={<Button kind="text" href={href(id, 'settings')}>Settings</Button>}>
-          This project is read from a {readFrom === 'website' ? 'website' : 'Figma screen'}. To pick up changes, read it again in Settings, then Run everything.
-        </Banner>
-      ) : (
-        <Card title="Changes from Figma" subtitle="Designers send changes from the plugin, or you upload a newer export. Only approved changes reach the code." icon="changes" flush={sets.length > 0}
-          actions={<Button icon="upload" kind={sets.length ? 'tonal' : 'filled'} onClick={() => setUploading((u) => !u)}>Upload export</Button>}>
-          {(uploading || !sets.length) && <div className="card-pad"><Upload id={id} onDone={(cs) => go(href(id, 'changes', cs))} /></div>}
-          {sets.length > 0 && (
-            <div className="cs-list">
-              {sets.map((c) => {
-                const st = CS_STATUS[c.status];
-                return (
-                  <a key={c.id} className="cs-row" href={href(id, 'changes', c.id)}>
-                    <span className="history-icon neutral"><Icon name={c.source === 'plugin' ? 'plugin' : 'upload'} size={18} /></span>
-                    <span className="min0">
-                      <Text size="small" weight="bold" ellipsis>{c.fileName}</Text>
-                      <Text size="tiny" secondary>{ago(c.created)}{c.createdBy ? ` · ${c.createdBy}` : ''} · {c.source === 'plugin' ? 'from the plugin' : 'uploaded'}</Text>
-                    </span>
-                    <span className="cs-bar">{c.counts?.total ? <><ReviewBar c={c.counts} /><Text size="tiny" secondary>{plural(c.counts.total, 'change')}</Text></> : <Text size="tiny" secondary>No changes</Text>}</span>
-                    <Status tone={st.tone} icon={st.icon} size="tiny">{st.label}</Status>
-                    <Icon name="chevron_right" size={18} />
-                  </a>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+      <Flow id={id} s={s} sets={sets} />
+      <section className="list-card" aria-label="Changes sent from Figma">
+        {sets.length > 0 ? (
+          <div className="list-toolbar">
+            <Segmented<'review' | 'all'> label="Show" value={show} onChange={setShow} options={[{ value: 'review', label: `To review · ${toReview.length}` }, { value: 'all', label: `All · ${sets.length}` }]} />
+            <span className="grow" />
+            <Button icon="upload" kind="outline" onClick={() => setUploading((u) => !u)}>Upload an export</Button>
+          </div>
+        ) : (
+          <div className="card-pad card-head">
+            <Text weight="bold" tagName="p">No changes yet</Text>
+            <Text size="small" secondary tagName="p">When a designer sends an update from the Figma plugin, it appears here to review. Or drop a newer export.</Text>
+          </div>
+        )}
+        {(uploading || !sets.length) && <div className="card-pad"><Upload id={id} onDone={(cs) => go(href(id, 'changes', cs))} /></div>}
+        {sets.length > 0 && !shown.length && <Empty icon="task_alt" title="Nothing to review">Every update from Figma is decided. New ones appear here when a designer sends them.</Empty>}
+        {shown.length > 0 && (
+          <div className="cs-list">
+            {shown.map((c) => {
+              const st = empty(c) ? { tone: 'neutral' as const, icon: 'task_alt' as const, label: 'Nothing new' } : CS_STATUS[c.status];
+              const kinds = kindsOf(items.get(c.id)).slice(0, 3);
+              const names = (items.get(c.id) ?? []).slice(0, 3).map((i) => i.name);
+              const more = (items.get(c.id)?.length ?? 0) - names.length;
+              return (
+                <a key={c.id} className="cs-row" href={href(id, 'changes', c.id)}>
+                  <span className={`history-icon ${c.source === 'plugin' ? 'primary' : 'neutral'}`}>{c.source === 'plugin' ? <FigmaLogo size={16} /> : <Icon name="upload" size={18} />}</span>
+                  <span className="min0">
+                    <Text size="small" weight="bold" ellipsis>{c.fileName}</Text>
+                    <Text size="tiny" secondary ellipsis>{c.source === 'plugin' ? 'Sent from Figma' : 'Uploaded'}{c.createdBy ? ` by ${c.createdBy}` : ''} · {ago(c.created)}{names.length ? ` · ${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}` : ''}</Text>
+                  </span>
+                  <span className="cs-kinds">{kinds.map(([k, n]) => <span key={k} className="cs-kind"><KindChip kind={k} /><span className="num">{n}</span></span>)}</span>
+                  <span className="cs-bar">{c.counts?.total ? <><ReviewBar c={c.counts} /><Text size="tiny" secondary>{c.counts.pending ? `${c.counts.total - c.counts.pending} of ${plural(c.counts.total, 'change')} decided` : `All ${plural(c.counts.total, 'change')} decided`}</Text></> : <Text size="tiny" secondary>{c.note ?? 'No changes'}</Text>}</span>
+                  <Status tone={st.tone} icon={st.icon} size="tiny">{st.label}</Status>
+                  <Icon name="chevron_right" size={18} />
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      {s.generated && (
+        <div className="columns even">
+          <SinceBuild id={id} s={s} />
+          <Suggestions id={id} s={s} />
+        </div>
       )}
-      {!readFrom && s.generated && <SinceBuild id={id} s={s} />}
-      {s.generated && <Suggestions id={id} s={s} />}
     </div>
   );
 }

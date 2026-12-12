@@ -35,10 +35,11 @@ afterEach(async () => {
 async function studio(setup?: (dir: string) => void, o: { claude?: boolean } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ds-studio-'));
   setup?.(dir);
-  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')), desktop: mkdtempSync(join(tmpdir(), 'ds-desktop-')) });
+  const home = mkdtempSync(join(tmpdir(), 'ds-home-'));
+  const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home, desktop: mkdtempSync(join(tmpdir(), 'ds-desktop-')) });
   open.push(s);
   // The default (registerCwd 'always') always lists the folder it started in.
-  return { s: s as Studio & { projectId: string }, dir };
+  return { s: s as Studio & { projectId: string }, dir, home };
 }
 
 interface Res { status: number; body: string; json: () => Record<string, unknown>; headers: Record<string, string | string[] | undefined> }
@@ -387,8 +388,13 @@ describe('ds-sync studio: Drupal, agents, sharing', () => {
     const stream = events(s);
     expect((await post(s, `${base}/run`, { job: 'from-website', options: { url: 'https://acme.test', pages: 99 } })).status).toBe(202);
     expect(((await stream).at(-1)!.data as { steps: { title: string }[] }).steps.map((x) => x.title)).toEqual([
-      'Get a browser to read the website (once)', 'Install Chromium for it (once)', 'Read the components of https://acme.test (up to 30 pages)', 'Set the project up from the website',
+      'Get a browser to read the website (once)', 'Install Chromium for it (once)', 'Read the design system of https://acme.test (up to 30 pages)', 'Set the project up from the website',
     ]);
+    // The whole site, and Claude naming it within its cap: the options reach the command.
+    const { s: s2 } = await studio();
+    const again = events(s2);
+    expect((await post(s2, `/api/projects/${s2.projectId}/run`, { job: 'from-website', options: { url: 'https://acme.test/docs', scope: 'site', ai: true, budget: 9 } })).status).toBe(202);
+    expect(((await again).at(-1)!.data as { steps: { title: string }[] }).steps[2]!.title).toBe('Read the design system of https://acme.test/docs (up to 10 pages anywhere on the site; Claude names it, at most $2.00)');
     const { s: figma } = await studio(withConfig);
     expect((await post(figma, `/api/projects/${figma.projectId}/run`, { job: 'from-website', options: { url: 'https://acme.test' } })).status).toBe(409);
   });
@@ -575,6 +581,42 @@ const settled = (s: Studio, projectId: string, id: string) => until('the analysi
 });
 
 describe('ds-sync studio: projects', () => {
+  it('keeps a picture per project: one chosen in the app, else the largest render in its export; removed with the project', async () => {
+    const { s, home } = await studio();
+    const id = s.projectId;
+    const cover = (o: { cookie?: boolean } = {}) => call(s, `/render/p/${id}/cover`, { token: false, headers: o.cookie === false ? {} : { cookie: `ds_sync_studio=${s.token}` } });
+    const setPicture = (body: Buffer) => call(s, `/api/projects/${id}/cover`, { method: 'POST', body, headers: { 'content-type': 'application/octet-stream' } });
+    const picture = async () => ((await call(s, `/api/projects/${id}/state`)).json() as { picture: boolean }).picture;
+    expect((await cover({ cookie: false })).status).toBe(401); // <img> requests carry the cookie, nothing else
+    expect((await cover()).status).toBe(404); // no export, no picture
+    // Without a chosen picture: the largest variant render in the current export.
+    expect((await call(s, '/api/export?targets=react&dir=ui', { method: 'POST', body: designZip(), headers: { 'content-type': 'application/zip' } })).status).toBe(200);
+    const render = await cover();
+    expect(render.status).toBe(200);
+    expect(render.body).toMatch(/^png /);
+    expect(await picture()).toBe(false);
+    // A chosen picture wins; only images are taken.
+    const png = Buffer.concat([Buffer.from([0x89]), Buffer.from('PNG\r\n\x1a\n'), Buffer.from('chosen picture')]);
+    expect((await setPicture(Buffer.from('<svg onload=alert(1)>'))).status).toBe(400);
+    expect((await setPicture(png)).status).toBe(200);
+    expect(await picture()).toBe(true);
+    const own = await cover();
+    expect(own.headers['content-type']).toBe('image/png');
+    expect(own.headers['x-content-type-options']).toBe('nosniff');
+    expect(own.body).toContain('chosen picture');
+    expect((await call(s, `/render/p/${id}/cover`, { token: false, headers: { cookie: `ds_sync_studio=${s.token}`, 'if-none-match': String(own.headers.etag) } })).status).toBe(304);
+    // An empty body goes back to the render.
+    expect((await setPicture(Buffer.alloc(0))).status).toBe(200);
+    expect(await picture()).toBe(false);
+    expect((await cover()).body).toMatch(/^png /);
+    // Removing the project removes its picture.
+    expect((await setPicture(png)).status).toBe(200);
+    const file = join(home, 'covers', id);
+    expect(existsSync(file)).toBe(true);
+    expect((await post(s, `/api/projects/${id}/remove`, {})).status).toBe(200);
+    expect(existsSync(file)).toBe(false);
+  });
+
   it('lists the folder it started in, adds other folders, and removes any of them', async () => {
     const { s } = await studio();
     const list = (await call(s, '/api/projects')).json() as { home: string; projects: { id: string; status: string }[] };

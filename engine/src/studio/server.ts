@@ -15,7 +15,7 @@
 import { readProfile, ROLES, saveProfile } from './profile.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { spawn as nodeSpawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { userInfo } from 'node:os';
@@ -31,7 +31,7 @@ import { CORS, pluginRoute } from './plugin-api.ts';
 import { CONFIG, ProjectContext, type Shared } from './project.ts';
 import { launcherExists, launcherFile, writeLauncher } from './launcher.ts';
 import { listFolders, pickFolder } from './folders.ts';
-import { renderOf } from './renders.ts';
+import { coverOf, renderOf } from './renders.ts';
 import { Store, studioHome } from './store.ts';
 
 export { pluginManifest, reactDir } from './project.ts';
@@ -82,6 +82,14 @@ const classicPage = () => fileURLToPath(new URL('../../studio/index.html', impor
 const selfCli = () => ({ cmd: process.execPath, args: [...process.execArgv, process.argv[1]!] });
 
 const sameToken = (a: string | undefined, b: string) => !!a && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** The type of an image, from its first bytes (never from what the client says). */
+function imageType(b: Buffer): string | undefined {
+  if (b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (b.length > 6 && b.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+  return undefined;
+}
 const cookie = (req: IncomingMessage, name: string) => (req.headers.cookie ?? '').split(';').map((x) => x.trim().split('=')).find(([k]) => k === name)?.[1];
 const LEGACY = new Set(['/api/state', '/api/export', '/api/keys', '/api/setup', '/api/proposal', '/api/run', '/api/storybook/stop']);
 const DECISIONS = new Set(['approved', 'rejected', 'pending']);
@@ -94,6 +102,9 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   const runner = new JobRunner(spawn);
   const storybook = new StorybookServer(spawn);
   const store = await Store.open(join(o.home ?? studioHome(), 'studio.db'));
+  // Each project's picture (chosen in the app), kept beside studio.db: covers/<project id>.
+  const covers = join(o.home ?? studioHome(), 'covers');
+  const coverFile = (id: string) => join(covers, id.replace(/[^\w-]/g, ''));
 
   let claude: boolean | undefined;
   const checkClaude = async () => {
@@ -177,7 +188,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       if (url.searchParams.get('refresh') === 'claude') await checkClaude();
       // A cookie for the report links (opened in new tabs, so they cannot send the header).
       res.setHeader('set-cookie', `ds_sync_studio=${token}; HttpOnly; SameSite=Strict; Path=/`);
-      return send(res, 200, { ...c.state(), queued: queue.length, jobProject });
+      return send(res, 200, { ...c.state(), queued: queue.length, jobProject, picture: existsSync(coverFile(c.id)) });
     }
     if (m === 'GET' && sub === '/summary') return send(res, 200, c.summary());
     if (m === 'GET' && sub === '/registry') return send(res, 200, c.registry());
@@ -211,6 +222,18 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         store.event(c.id, me(), 'project.export', `Figma export "${r.fileName}" installed.`);
         return send(res, 200, r);
       } finally { rmSync(tmp, { force: true }); }
+    }
+    if (m === 'POST' && sub === '/cover') {
+      // The project's picture: a PNG, JPEG, WebP or GIF, at most 4 MB. An empty body removes it.
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const ch of req) { size += (ch as Buffer).length; if (size > 4e6) throw new HttpError(413, 'The picture is larger than 4 MB.'); chunks.push(ch as Buffer); }
+      const img = Buffer.concat(chunks);
+      if (!img.length) { rmSync(coverFile(c.id), { force: true }); return send(res, 200, { ok: true, cover: false }); }
+      if (!imageType(img)) throw new HttpError(400, 'Choose a PNG, JPEG, WebP or GIF picture.');
+      mkdirSync(covers, { recursive: true });
+      writeFileSync(coverFile(c.id), img);
+      return send(res, 200, { ok: true, cover: true });
     }
     if (m === 'POST' && sub === '/screen-source') {
       if (runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
@@ -343,6 +366,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       case '/remove': {
         // Only off the list: the folder and its files stay.
         store.removeProject(c.id);
+        rmSync(coverFile(c.id), { force: true });
         contexts.delete(c.id);
         setHidden([...hidden(), c.dir]);
         if (def?.id === c.id) def = null;
@@ -402,6 +426,21 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       // Figma's renders of a component, for <img> tags (which send the cookie, not the header).
       if (req.method === 'GET' && path.startsWith('/render/')) {
         if (!sameToken(cookie(req, 'ds_sync_studio') ?? url.searchParams.get('t') ?? undefined, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
+        // A project's picture: the one chosen in the app, else the design's largest render.
+        const cm = /^\/render\/p\/([^/]+)\/cover$/.exec(path);
+        if (cm) {
+          const c = project(cm[1]!);
+          const own = existsSync(coverFile(c.id)) ? readFileSync(coverFile(c.id)) : undefined;
+          const file = own ? undefined : exportFor(store, c.ref, 'current');
+          const img = own ?? (file && existsSync(file) ? coverOf(file) : undefined);
+          if (!img) throw new HttpError(404, 'No picture for this project.');
+          const etag = `"${createHash('sha1').update(img).digest('base64url')}"`;
+          const headers = { etag, 'cache-control': 'private, no-cache', 'x-content-type-options': 'nosniff' };
+          if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+          res.writeHead(200, { ...headers, 'content-type': imageType(img) ?? 'image/png', 'content-length': String(img.length) });
+          res.end(img);
+          return;
+        }
         const rm = /^\/render\/p\/([^/]+)$/.exec(path);
         const set = url.searchParams.get('set');
         if (!rm || !set) throw new HttpError(404, 'Not found.');

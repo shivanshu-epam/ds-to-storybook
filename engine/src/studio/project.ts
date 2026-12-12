@@ -359,13 +359,16 @@ export class ProjectContext {
     if (!c) throw new HttpError(409, 'Connect a Figma file first (upload the plugin export, or a Figma link with a token).');
     const rel = reactDir(c);
     const sb = rel ? join(this.dir, rel) : undefined;
+    // A website's design system: the steps say what they compare with.
+    const site = isWebsiteKey(c.figma.fileKey);
+    const gen = site ? 'Website → Storybook (generate)' : 'Figma → Storybook (generate)';
     const storybook = this.s.storybook;
     const claude = this.s.claude();
     const needSb = () => { if (!sb) throw new HttpError(409, 'The config has no React output (react or react-code): the checks run on a React Storybook.'); return sb; };
     const generated = () => (sb && existsSync(join(sb, 'contract.json')) ? undefined : 'nothing generated yet');
     const install = (): Step => ({ title: 'Install the Storybook\'s dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: needSb(), skip: () => (existsSync(needSb()) ? installed(needSb()) : 'nothing generated yet') });
     const tests = (): Step[] => [
-      { title: 'Story tests: render, interactions and accessibility in every Figma mode',
+      { title: `Story tests: render, interactions and accessibility in every ${site ? '' : 'Figma '}mode`,
         cmd: 'npx', args: ['vitest', 'run', '--reporter=default', `--reporter=${existsSync(join(needSb(), TEST_REPORTER)) ? `./${TEST_REPORTER}` : 'json'}`, '--outputFile.json=test-results.json'], cwd: needSb(), env: { CI: '1', NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192' }, allowFail: true, skip: generated },
       { title: 'Count the story tests', task: async (log) => log(testTally(join(needSb(), 'test-results.json')) ?? 'No test results.'), skip: generated },
     ];
@@ -374,7 +377,7 @@ export class ProjectContext {
       task: async (log, signal) => { await storybook.start(needSb(), join(this.out, 'storybook.log'), log, signal); },
       skip: () => generated() ?? (!fresh && storybook.running && storybook.dir === needSb() ? `running at ${storybook.url}` : undefined),
     });
-    const visual = (): Step => this.ds('Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
+    const visual = (): Step => this.ds(site ? 'Visual check: every look on the website against its Storybook render' : 'Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
       allowFail: true,
       skip: () => generated()
         ?? (existsSync(join(needSb(), 'visual-manifest.json')) ? undefined : 'no Figma variant renders to compare (code mode)')
@@ -387,9 +390,9 @@ export class ProjectContext {
 
     switch (name) {
       case 'build':
-        return [this.ds('Figma → Storybook (generate)', ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality()];
+        return [this.ds(gen, ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality()];
       case 'generate':
-        return [this.ds('Figma → Storybook (generate)', ['generate'])];
+        return [this.ds(gen, ['generate'])];
       case 'tests':
         return [install(), ...tests(), quality()];
       case 'visual':
@@ -405,8 +408,8 @@ export class ProjectContext {
         const ai = (opts.ai === undefined ? profile.checkAi : opts.ai === true) && claude === true;
         const aiArgs = ai ? ['--ai', '--budget', String(profile.aiBudgetCall), '--budget-total', String(profile.aiBudgetRun)] : [];
         return [
-          this.ds('Figma → Storybook (generate)', ['generate']), install(), startSb(true),
-          withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : 'Check & fix: every layer against Figma; the brain picks a fix for each difference and keeps what the measurement confirms', ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
+          this.ds(gen, ['generate']), install(), startSb(true),
+          withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : `Check & fix: every layer against ${site ? 'the website' : 'Figma'}; the brain picks a fix for each difference and keeps what the measurement confirms`, ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
           ...tests(), withUrl(visual()), quality(),
         ];
       }
@@ -421,7 +424,7 @@ export class ProjectContext {
         const theme = this.drupalTheme(opts.theme);
         return [
           // Generated already, by a ds-sync that writes the library bundle's script: no need to generate again.
-          this.ds('Figma → Storybook (generate)', ['generate'], { skip: () => (existsSync(join(wcAbs, 'custom-elements.json')) && readJson<{ scripts?: Record<string, string> }>(join(wcAbs, 'package.json'))?.scripts?.['build:lib'] ? 'the Web Components are generated' : undefined) }),
+          this.ds(gen, ['generate'], { skip: () => (existsSync(join(wcAbs, 'custom-elements.json')) && readJson<{ scripts?: Record<string, string> }>(join(wcAbs, 'package.json'))?.scripts?.['build:lib'] ? 'the Web Components are generated' : undefined) }),
           { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
           { title: 'Bundle the Web Components (npm run build:lib)', cmd: 'npm', args: ['run', 'build:lib'], cwd: wcAbs },
           this.ds(`Write the Drupal theme "${theme}" and the showcase module`, ['drupal', '--from', wc, '--dir', 'drupal', '--theme', theme]),
@@ -453,7 +456,7 @@ export class ProjectContext {
       case 'brain-share':
         return [this.ds('Save what the brain learned, to share (counts only)', ['brain', 'share'])];
       case 'changes':
-        return [this.ds('What changed in Figma', ['changes'])];
+        return [this.ds('Check Figma for changes', ['changes'])];
       case 'review':
         return [this.ds('Write the review files', ['review'])];
       case 'interpret': {
@@ -579,6 +582,10 @@ export class ProjectContext {
     const url = str(opts.url, 'url', 500)?.trim();
     if (!url || !/^https?:\/\/[^\s]+$/.test(url)) throw new HttpError(400, 'Give the website\'s address, like https://example.com.');
     const pages = Math.max(1, Math.min(30, Math.round(Number(opts.pages ?? 10)) || 10));
+    const scope = opts.scope === 'site' ? 'site' : 'section';
+    // Claude names and describes what the browser measured: one call, capped, reused for the same reading.
+    const ai = opts.ai === true;
+    const budget = Math.max(0.05, Math.min(2, Number(opts.budget ?? 0.5) || 0.5));
     const c = this.config();
     if (c && !isWebsiteKey(c.figma.fileKey)) throw new HttpError(409, 'This project is set up from a Figma file. Add a new project (another folder) for the website.');
     const browser = join(studioHome(), 'browser');
@@ -587,7 +594,9 @@ export class ProjectContext {
       { title: 'Get a browser to read the website (once)', cmd: 'npm', args: ['install', '--no-audit', '--no-fund', 'playwright@1.64.1'], cwd: browser,
         skip: () => { mkdirSync(browser, { recursive: true }); if (!existsSync(join(browser, 'package.json'))) writeFileSync(join(browser, 'package.json'), '{ "name": "ds-sync-browser", "private": true }\n'); return existsSync(join(browser, 'node_modules', 'playwright')) ? 'already there' : undefined; } },
       { title: 'Install Chromium for it (once)', cmd: 'npx', args: ['playwright', 'install', 'chromium'], cwd: browser },
-      this.ds(`Read the components of ${url} (up to ${pages} pages)`, ['from-website', url, '--pages', String(pages), '--export', relative(this.dir, target)]),
+      this.ds(`Read the design system of ${url} (up to ${pages} pages${scope === 'site' ? ' anywhere on the site' : ''}${ai ? `; Claude names it, at most $${budget.toFixed(2)}` : ''})`,
+        ['from-website', url, '--pages', String(pages), '--scope', scope, '--export', relative(this.dir, target), ...(ai ? ['--ai', '--budget', String(budget)] : [])],
+        ai ? { env: this.aiEnv() } : {}),
       { title: 'Set the project up from the website', task: async (log) => {
         const reader = new ExportReader(target);
         this.writeConfig({ fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, exportPath: relative(this.dir, target).split(sep).join('/') }, opts);
@@ -740,9 +749,11 @@ export class ProjectContext {
     const nameOf = this.componentOfSet();
     const fixes = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.styles ?? []).map((f) => ({ id: fixId(set, f), set, component: nameOf.get(set) ?? set, ...f })));
     const accepted = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.accepted ?? []).map((x) => ({ set, component: nameOf.get(set) ?? set, ...x })));
-    const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[] }>(join(checkDir(this.dir), 'style.json'));
+    const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[]; components?: { fontsMissing?: string[] }[] }>(join(checkDir(this.dir), 'style.json'));
     return {
       accuracy: a ?? null,
+      // Font families the browser did not have in the last layer check: their text is set aside, not counted as wrong.
+      fonts: [...new Set((style?.components ?? []).flatMap((x) => x.fontsMissing ?? []))].sort(),
       renders: this.findingRenders(a),
       fixes, accepted,
       run: style ? { date: style.date ?? null, rounds: style.rounds ?? [], stopped: style.stopped ?? null, added: style.added ?? 0, removed: style.failed?.length ?? 0 } : null,

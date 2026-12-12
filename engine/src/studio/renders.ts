@@ -35,6 +35,15 @@ function load(file: string): Loaded {
   return z;
 }
 
+/** A picture for the project's card when nobody chose one: the export's largest render (a whole screen or the
+ *  richest component tends to be the largest), or undefined when the export has no renders. */
+export function coverOf(file: string): Buffer | undefined {
+  const z = load(file);
+  let best: Buffer | undefined;
+  for (const [name, b] of z.files) if (name.startsWith('png/') && (!best || b.length > best.length)) best = b;
+  return best;
+}
+
 /**
  * The render of a component set: the variant asked for (by name or id) when it has one, else its first variant that
  * has a render. Undefined when the export has none (renders are optional in an export).

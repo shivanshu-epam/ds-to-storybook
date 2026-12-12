@@ -1,4 +1,5 @@
-// Integrations: where this design system goes beyond its Storybook.
+// Integrations: how this project connects to the tools around it.
+// - Figma: the plugin, connected in three steps (screens/figma-connect.tsx).
 // - Coding agents: the Storybook's MCP address, AGENTS.md, "Add to my app", and the agent test (can an agent rebuild
 //   real screens with it?), which shows its cost before anything is spent.
 // - Drupal: the Web Components as a Drupal theme, and Drupal compared with Storybook state by state.
@@ -9,6 +10,7 @@ import { post, type ProjectState } from '../api.ts';
 import { href } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import { Banner, Button, Card, Checkbox, copyText, Dialog, Empty, Icon, Loading, Status, TextField } from '../ui.tsx';
+import { FigmaConnect } from './figma-connect.tsx';
 import { runJob } from './run.tsx';
 
 interface AgentsInfo { dir: string | null; guide: string | null; components: number; accurate: number; storybook: string | null }
@@ -57,7 +59,7 @@ function AgentsCard({ id, running }: { id: string; running: boolean }) {
             </div>
           </div>
         </div>
-      ) : <Text size="small" secondary tagName="p">Run everything writes the Storybook with a guide for agents.</Text>}
+      ) : <Text size="small" secondary tagName="p">Building the Storybook writes a guide for agents with it.</Text>}
 
       <Dialog open={guide} onClose={() => setGuide(false)} wide headline="AGENTS.md" primary={{ label: 'Close', onClick: () => setGuide(false) }} secondary={false}
         side={<Button kind="text" icon="copy" onClick={() => void copyText(data.guide ?? '', toast)}>Copy</Button>}>
@@ -74,8 +76,9 @@ function AgentsCard({ id, running }: { id: string; running: boolean }) {
 }
 
 function AgentTest({ id, s }: { id: string; s: ProjectState }) {
-  const { toast, job, log } = useApp();
-  const [budget, setBudget] = useState('0.50');
+  const { toast, job, log, settings } = useApp();
+  // The cap per screen is Settings' cap per call (AI & spending): no price field here.
+  const budget = (settings?.aiBudgetCall ?? 0.5).toFixed(2);
   const [confirm, setConfirm] = useState(false);
   const running = job?.status === 'running';
   // The plan job prints "Agent test: N screen(s) × 1 run(s), model …, at most $X each: at most $Y in all".
@@ -91,7 +94,7 @@ function AgentTest({ id, s }: { id: string; s: ProjectState }) {
           <li><b>Run</b>: an agent rebuilds each screen with this design system, and without it, to compare. Claude charges apply.</li>
         </ol>
         <div className="row wrap align-end">
-          <TextField label="At most per screen (USD)" type="number" value={budget} onValue={(v) => { setBudget(v); setConfirm(false); }} />
+          <Text size="small" secondary>Up to <b>${budget}</b> per screen (<a href="#/settings/ai">Settings → AI &amp; spending</a>).</Text>
           <Button kind="tonal" onClick={() => void runJob(id, 'agent-test-plan', { budget: Number(budget) }, toast)} disabled={running || !s.generated}>Estimate</Button>
         </div>
         {plan && (
@@ -197,20 +200,32 @@ function DrupalCard({ id }: { id: string }) {
 
 export function IntegrationsScreen({ id }: { id: string }) {
   const { job } = useApp();
-  const { data: s, error } = useApi<ProjectState>(`/api/projects/${id}/state`);
+  const { data: s, error, reload } = useApi<ProjectState>(`/api/projects/${id}/state`);
   if (error) return <Banner tone="error">{error}</Banner>;
   if (!s) return <Loading />;
   const running = job?.status === 'running';
-  if (!s.config) return <Empty icon="extension" title="Connect a source first" action={<Button href={href(id, 'settings')}>Connect</Button>}>Integrations use the generated components.</Empty>;
+  // Figma first: a Figma design system (or a project with no source yet, which the plugin can set up).
+  const figma = !s.config || (!s.figma.export?.website && !s.figma.export?.screen);
   return (
-    <div className="columns">
-      <div className="stack">
-        <AgentsCard id={id} running={running} />
-        <AgentTest id={id} s={s} />
-      </div>
-      <div className="stack">
-        <DrupalCard id={id} />
-      </div>
+    <div className="stack">
+      {figma && <FigmaConnect id={id} s={s} reload={reload} />}
+      {!s.config ? (
+        <section className="list-card">
+          <Empty icon="extension" title="Coding agents and Drupal come after the first build" action={<Button kind="outline" href={href(id, 'settings')}>Connect a source</Button>}>
+            They use the generated components. Connect the Figma plugin above and send the export, or upload it in Settings.
+          </Empty>
+        </section>
+      ) : (
+        <div className="columns">
+          <div className="stack">
+            <AgentsCard id={id} running={running} />
+            <AgentTest id={id} s={s} />
+          </div>
+          <div className="stack">
+            <DrupalCard id={id} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

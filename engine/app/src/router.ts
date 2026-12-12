@@ -1,8 +1,9 @@
 // A small hash router.
-//   #/            Projects (Welcome when there are none)      #/screens   Screens      #/settings   Settings
-//   #/new         New project (?from=figma|screen|website)
+//   #/            Projects (Welcome when there are none)      #/settings/<section>   Settings (you, AI, …)
+//   #/new         New project (?from=figma|screen|website|folder): the one way to start a project
 //   #/p/<id>/<tab>/<detail>   a project's tab: overview, changes, components, quality, activity, integrations, settings
-// Older links (sync, jobs, drupal, ai, agents, setup, and project pages without a project) lead to where those things are now.
+// Older links (sync, jobs, drupal, ai, agents, setup, the Screens page, and project pages without a project) lead to where
+// those things are now.
 import { useSyncExternalStore } from 'react';
 
 export const TABS = ['overview', 'changes', 'components', 'quality', 'activity', 'integrations', 'settings'] as const;
@@ -12,7 +13,8 @@ export interface Route { screen: string; project?: string; tab?: ProjectTab; det
 
 /** Where the pages of earlier versions went. */
 const MOVED: Record<string, ProjectTab> = { sync: 'changes', jobs: 'activity', drupal: 'integrations', ai: 'integrations', agents: 'integrations', setup: 'settings' };
-const GLOBAL = new Set(['', 'screens', 'settings', 'new']);
+const GLOBAL = new Set(['', 'settings', 'new']);
+export const SETTINGS = ['profile', 'ai', 'appearance', 'launcher', 'about'] as const;
 
 function parse(hash: string): { route: Route; redirect?: string } {
   const [path = '', q = ''] = hash.replace(/^#\/?/, '').split('?');
@@ -29,6 +31,10 @@ function parse(hash: string): { route: Route; redirect?: string } {
   }
   const first = parts[0] ?? '';
   if (!GLOBAL.has(first)) return { route: { screen: 'dashboard', query }, redirect: '#/' };
+  if (first === 'settings') {
+    const section = (SETTINGS as readonly string[]).includes(parts[1] ?? '') ? parts[1]! : 'profile';
+    return section === parts[1] ? { route: { screen: 'settings', detail: section, query } } : { route: { screen: 'settings', detail: section, query }, redirect: `#/settings/${section}` };
+  }
   return { route: { screen: first || 'dashboard', query } };
 }
 

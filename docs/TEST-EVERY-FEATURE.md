@@ -68,14 +68,14 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 | --- | --- | --- |
 | 2.1 | In `~/ds-test/carbon-e2e`: `ds-sync studio` | The browser opens `http://127.0.0.1:4600/#t=…` (keep that link: it holds the session token). If 4600 is taken, the next free port (up to 4609); the terminal says which. The folder is listed as a project only if it already has `ds-sync.config.json`; otherwise the app opens on **Welcome** (step 12) |
 | 2.2 | Your avatar (top right) → **Settings → Open without the terminal → Create on Desktop** | `ds-sync.command` on your Desktop; **Show in Finder** points to it. Stop the app (Ctrl+C), double-click the file: the app opens again. Double-click once more: the same app comes to the front, no second one |
-| 2.3 | Avatar → **Settings**: your name and role, AI budget per call and per run, fix rounds 3, Share learning off | Saved. Your name shows with your role |
-| 2.4 | **Projects → New project → A Figma design system**: drop `figma-export.zip` → **Where**: **Choose…** this folder, a name, **Both** → **Create project** | The project opens on **Activity**, building. `ds-sync.config.json` written. **No Figma link or token is needed:** the export carries the file's key. The link and token are in the project's **Settings** tab, under **Automatic sync (optional)** |
+| 2.3 | Avatar → **Settings**: Profile (your name and role), **AI & spending** (budget per call and per run, fix rounds 3, Share learning off) | One page per section on the right, your name and role above the menu on the left. Saved |
+| 2.4 | **Projects → New project → A Figma design system**: drop `figma-export.zip` → **Details**: a name, a picture (optional), **Choose…** this folder, **Both** → **Create and build** | The project opens on **Home**, building (the top bar shows the job; **Activity** its steps). `ds-sync.config.json` written. **No Figma link or token is needed:** the export carries the file's key. The link and token are in the project's **Settings**, under **Automatic sync (optional)** |
 | 2.5 | (A folder that is a ds-sync project already) Welcome → **Already have a ds-sync folder? Add it**, or the wizard's first step → **add a folder that is already set up** | The project, listed without building |
-| 2.6 | **Run everything** (the project's header, top right) ⏳ | **Activity** shows the steps live: generate → Storybook → check & fix (rounds) → story tests → visual check → quality report |
+| 2.6 | On **Home**: **⋯ → Rebuild & check** ⏳ | First a dialog: what it does, how long it took last time, no cost; **Start**. **Activity** shows the steps live: generate → Storybook → check & fix (rounds) → story tests → visual check → quality report |
 | 2.7 | Wait for the job to finish | Carbon, measured on 8 Dec: about 5,998 story tests in about 18 minutes; the job ends even if some tests fail |
-| 2.8 | **More** (next to Run everything) | A menu: Generate only, Story tests, Visual check, Recount quality, Start Storybook, Project settings. Each runs on its own |
-| 2.9 | **Components** tab | Every component set, with props, variants and history |
-| 2.10 | **Changes** tab | What changed in Figma since the last build (**Compare**), the change sets to review, and names suggested by AI |
+| 2.8 | **⋯** on Home | Rebuild & check, then single steps: Rebuild code only, Story tests, Visual check, Refresh scores; and Project settings. Each runs on its own |
+| 2.9 | **Components** (sidebar) | Every component as a card with its render (or a table), with props, variants and history |
+| 2.10 | **Changes** (sidebar) | What changed in Figma since the last build (**Compare**), the change sets to review, and names suggested by AI |
 
 ---
 
@@ -83,7 +83,7 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 3.1 | **More → Start Storybook** (Run everything leaves it running) | Storybook at the port shown |
+| 3.1 | Home's main action **Start Storybook** (or the foot of the sidebar) | Storybook at the port shown; the button becomes **Open Storybook** |
 | 3.2 | Open **Button** → Docs | Props table with each value's Figma source, usage, a story per variant |
 | 3.3 | Use the **mode** toolbar (light, dark, …) | Colours change per Figma mode |
 | 3.4 | Open the **Quality report** page in the Storybook's sidebar | The four gates: complete, works, looks right, sourced (in the app: Coverage, Story tests, Visual match, Usage docs). On a fresh project, **Complete fails on the documentation gate**: components with no usage section or description (Carbon: 224 gaps), although every Figma property is there. Close the gaps with `ds-sync usage` 💲 and accepted decisions, or record them as reviewed: `ds-sync docs check --update-baseline` |
@@ -94,25 +94,26 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 ---
 
-## 4. Matches Figma: Check & fix and the Brain (features: layer check, fix loop, brain, strokes and shadows)
+## 4. Quality: compare with the design, and decide (features: layer check, fix loop, brain, strokes and shadows)
 
-**Run everything** already checked every layer and fixed what Figma's own values can restate. This step reads the result.
+**Rebuild & check** already checked every layer and fixed what Figma's own values can restate. Quality shows what is left, for you to decide.
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 4.1 | **Quality** tab (if you skipped step 2.6: **Run everything** in the header ⏳) | A summary of the five checks, then each check folded: Coverage, Story tests, Visual match, Usage docs, **Layer match** (was "Matches Figma"). Carbon's run takes about 20–25 minutes |
-| 4.2 | Read the **Accuracy** numbers | Per dimension (structure, layout, style, visual, accessibility): matching, fixed, explained, open |
-| 4.3 | The view **Needs your eye** | One **card per variant**: three thumbnails (Figma, Storybook, the difference with its %) and one row per difference, each with an icon (width, height, padding, radius, fill, stroke, shadow, text, missing layer…) and the values as `333.3 → 329.8 px −3.6`, colours as swatches |
-| 4.4 | Click a thumbnail | **Compare**: Figma and Storybook side by side, or **Swipe** between them |
-| 4.5 | On a card: **Fix in Figma** | Figma opens at that variant (needs the Figma file open in the desktop app or the browser) |
-| 4.6 | On a card: **Report** | The card's differences copied as text, to paste into an issue for the ds-sync team |
-| 4.7 | On a card: **Accept all N**, pick a reason chip (or type one) | Every difference on the card moves to "Accepted", with your name and the reason. **Reopen** undoes it |
-| 4.8 | Filter by **Cause** (ds-sync, Design, Renderer, Needs your eye) and **Dimension** | The cards narrow down; 12 per page |
-| 4.9 | **Fixes ds-sync made** (folded section) | Each fix with its strategy and "by brain"; **Revert** one: it disappears and the brain records a penalty for that strategy |
-| 4.10 | **What the fixer learned** (was "Brain", in Quality → Layer match): Last run, per round; What it learned; Strategies | Attempts, kept, removed; the best strategy per kind of finding |
-| 4.11 | **Run everything** again | **Fewer attempts and fewer wasted fixes:** failures are not tried again (Carbon: 580 attempts with 204 wasted, then 372 with 5, then 369 with none) |
+| 4.1 | **Quality** (sidebar; if you skipped step 2.6: **⋯ → Rebuild & check** on Home ⏳) | Five score tiles: Coverage, Story tests, Visual match, Usage docs, **Layer match**, each with %, "n of m" and *Passed* or *n open*. Then **To review**: one card per variant that differs from its design. Carbon's run takes about 20–25 minutes |
+| 4.2 | Read a card | The component and its variant; **the design and Storybook side by side**, large; what differs, one row each with an icon (width, height, padding, radius, fill, stroke, shadow, text, missing layer…) and the values as `333.3 → 329.8 px`, colours as swatches; the first four, then **Show all** |
+| 4.3 | Click the pictures | **Compare**: side by side, **Swipe** or **Difference**; **Looks right: accept** and **Fix in Figma** right there |
+| 4.4 | On a card: **Fix in Figma** | Figma opens at that variant (needs the Figma file open in the desktop app or the browser) |
+| 4.5 | On a card: **Copy report** | The card's differences copied as text, to paste into an issue |
+| 4.6 | On a card: **Looks right: accept**, pick a reason chip (or type one) → **Accept** | The card leaves **To review** for **Accepted**, with your name and the reason. There, **Reopen** puts it back |
+| 4.7 | The filter (**Every kind**, Size and position, Colour spacing and type, Pixels, Behaviour and accessibility) and the search | The cards narrow down; 12 at a time, then **Show more** |
+| 4.8 | **Fixed** | The variants ds-sync fixed itself with the design's own values |
+| 4.9 | **Details** (top right), or click a score tile | A panel on the right: each check with what it left open (a tile opens its own check), **Fixes ds-sync made** (each "by the fixer", with **Revert**: the fix goes, and the fixer records a penalty for that strategy), **What the fixer learned**, the score history. Esc closes it |
+| 4.10 | **What the fixer learned** (in Details): Last run, per round; What it learned; Strategies | Attempts, kept, removed; the best strategy per kind of difference |
+| 4.11 | **Rebuild & check** again | **Fewer attempts and fewer wasted fixes:** failures are not tried again (Carbon: 580 attempts with 204 wasted, then 372 with 5, then 369 with none) |
 | 4.12 | What the fixer learned → **Save learning to share** | A link to `.ds-sync/brain/share.json`: counts only, no names or values. Nothing is sent |
 | 4.13 | Terminal (optional): `ds-sync brain status`, `storybook/ACCURACY.md` | The same learning and account, as text |
+| 4.14 | Quality, above the details | Three columns by cause: **Your setup** (fonts the browser does not have, **How to load a font** with the config to add), **The design** (differences yours to decide; contrast in the design's palette), **The code** (what the fixer left, **Fix with AI** with its cap) |
 
 Strokes and shadows are part of the style dimension: a Tag or a field shows "stroke" or "shadow" rows.
 
@@ -122,10 +123,11 @@ Strokes and shadows are part of the style dimension: a Tag or a field shows "str
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 5.1 | App: the project's **Settings → Figma plugin → Create pairing code** | A code, valid for 10 minutes |
+| 5.0 | Open the Figma plugin (light and dark Figma) | It looks like the app: the ds-sync logo and the file at the top, the connection as a soft badge, tabs **Changes · Components · Export · Connection** with a blue line under the open one, white cards on a grey page, black main buttons (white in dark Figma), blue text buttons |
+| 5.1 | App: the project's **Integrations → Figma plugin → Get a code** | A code, valid for 10 minutes |
 | 5.2 | Figma plugin → **Connection** → type the code → **Check** | "Connected to the ds-sync app". The plugin looks for the app on ports 4600–4609 and remembers where it found it, so an app on 4601 pairs too. If you updated ds-sync, **restart the app** first (an app started before this version does not answer the plugin's search) and re-import the plugin's manifest |
 | 5.3 | In Figma, change one thing: for example a Button's fill, and a Tag's text | — |
-| 5.4 | Plugin → **Changes** tab → scan | Button (look) and Tag (content) listed as changed |
+| 5.4 | Plugin → **Changes** tab → scan | Button (look) and Tag (content) listed as changed, in a **Changed** card: each row has its kinds, ⌖ (show on canvas) top right, **What changed** (the values before and now), **Reject** and **Approve**. A decided row moves to **Reviewed** (folded), where a rejected one takes a reason and ↶ puts it back |
 | 5.5 | Approve Button, reject Tag, then send the review | The app's **Changes** screen shows a change set, waiting for review |
 | 5.6 | App → Changes → open it → **Apply** | Only Button regenerates; `ds-sync.baseline.json` moves forward; Tag stays as before |
 | 5.7 | Without the plugin: drop a newer `figma-export.zip` on **Changes** | The same change set, approved in the app |
@@ -245,72 +247,85 @@ Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 diff
 | --- | --- | --- |
 | 11.1 | Figma → Plugins → ds-sync → **Components** → **Find components** | The parts the screens repeat (buttons, fields, cards…), each with a thumbnail, how often it is used, its variants (Primary, Secondary, Outline… and Small, Medium, Large) and a name, guessed when the layers are called "Frame 12" |
 | 11.2 | Untick what is not a component, rename the rest, then **Make components** | A page **Components (ds-sync)** with one component set per part, its variants, and a Label text property. Tick **Also replace those layers…** to swap the screens' layers for instances (⌘Z undoes it) |
-| 11.3 | **Export** → **Export for ds-sync**, and in the app the project's **Settings → Connect a source** → drop the .zip | The project is set up; **Run everything** works as for a design system |
+| 11.3 | **Export** → **Export for ds-sync**, and in the app the project's **Settings → Connect a source** → drop the .zip | The project is set up; **Rebuild & check** works as for a design system |
 
 **11b. A website** (no Figma at all):
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 11.4 | **Projects → New project → A website**: the address and how many pages (default 10), then where it goes → **Create project** ⏳ | Activity: a browser (once, about 150 MB), then "Read the components of …": buttons, links, fields, selects, checkboxes, radios, switches, badges, cards, avatars, with every look and size, and the site's colours, radii and spacing as tokens |
-| 11.5 | **Run everything** | A Storybook of those components; the visual check compares each variant with the **website's own screenshot**. On a 3-page test site: 6 components, 15 of 15 story tests, every layer matching |
-| 11.6 | The project's **Settings → Read the website again** | A newer read, reviewed under **Changes** like a newer Figma export |
-| 11.7 | Terminal (optional): `ds-sync from-website https://example.com --pages 10` | `figma-export.zip` from the site; `ds-sync generate` reads it like the plugin's |
+| 11.4 | **Projects → New project → A website**: `https://labs.google/disco`, pages to read (default 10). **Which pages** shows *Only labs.google/disco* (chosen) and *All of labs.google*; leave **Claude names and describes…** off. **Details**: the folder suggested is `~/ds-sync-screens/labs-google-disco` (with `-2` if a project already uses it) → **Create and build** ⏳ | Activity: a browser (once, about 150 MB), then "Read the design system of https://labs.google/disco (up to 10 pages)" (about 7 s), then *Rebuild & check* on its own, its steps saying *Website → Storybook* and *against the website*. Disco: Button, Chip, Badge (the green "New"), Link; 8 colours, 11 text styles, 6 page sections |
+| 11.5 | **Open Storybook** | **Introduction › About**: the site's name and line, the picture of its first page, cards (Components, Colours, Text styles, Page sections; a card opens its page), how it was named, the pages read. **Foundations**: Colors (`primary`, `text`, `surface`, `text-muted`, then hues), **Typography** largest first (Display, Headline, Title, Body, Label) in the site's own words, Spacing, Radius (and **Elevation** and **Icons** when the site has shadows or SVG icons). **Components › Button** directly under Components; its docs say what a button is for, then "On labs.google/disco: 2 uses … “Join the waitlist”, “Sign up for the waitlist”", with no mention of Figma. **Patterns › Page sections**: Hero, Gallery, Footer… as pictures. No "Get started" checklist in the sidebar |
+| 11.5b | Home → **How close to the design** | Coverage and Story tests 100%; Visual match and Layer match compare each variant with **its screenshot on the website** (Disco: Chip and Link match; Button is 2 px narrower, from the Google Sans build) |
+| 11.6 | The project's **Settings** | *Found*: 4 components (4 variants), 8 colours, 11 text styles, 0 shadows, 0 icons, 6 page sections; *Names*: by ds-sync's rules. **Read the website again** (with **Which pages** and the Claude switch) says what it does first, then reads and rebuilds |
+| 11.6b 💲 | Settings → turn on **Claude names and describes…** → **Read the website again** (needs Claude Code or the project's Anthropic key) | The dialog says *Claude names and describes them (up to $0.50 …)*. *Names*: By Claude, with its cost; About shows Claude's summary; components, variants, colours and sections carry Claude's names. Read again without a site change: "reusing what Claude said … (no cost)" in the log |
+| 11.7 | Terminal (optional): `ds-sync from-website https://labs.google/disco --pages 10` (`--scope site` for all of labs.google; `--ai --budget 0.5` for Claude's names) | `figma-export.zip` from the site; `ds-sync generate` reads it like the plugin's |
 
 Public pages only: nothing is clicked or submitted, and pages behind a sign-in are not read.
 
 ---
 
 
-### 11.4 Screen → Storybook (its own section in the app)
+### 11.4 Screen → Storybook (New project → One Figma screen)
 
-Not part of a project's Setup: **Screens** in the left menu.
+From **Projects → New project → One Figma screen**.
 
-1. **The screen**: in Figma, select the screen's frame → right-click → **Copy link**, and paste it. The step gets a tick when the link has a `node-id`.
-2. **The Figma file**: drop the plugin's export of that file (plugin → Export, with the pages that hold the screen and its components). Without it, ds-sync uses the Figma API (needs a token; Starter plans allow few reads).
-3. **New parts (optional)**: **Claude picks and names the new parts**, with *At most (USD)* (default 0.50, 0.05–2). Uses your Claude Code login.
-4. **Where it goes**: React / Web Components / Both, a name, and a folder (empty: `~/ds-sync-screens/<screen>`).
-5. **Build the Storybook**. Expect: a new project, its Activity tab with *Read the Figma screen*, then *Run everything* starting on its own (generate, install, Storybook, check & fix, story tests, visual check, quality).
-6. Back on **Screens**, *Screens built* lists it with its component count and whether it is checked.
+1. **The screen's link**: in Figma, select the screen's frame → right-click → **Copy link**, and paste it. It needs a `node-id`.
+2. **The file (recommended)**: drop the plugin's export of that file (plugin → Export, with the pages that hold the screen and its components). Without it, ds-sync uses the Figma API (needs a token; Starter plans allow few reads).
+3. Optional: **Claude decides which repeated parts are components and names them** (at most $0.50). Uses your Claude Code login.
+4. **Details**: a name, a picture (optional), a folder (empty: `~/ds-sync-screens/<screen>`), React / Web Components / Both.
+5. **Create and build**. Expect: the project opens on **Home**; *Read the Figma screen*, then *Rebuild & check* on its own (generate, install, Storybook, check & fix, story tests, visual check, scores).
+6. On **Projects**, its card shows a render from the screen (or your picture); the filter **Figma screens** lists it.
 
 CLI: `ds-sync from-screen "<link>" --from figma-export.zip [--ai --budget 0.5]`.
 
-### 11.4b Website → Storybook (Screens section)
+### 11.4b Website → Storybook (New project → A website)
 
-1. **Screens** → **A website**. Address (e.g. `https://example.com`), Pages (1–30), where it goes (Choose… for the folder).
-2. **Build the Storybook**. Expect: *Read the website* (first time also *Get a browser* and *Install Chromium*), then *Run everything* on its own.
-3. *Built here* lists it with a globe icon.
+1. **New project → A website**: Address (e.g. `https://example.com`), Pages to read (1–30) → **Details** (name, picture, folder with **Choose…**).
+2. **Create and build**. Expect: *Read the website* (first time also *Get a browser* and *Install Chromium*), then *Rebuild & check* on its own.
+3. On **Projects**, the filter **Websites** lists it; its card shows a screenshot from the site.
 
 ### 11.6 Plugin: Reviewed, and what changed
 
 1. Changes → **Scan**. On a changed component press **What changed**: a table *Where · Before · Now* (colour swatches for fills). Needs the plugin paired with the app; offline it says so.
 2. Approve or reject: the component leaves the list for **Reviewed** at the bottom (folded), with **Undo**. When nothing is waiting: *Everything is reviewed*.
 
-### 11.7 Run everything in the project's header; choosing a folder
+### 11.7 Getting the latest; choosing a folder
 
-- Open any set-up project: **Run everything** and **More** (one step, Storybook, settings) are in its header on every tab (Run everything waits while a job runs; the job chip in the top bar shows it).
-- **New project → Where** → **Choose…** opens Finder's folder dialog (on a Mac); pick a folder and its path fills in.
+- On **Home**, the **Source** fact has **Read again** (a website or a screen) or **Upload newer** (a Figma export); **Changes** has it too. A dialog first says what it does and how long it took last time. While another job runs, **Start** waits (jobs run one at a time; the top bar shows which).
+- **New project → Details → Choose…** opens Finder's folder dialog (on a Mac); pick a folder and its path fills in.
 
 ### 11.5 Projects page
 
-- One row per project: name (with the folder when two names are the same), source, status, Layer match %, components, last run. A click opens the project.
+- Cards (the default) or a list: the toggle at the right of the toolbar; the app remembers it. A card: the project's picture, its name (with the folder when two names are the same), its state and match %; **⋯** for Open, Review, Quality, Activity, Settings. The list: name, source, state, match, components, last run ("Outside the app" when it was built from the terminal).
+- The filter (All projects, Needs you, Figma design systems, Figma screens, Websites) and the search narrow both.
 - **Recent activity** (top right) opens a drawer on the right; it scrolls inside; Esc, the × or a click outside closes it.
 
 ## 12. The app's layout and a first run (Wix Design System)
 
-The left menu has **Projects** and **Screens** only. Inside a project: its header (name, folder · source, one status, **Run everything**, **More**) and one row of tabs: **Overview · Changes · Components · Quality · Activity · Integrations · Settings**. Settings and the theme are in your avatar's menu, top right.
+Laid out like Wix's dashboard. A top bar on every page: the logo, the project you are in (a switcher to the others) or **All projects**, the running job, and your avatar (Settings, AI & spending, theme). Inside a project, a sidebar: **Home · Changes · Components · Quality · Activity · Integrations**, then **Settings**, and **Collapse** at its foot. A page's main action is the black button; each action has one button.
 
 | # | Do | You should see |
 | --- | --- | --- |
 | 12.1 | Start the app in an empty folder with a new home: `DS_SYNC_HOME=$(mktemp -d) ds-sync studio --port 4630` in an empty folder; open the page **without** the `#t=` link | The start page: the logo, what ds-sync does, the command to copy |
-| 12.2 | Open the printed link | **Welcome**: "Turn Figma into a tested Storybook" and three cards: A Figma design system, One Figma screen, A website. No project is listed |
-| 12.3 | **A Figma design system** → **I'll send it from the plugin later** → Next → a name and an existing folder → **Create project** | Four steps (What you have, Source, Where, Create). The project opens on its **Settings** tab with the plugin pairing |
-| 12.4 | Its **Overview** | **Next step** first (one button: here *Connect a source*), then **Get started**: 5 steps that tick themselves (source, first build, plugin (optional), first review, Storybook); **Hide** removes it |
-| 12.5 | Each tab with nothing in it yet | An empty state that says what will appear and the one button that gets it there |
-| 12.6 | Old links: `#/p/<id>/sync`, `/jobs`, `/drupal`, `/ai`, `/agents`, `/setup` | Changes, Activity, Integrations, Integrations, Integrations, Settings |
-| 12.7 | Project **Settings → Remove from the list**, also for the folder the app started in | Gone from the list; the folder is unchanged. Start the app there again: it stays off the list until you add it again |
-| 12.8 | Avatar → **Dark theme**, then **Same as the system** | The whole app in Wix's dark colours, then back |
+| 12.2 | Open the printed link | **Welcome**: three picture tiles in one row: A Figma design system, One Figma screen, A website. No project is listed |
+| 12.3 | **A Figma design system** → **I'll send it from the plugin later** → Next → **Details**: a name, an existing folder (**Choose…** is inside the field), a picture → Next → **Create and build** | Four steps (What you have, Source, Details, Create), each in a card as wide as Projects. Details: name and folder on the left, the picture on the right, **Generate** as three tiles with the React and Web Components logos. Create: from → to with pictures, four small facts (folder, code, time, cost), and Generate → Check & fix → Test → Ready as icons. A project with no export opens on **Integrations** to connect the plugin |
+| 12.4 | Its **Home** | **Get started**, like Wix's setup list: the steps done struck through, the current one open with its button, the others with a link (Connect the Figma plugin is optional). **Hide** removes it. The sidebar stays the same while it is open |
+| 12.5 | Each page with nothing in it yet | An empty state that says what will appear and the one button that gets it there |
+| 12.6 | Old links: `#/p/<id>/sync`, `/jobs`, `/drupal`, `/ai`, `/agents`, `/setup`, and `#/screens` | Changes, Activity, Integrations, Integrations, Integrations, Settings, and Projects |
+| 12.7 | **Projects** → a project's **⋯ → Delete…** (card or list), or its **Settings → Delete project**, also for the folder the app started in | A dialog naming the folder that stays. Gone from the list; the folder is unchanged. Start the app there again: it stays off the list until you add it again |
+| 12.8 | Avatar → **Dark theme**, then **Same as the system** | The whole app in Wix's dark colours (main buttons turn white), then back |
 | 12.9 | The browser's network list on any page | Requests only to `127.0.0.1` (fonts and icons are bundled) |
 | 12.10 | The Figma plugin, in Figma's light and dark themes | Madefor and the same blue as the app |
+| 12.11 | Project **Settings → Picture → Choose a picture** (PNG, JPEG, WebP or GIF, up to 4 MB) | Its card on **Projects** shows it. **Use the design's render** (only there once you chose one) goes back to the render |
+| 12.12 | Narrow the window below 1000 px | The project's sidebar keeps only its icons (each named on hover); Settings stacks its menu above the page |
+| 12.13 | Home | The facts strip (Source, Built, Matches the design, Storybook) has no buttons; a long source name wraps. One button per action: Storybook only in the heading (or ⋯), Upload newer / Read again in ⋯. **Next step** has no coloured edge and no button the heading already has |
+| 12.14 | Home → **How close to the design** → a check | Each check in a sentence, with how many are left to look at; clicking one opens Quality with that check's details (`#/p/<id>/quality/<check>`) |
+| 12.15 | **Collapse** at the sidebar's foot; reload | Icons only (each named on hover), still folded after the reload; **Expand** brings the names back |
+| 12.16 | Start a job (Rebuild & check, or Changes → **Check**), open **Activity** | The live job: a small *Running* badge whose hourglass turns (not a button) and a red outline **Stop**. Below, the history in columns: steps as dots, time, how long; the running job is not listed twice |
+| 12.17 | Cards on Home, Activity, Changes, Integrations | The same soft shadow on every card |
+| 12.18 | **Changes** on a Figma project | How a change reaches the code (Sent from Figma → You review → Applied), with where each stands; **To review / All**; each update says which components it touches and the kinds of change. An update with nothing in it says *Nothing new* and isn't counted as waiting. **Check** (Check Figma for changes) finishes on a project made from an export |
+| 12.19 | **Integrations → Figma plugin** | Three steps: add the plugin (manifest path, **Copy**), open it in the file, **Get a code** (a 6-letter code with a countdown; the card turns *Connected* by itself). Connected files listed, with **Disconnect all** |
+| 12.20 | **Quality** with differences open → **Fix with AI** | A dialog first: what it does, its cap, that fixes are kept only when measured better and design differences stay for you. **Cancel** spends nothing. Disabled when Claude Code isn't installed |
 
 ## When you are done
 

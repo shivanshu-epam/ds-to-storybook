@@ -1,5 +1,5 @@
-// Gives the Figma plugin (plugin/ui.html) the app's look: Wix's light and dark Business Manager colours, the Madefor font
-// and the Material Symbols icons it uses, all inlined, because a plugin's window cannot load files or fonts.
+// Gives the Figma plugin (plugin/ui.html) the app's look: Wix's light and dark Business Manager colours, the Madefor font,
+// the app's logo and the Material Symbols icons it uses, all inlined, because a plugin's window cannot load files or fonts.
 // Run with `npm run plugin-theme` after changing the app's theme or the plugin's icons; it rewrites only the blocks
 // between the theme:start/end and icons:start/end markers.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -64,6 +64,22 @@ function scheme(t, dark) {
     '--ds-color-on-warning-container': t('color-yellow-0'),
     '--shadow-1': t('shadow-100'),
     '--shadow-3': t('shadow-300'),
+    // The app's frame: a grey stage with white cards, black main buttons, filled fields.
+    '--c-page': t('color-fill-surface-stage'),
+    '--c-card-subtitle': t('card-subtitle-color'),
+    '--c-label': t('color-text-standard-secondary'),
+    '--c-divider': t('color-black-600'),
+    '--c-dark': t('color-fill-dark-primary'),
+    '--c-dark-hover': t('color-fill-dark-primary-hover'),
+    '--c-dark-disabled': t('color-fill-dark-primary-disabled'),
+    '--c-on-dark': t('color-fill-surface-default'),
+    '--c-dark-soft': t('color-fill-dark-secondary-hover'),
+    '--c-field': t('color-black-750'),
+    '--c-field-hover': t('color-border-standard-primary-hover'),
+    '--c-focus': t('color-border-standard-primary-active'),
+    '--c-selected': t('color-blue-600'),
+    '--c-danger-text': t('color-text-destructive'),
+    '--shadow-card': t('card-base-shadow'),
   };
 }
 const light = scheme(wixTokens('bm-light.global.css'), false);
@@ -71,9 +87,12 @@ const dark = scheme(wixTokens('bm-dark.global.css'), true);
 
 // The colours of change kinds: the app's own (src/theme/tokens.css), light and dark.
 const tokens = readFileSync(here('../src/theme/tokens.css'), 'utf8');
+/** Every block whose whole selector is `selector` (so `:root, :root.dark { … }` is not one of `:root.dark`'s). */
 const kinds = (selector) => {
-  const block = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(tokens)?.[1] ?? '';
-  return Object.fromEntries([...block.matchAll(/(--ds-kind-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const blocks = [...tokens.matchAll(new RegExp(`(?:^|\\n)${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]).join('\n');
+  const found = Object.fromEntries([...blocks.matchAll(/(--ds-kind-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  if (!Object.keys(found).length) throw new Error(`src/theme/tokens.css: no --ds-kind-* colours under ${selector}`);
+  return found;
 };
 Object.assign(light, kinds(':root'));
 Object.assign(dark, kinds(':root.dark'));
@@ -96,9 +115,9 @@ const fontFace = `@font-face { font-family: Madefor; font-style: normal; font-di
 
 // ---- icons: Material Symbols (Apache-2.0), as SVG paths -------------------------------------------------------------
 // Name in the plugin → Material Symbols file (where they differ).
-const FILES = { remove_circle: 'do_not_disturb_on' };
+const FILES = { remove_circle: 'do_not_disturb_on', expand_more: 'keyboard_arrow_down' };
 const ICONS = ['check', 'close', 'my_location', 'sync', 'upload', 'download', 'link', 'link_off', 'refresh', 'add_circle', 'remove_circle', 'edit', 'error', 'cloud_done', 'cloud_off', 'done_all', 'block', 'schedule', 'palette', 'info',
-  'tune', 'grid_view', 'format_paint', 'text_fields', 'notes', 'data_object'];
+  'tune', 'grid_view', 'format_paint', 'text_fields', 'notes', 'data_object', 'expand_more', 'undo', 'computer'];
 const icons = Object.fromEntries(ICONS.map((n) => {
   const svg = readFileSync(`${modules}@material-symbols/svg-400/outlined/${FILES[n] ?? n}.svg`, 'utf8');
   return [n, [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(' ')];
@@ -112,8 +131,11 @@ const block = (start, end, content) => {
   if (!re.test(ui)) throw new Error(`plugin/ui.html: markers ${start} … ${end} not found`);
   ui = ui.replace(re, (_, a, b) => `${a}\n${content}\n${b}`);
 };
+// The app's logo, the same file as its sidebar's.
+const logo = readFileSync(here('../public/assets/brand/logo-64.png')).toString('base64');
 block('/\\* theme:start \\*/', '/\\* theme:end \\*/', [
   fontFace,
+  `.logo { background: url(data:image/png;base64,${logo}) center / contain no-repeat; }`,
   `:root { ${decls(fixed)} ${decls(light)} }`,
   `.figma-dark { ${decls(dark)} }`,
   `@media (prefers-color-scheme: dark) { :root:not(.figma-light) { ${decls(dark)} } }`,

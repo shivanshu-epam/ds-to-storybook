@@ -21,9 +21,10 @@ export function Icon({ name, size = 24, className }: { name: IconName; size?: nu
   );
 }
 
-type Kind = 'filled' | 'tonal' | 'outlined' | 'text';
+type Kind = 'filled' | 'tonal' | 'outlined' | 'text' | 'dark' | 'outline';
 
-/** filled = the one main action; tonal/outlined = secondary; text = a quiet link-like action. */
+/** filled (or dark) = the one main action, black as in Wix's dashboard; tonal/outlined/outline = secondary, a black
+ *  outline; danger = red (Stop, Remove); text = a quiet link-like action, in blue. */
 export function Button({ kind = 'filled', icon, children, onClick, href, disabled, title, target, className, trailing, danger, size = 'small', fullWidth }: {
   kind?: Kind; icon?: IconName; children: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; title?: string; target?: string;
   className?: string; trailing?: boolean; danger?: boolean; size?: 'tiny' | 'small' | 'medium' | 'large'; fullWidth?: boolean;
@@ -32,36 +33,38 @@ export function Button({ kind = 'filled', icon, children, onClick, href, disable
   const link = href ? { as: 'a' as const, href, target, rel: target === '_blank' ? 'noreferrer' : undefined } : {};
   const body = kind === 'text'
     ? <TextButton {...(link as object)} size={size === 'large' ? 'medium' : size === 'tiny' ? 'tiny' : 'small'} skin={danger ? 'destructive' : 'standard'} prefixIcon={trailing ? undefined : ic} suffixIcon={trailing ? ic : undefined} onClick={disabled ? undefined : onClick} disabled={disabled} className={className}>{children}</TextButton>
-    : <WixButton {...(link as object)} size={size} priority={kind === 'filled' ? 'primary' : 'secondary'} skin={danger ? 'destructive' : 'standard'} prefixIcon={trailing ? undefined : ic} suffixIcon={trailing ? ic : undefined} onClick={disabled ? undefined : onClick} disabled={disabled} className={className} fullWidth={fullWidth}>{children}</WixButton>;
+    : <WixButton {...(link as object)} size={size} priority={kind === 'filled' || kind === 'dark' ? 'primary' : 'secondary'} skin={danger ? 'destructive' : 'dark'} prefixIcon={trailing ? undefined : ic} suffixIcon={trailing ? ic : undefined} onClick={disabled ? undefined : onClick} disabled={disabled} className={className} fullWidth={fullWidth}>{children}</WixButton>;
   return title ? <Tooltip content={title} size="small" inline>{body}</Tooltip> : body;
 }
 
-export function IconButton({ icon, label, onClick, href, disabled, target, size = 'small', priority = 'tertiary' }: {
+export function IconButton({ icon, label, onClick, href, disabled, target, size = 'small', priority = 'tertiary', skin }: {
   icon: IconName; label: string; onClick?: () => void; href?: string; disabled?: boolean; target?: string; size?: 'tiny' | 'small' | 'medium'; priority?: 'primary' | 'secondary' | 'tertiary';
+  /** A secondary icon button is a black outline, like the other secondary buttons. */ skin?: 'standard' | 'dark';
 }) {
   const link = href ? { as: 'a' as const, href, target } : {};
   return (
     <Tooltip content={label} size="small" inline>
-      <WixIconButton {...(link as object)} size={size} priority={priority} skin="standard" ariaLabel={label} onClick={disabled ? undefined : onClick} disabled={disabled}>
+      <WixIconButton {...(link as object)} size={size} priority={priority} skin={skin ?? (priority === 'secondary' ? 'dark' : 'standard')} ariaLabel={label} onClick={disabled ? undefined : onClick} disabled={disabled}>
         <Icon name={icon} size={size === 'medium' ? 24 : 18} />
       </WixIconButton>
     </Tooltip>
   );
 }
 
-export function TextField({ label, value, onValue, type = 'text', supporting, error, required, disabled, placeholder, className, autoFocus, onEnter, rows, icon, maxLength, info }: {
+export function TextField({ label, value, onValue, type = 'text', supporting, error, required, disabled, placeholder, className, autoFocus, onEnter, rows, icon, maxLength, info, end, optional }: {
   label?: string; value: string; onValue: (v: string) => void; type?: string; supporting?: ReactNode; error?: string; required?: boolean; disabled?: boolean;
   placeholder?: string; className?: string; autoFocus?: boolean; onEnter?: () => void; rows?: number; icon?: IconName; maxLength?: number; info?: string;
+  /** Inside the field, at its end (a Choose… button). */ end?: ReactNode; optional?: boolean;
 }) {
   return (
     <div className={`field ${className ?? ''}`}>
-      <FormField label={label} required={required} status={error ? 'error' : undefined} statusMessage={error} infoContent={info}>
+      <FormField label={label} required={required} status={error ? 'error' : undefined} statusMessage={error} infoContent={info} suffix={optional ? <Text size="small" secondary>Optional</Text> : undefined}>
         {rows ? (
           <InputArea value={value} onChange={(e) => onValue(e.target.value)} rows={rows} placeholder={placeholder} disabled={disabled} maxLength={maxLength} autoFocus={autoFocus} status={error ? 'error' : undefined} />
         ) : (
           <Input value={value} onChange={(e) => onValue(e.target.value)} type={type} placeholder={placeholder} disabled={disabled} maxLength={maxLength} autoFocus={autoFocus}
             onEnterPressed={onEnter ? () => onEnter() : undefined} status={error ? 'error' : undefined} size="medium"
-            prefix={icon ? <Input.IconAffix><Icon name={icon} size={18} /></Input.IconAffix> : undefined} />
+            prefix={icon ? <Input.IconAffix><Icon name={icon} size={18} /></Input.IconAffix> : undefined} suffix={end ? <Input.Affix>{end}</Input.Affix> : undefined} />
         )}
       </FormField>
       {supporting && !error && <Text size="tiny" secondary tagName="p" className="field-help">{supporting}</Text>}
@@ -121,20 +124,24 @@ export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: st
 }
 
 /** A segmented control (single select). */
-export function Segmented<T extends string>({ options, value, onChange, label, size = 'small' }: { options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void; label: string; size?: 'tiny' | 'small' | 'medium' }) {
+/** A segmented toggle. An option with an icon and no label needs a name (read out, and shown on hover). */
+export function Segmented<T extends string>({ options, value, onChange, label, size = 'small' }: { options: { value: T; label: string; icon?: IconName; name?: string }[]; value: T; onChange: (v: T) => void; label: string; size?: 'tiny' | 'small' | 'medium' }) {
   return (
     <SegmentedToggle selected={value} onClick={(_e, v) => onChange(v as T)} size={size} ariaLabel={label}>
-      {options.map((o) => <SegmentedToggle.Button key={o.value} value={o.value} prefixIcon={o.icon ? <Icon name={o.icon} size={16} /> : undefined}>{o.label}</SegmentedToggle.Button>)}
+      {options.map((o) => <SegmentedToggle.Button key={o.value} value={o.value} prefixIcon={o.icon ? <Icon name={o.icon} size={16} /> : undefined}
+        {...(!o.label && o.name ? { 'aria-label': o.name, title: o.name } : {})}>{o.label}</SegmentedToggle.Button>)}
     </SegmentedToggle>
   );
 }
 
 export type Tone = 'success' | 'warning' | 'error' | 'info' | 'neutral' | 'primary';
-const SKIN: Record<Tone, 'success' | 'warningLight' | 'danger' | 'standard' | 'neutralLight' | 'general'> = {
-  success: 'success', warning: 'warningLight', error: 'danger', info: 'standard', neutral: 'neutralLight', primary: 'general',
+/** A state, never an action: soft colours (Wix's light and neutral skins), so a badge never looks like a button. */
+const SKIN: Record<Tone, 'neutralSuccess' | 'warningLight' | 'neutralDanger' | 'neutralStandard' | 'neutralLight'> = {
+  success: 'neutralSuccess', warning: 'warningLight', error: 'neutralDanger', info: 'neutralStandard', neutral: 'neutralLight', primary: 'neutralStandard',
 };
 export function Status({ tone, icon, children, title, size = 'small' }: { tone: Tone; icon?: IconName; children: ReactNode; title?: string; size?: 'tiny' | 'small' | 'medium' }) {
-  const b = <Badge skin={SKIN[tone]} size={size} uppercase={false} prefixIcon={icon ? <Icon name={icon} size={14} /> : undefined}>{children}</Badge>;
+  // Something in progress turns its hourglass.
+  const b = <Badge skin={SKIN[tone]} size={size} uppercase={false} prefixIcon={icon ? <Icon name={icon} size={14} className={icon === 'hourglass' ? 'turning' : undefined} /> : undefined}>{children}</Badge>;
   return title ? <Tooltip content={title} size="small" inline>{b}</Tooltip> : b;
 }
 export const Tag = ({ children, title }: { children: ReactNode; title?: string }) => <span className="tag" title={title}>{children}</span>;
@@ -262,15 +269,16 @@ export function SnackbarHost() {
 
 // ---- statuses ---------------------------------------------------------------------------------------------------------
 
-/** One status per project, the same everywhere (header, switcher, Projects). */
+/** One state per project, the same everywhere (header, switcher, Projects). It says where the work stands, never how
+ *  good the result is: that is the match score, shown beside it. So "Up to date" is neutral, not green. */
 export const PROJECT_STATUS: Record<ProjectStatus, { label: string; tone: Tone; icon: IconName }> = {
   'not-set-up': { label: 'Not set up', tone: 'neutral', icon: 'schedule' },
-  working: { label: 'Working…', tone: 'info', icon: 'hourglass' },
-  'changes-pending': { label: 'To review', tone: 'warning', icon: 'pending' },
-  failing: { label: 'Needs attention', tone: 'error', icon: 'error' },
+  working: { label: 'Building…', tone: 'info', icon: 'hourglass' },
+  'changes-pending': { label: 'Needs review', tone: 'warning', icon: 'pending' },
+  failing: { label: 'Run failed', tone: 'error', icon: 'error' },
   'not-generated': { label: 'Not built yet', tone: 'neutral', icon: 'code' },
-  drift: { label: 'Ready', tone: 'success', icon: 'check_circle' },
-  'in-sync': { label: 'Ready', tone: 'success', icon: 'check_circle' },
+  drift: { label: 'Up to date', tone: 'neutral', icon: 'check' },
+  'in-sync': { label: 'Up to date', tone: 'neutral', icon: 'check' },
 };
 export const CS_STATUS: Record<ChangeSetStatus, { label: string; tone: Tone; icon: IconName }> = {
   analysing: { label: 'Comparing', tone: 'info', icon: 'hourglass' },
@@ -278,7 +286,7 @@ export const CS_STATUS: Record<ChangeSetStatus, { label: string; tone: Tone; ico
   applying: { label: 'Applying', tone: 'info', icon: 'hourglass' },
   applied: { label: 'Applied', tone: 'success', icon: 'check_circle' },
   failed: { label: 'Failed', tone: 'error', icon: 'error' },
-  superseded: { label: 'Replaced by a newer one', tone: 'neutral', icon: 'history' },
+  superseded: { label: 'Replaced', tone: 'neutral', icon: 'history' },
   discarded: { label: 'Discarded', tone: 'neutral', icon: 'block' },
 };
 export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; icon: IconName }> = {
@@ -299,8 +307,8 @@ export const GATE_HELP: Record<string, string> = {
   accurate: 'Every layer\'s size, spacing, colour and type match Figma, or the difference is explained.',
 };
 export const JOB_NAMES: Record<string, string> = {
-  build: 'Build & check', check: 'Run everything', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
-  changes: 'What changed in Figma', review: 'Review files', interpret: 'AI suggestions', decisions: 'Decision', 'agent-test-plan': 'Agent test: plan',
+  build: 'Build & check', check: 'Rebuild & check', generate: 'Rebuild code only', tests: 'Story tests', visual: 'Visual check', quality: 'Refresh scores', storybook: 'Start Storybook',
+  changes: 'Check Figma for changes', review: 'Review files', interpret: 'AI suggestions', decisions: 'Decision', 'agent-test-plan': 'Agent test: plan',
   'agent-test': 'Agent test', analyse: 'Compare with the last sync', apply: 'Apply approved changes',
   drupal: 'Drupal theme', 'drupal-check': 'Drupal vs Storybook', 'agents-init': 'Add to my app', 'brain-share': 'Save learning to share', 'from-website': 'Read the website', 'from-screen': 'Read the Figma screen',
 };
@@ -333,4 +341,27 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 
 export async function copyText(text: string, toast: (t: string) => void) {
   try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast(text); }
+}
+
+/** A panel that slides in from the right (Recent activity, Quality's details); Esc or the scrim closes it. */
+export function SidePanel({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [open, onClose]);
+  return (
+    <>
+      <div className={`scrim${open ? ' open' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside className={`drawer${open ? ' open' : ''}${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} hidden={!open}>
+        <header className="drawer-head">
+          <Heading size="medium" as="h2">{title}</Heading>
+          <span className="grow" />
+          <button type="button" className="icon-plain" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
+        </header>
+        <div className="drawer-body">{open ? children : null}</div>
+      </aside>
+    </>
+  );
 }

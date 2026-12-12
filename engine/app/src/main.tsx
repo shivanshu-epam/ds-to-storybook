@@ -20,7 +20,6 @@ import { IntegrationsScreen } from './screens/integrations.tsx';
 import { NewProject } from './screens/new-project.tsx';
 import { Overview } from './screens/overview.tsx';
 import { QualityScreen } from './screens/quality.tsx';
-import { ScreensScreen } from './screens/screens.tsx';
 import { SettingsScreen } from './screens/settings.tsx';
 import { SetupScreen } from './screens/setup.tsx';
 import { ProjectFrame, Shell } from './shell.tsx';
@@ -38,7 +37,7 @@ function ProjectPage({ id }: { id: string }) {
   if (!p) return <Empty page icon="folder_open" title="This project is not in the list" action={<Button href="#/">All projects</Button>}>It may have been removed from the list. Its folder is untouched.</Empty>;
   const tab = route.tab ?? 'overview';
   return (
-    <ProjectFrame p={p} tab={tab} storybook={state?.storybook}>
+    <ProjectFrame p={p} tab={tab} s={state} detail={route.detail}>
       {tab === 'overview' && <Overview p={p} state={state} />}
       {tab === 'changes' && <ChangesScreen id={id} changeSet={route.detail} />}
       {tab === 'components' && <ComponentsScreen id={id} name={route.detail} />}
@@ -53,8 +52,7 @@ function ProjectPage({ id }: { id: string }) {
 function Screen() {
   const route = useRoute();
   if (route.screen === 'project' && route.project) return <ProjectPage key={route.project} id={route.project} />;
-  if (route.screen === 'settings') return <SettingsScreen />;
-  if (route.screen === 'screens') return <ScreensScreen />;
+  if (route.screen === 'settings') return <SettingsScreen section={route.detail ?? 'profile'} />;
   if (route.screen === 'new') return <NewProject />;
   return <Dashboard />;
 }

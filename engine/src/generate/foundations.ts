@@ -26,6 +26,10 @@ export interface TypeStyle {
   letterSpacing?: string;
   /** Resolved values for the label. */
   label: string;
+  /** Text the style's node shows (a website's own words in that style). */
+  sample?: string;
+  /** All caps (text-transform: uppercase / Figma's text case). */
+  upper?: boolean;
 }
 
 export interface Foundations {
@@ -143,6 +147,8 @@ export function addStyles(f: Foundations, styles: NonNullable<FigmaIR['styles']>
         name: st.name, group: group(st.name), family: fontStack(s.fontFamily), size: `${s.fontSize}px`, weight: String(s.fontWeight ?? 400),
         ...(lh ? { lineHeight: lh } : {}), ...(ls ? { letterSpacing: ls } : {}),
         label: `${s.fontFamily} ${s.fontSize}px ${s.fontWeight ?? 400}${lh ? ` / ${lh}` : ''}${ls ? `, ${ls}` : ''}`,
+        ...(n.characters?.trim() ? { sample: n.characters.trim().slice(0, 80) } : {}),
+        ...((s as { textCase?: string }).textCase === 'UPPER' ? { upper: true } : {}),
       });
       f.sources.typography = 'styles';
     } else if (st.type === 'EFFECT') {
@@ -184,9 +190,12 @@ function colorsHtml(items: Swatch[]): string {
     `<li style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:32px;height:32px;flex:none;border-radius:6px;background:${attr(x.css)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></span><span><strong>${esc(leaf(x.name))}</strong><br />${code(x.cssVar ?? x.value)}${x.cssVar ? ` <span style="${MUTED}">${esc(x.value)}</span>` : ''}${x.description ? `<br /><span style="${MUTED}">${esc(x.description)}</span>` : ''}</span></li>`).join('')}</ul>`)).join('');
 }
 
-function typographyHtml(items: TypeStyle[]): string {
-  return groups(items).map(([g, xs]) => section(g, `<table style="border-collapse:collapse;width:100%"><thead><tr><th scope="col" style="text-align:left;padding:4px 8px">Style</th><th scope="col" style="text-align:left;padding:4px 8px">Sample</th></tr></thead><tbody>${xs.map((x) =>
-    `<tr style="border-top:1px solid #e5e7eb"><td style="padding:8px;vertical-align:top;width:220px"><strong>${esc(leaf(x.name))}</strong><br /><span style="${MUTED}">${esc(x.label)}</span></td><td style="padding:8px"><span style="display:block;font-family:${attr(x.family)};font-size:${attr(x.size)};font-weight:${attr(x.weight)}${x.lineHeight ? `;line-height:${attr(x.lineHeight)}` : ''}${x.letterSpacing ? `;letter-spacing:${attr(x.letterSpacing)}` : ''};color:#111827">The quick brown fox jumps over the lazy dog</span></td></tr>`).join('')}</tbody></table>`)).join('');
+function typographyHtml(items: TypeStyle[], o: { ownSamples?: boolean; bySize?: boolean } = {}): string {
+  // A website's scale reads largest first (Display → Caption), each style shown with the site's own words.
+  const list = o.bySize ? [...groups(items)].sort(([, a], [, b]) => Math.max(...b.map((x) => parseFloat(x.size))) - Math.max(...a.map((x) => parseFloat(x.size)))) : groups(items);
+  const sample = (x: TypeStyle) => esc(o.ownSamples && x.sample ? x.sample : 'The quick brown fox jumps over the lazy dog');
+  return list.map(([g, xs]) => section(g, `<table style="border-collapse:collapse;width:100%"><thead><tr><th scope="col" style="text-align:left;padding:4px 8px">Style</th><th scope="col" style="text-align:left;padding:4px 8px">Sample</th></tr></thead><tbody>${xs.map((x) =>
+    `<tr style="border-top:1px solid #e5e7eb"><td style="padding:8px;vertical-align:top;width:220px"><strong>${esc(leaf(x.name))}</strong><br /><span style="${MUTED}">${esc(x.label)}</span></td><td style="padding:8px"><span style="display:block;font-family:${attr(x.family)};font-size:${attr(x.size)};font-weight:${attr(x.weight)}${x.lineHeight ? `;line-height:${attr(x.lineHeight)}` : ''}${x.letterSpacing ? `;letter-spacing:${attr(x.letterSpacing)}` : ''};color:#111827${x.upper ? ';text-transform:uppercase' : ''}">${sample(x)}</span></td></tr>`).join('')}</tbody></table>`)).join('');
 }
 
 function scaleHtml(items: Swatch[], kind: 'spacing' | 'radius' | 'sizing' | 'borders'): string {
@@ -217,20 +226,29 @@ export interface FoundationPage {
   html: string;
 }
 
-/** Pages with content only; an empty section gets no page. */
-export function foundationPages(f: Foundations): FoundationPage[] {
-  const from = (s?: string) => (s === 'variables' ? 'Figma variables (switch modes in the toolbar)' : 'the Figma file’s local styles');
+function iconsHtml(icons: { name: string; figmaName: string; svg: string }[]): string {
+  return `<ul style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px">${icons.map((i) =>
+    `<li style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border:1px solid #e5e7eb;border-radius:8px"><span aria-hidden="true" style="display:block;width:24px;height:24px;color:#111827">${i.svg}</span><code style="font-size:12px;word-break:break-all;text-align:center">${esc(i.name)}</code></li>`).join('')}</ul>`;
+}
+
+/** Pages with content only; an empty section gets no page. A website's design system says where its values come from
+ *  (the site's CSS, measured in a browser) instead of Figma. */
+export function foundationPages(f: Foundations, o: { website?: string; icons?: { name: string; figmaName: string; svg: string }[] } = {}): FoundationPage[] {
+  const site = o.website ? `${o.website}’s CSS, measured in a browser` : undefined;
+  const from = (s?: string) => site ?? (s === 'variables' ? 'Figma variables (switch modes in the toolbar)' : 'the Figma file’s local styles');
+  const vars = site ?? 'Figma variables';
   const wrap = (intro: string, body: string) => `<div style="${CARD}"><p style="margin:0 0 16px;${MUTED}">${esc(intro)}</p>${body}</div>`;
   const pages: FoundationPage[] = [];
   const add = (title: string, intro: string, body: string) => pages.push({ title, intro, html: wrap(intro, body) });
   if (f.colors.length) add('Colors', `${f.colors.length} colours from ${from(f.sources.colors)}.`, colorsHtml(f.colors));
-  if (f.typography.length) add('Typography', `${f.typography.length} text styles from ${from(f.sources.typography)}.`, typographyHtml(f.typography));
-  if (f.spacing.length) add('Spacing', `${f.spacing.length} spacing tokens from Figma variables.`, scaleHtml(f.spacing, 'spacing'));
-  if (f.radius.length) add('Radius', `${f.radius.length} corner radius tokens from Figma variables.`, scaleHtml(f.radius, 'radius'));
-  if (f.sizing.length) add('Sizing', `${f.sizing.length} size tokens from Figma variables.`, scaleHtml(f.sizing, 'sizing'));
-  if (f.borders.length) add('Borders', `${f.borders.length} border width tokens from Figma variables.`, scaleHtml(f.borders, 'borders'));
-  if (f.shadows.length) add('Elevation', `${f.shadows.length} shadows from the Figma file’s effect styles.`, shadowsHtml(f.shadows));
-  if (f.motion.length) add('Motion', `${f.motion.length} motion tokens from Figma variables.`, listHtml(f.motion));
-  if (f.opacity.length) add('Opacity', `${f.opacity.length} opacity tokens from Figma variables.`, listHtml(f.opacity));
+  if (f.typography.length) add('Typography', `${f.typography.length} text styles from ${site ? `${o.website}: the styles its pages set text in, by how much text uses them` : from(f.sources.typography)}.`, typographyHtml(f.typography, site ? { ownSamples: true, bySize: true } : {}));
+  if (f.spacing.length) add('Spacing', `${f.spacing.length} spacing tokens from ${vars}.`, scaleHtml(f.spacing, 'spacing'));
+  if (f.radius.length) add('Radius', `${f.radius.length} corner radius tokens from ${vars}.`, scaleHtml(f.radius, 'radius'));
+  if (f.sizing.length) add('Sizing', `${f.sizing.length} size tokens from ${vars}.`, scaleHtml(f.sizing, 'sizing'));
+  if (f.borders.length) add('Borders', `${f.borders.length} border width tokens from ${vars}.`, scaleHtml(f.borders, 'borders'));
+  if (f.shadows.length) add('Elevation', `${f.shadows.length} shadows from ${site ?? 'the Figma file’s effect styles'}.`, shadowsHtml(f.shadows));
+  if (f.motion.length) add('Motion', `${f.motion.length} motion tokens from ${vars}.`, listHtml(f.motion));
+  if (f.opacity.length) add('Opacity', `${f.opacity.length} opacity tokens from ${vars}.`, listHtml(f.opacity));
+  if (o.icons?.length) add('Icons', `${o.icons.length} icons ${site ? `from ${o.website}` : 'the components use'}, as the Icon component draws them (<Icon name="…" />). They take the text colour.`, iconsHtml(o.icons));
   return pages;
 }

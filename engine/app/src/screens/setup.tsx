@@ -1,20 +1,16 @@
-// A project's Settings tab: its source (connect one, or what it is connected to), pairing the Figma plugin, keys, and
-// the project itself (name, remove from the list).
-import { Text } from '@wix/design-system';
-import { useEffect, useRef, useState } from 'react';
+// A project's Settings tab: its source (connect one, or what it is connected to), the Figma plugin (connected in
+// Integrations), keys, and the project itself (name, picture, delete).
+import { FormField, Text } from '@wix/design-system';
+import { useState } from 'react';
 
-import { post, type ProjectState, uploadZip } from '../api.ts';
+import { coverUrl, post, type ProjectState, setCover, uploadZip } from '../api.ts';
 import { go, href } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
-import { ago, Banner, Button, Card, Choice, copyText, Dialog, fmtSize, IconButton, Loading, Status, Switch, TextField, when } from '../ui.tsx';
-import { DropZone, siteHost, type Source, SourceCards } from './new-project.tsx';
-import { runJob } from './run.tsx';
+import { Banner, Button, Card, Dialog, fmtSize, Loading, Segmented, Status, Switch, TextField, when } from '../ui.tsx';
+import { DropZone, PictureField, siteHost, type Source, SourceCards, TargetTiles } from './new-project.tsx';
+import { refreshAction, runJob, targetsOf, type Targets } from './run.tsx';
 
-type Targets = 'react' | 'web-components' | 'both';
 const Output = ({ s }: { s: ProjectState }) => <>{s.config!.targets.map((t) => <span key={t.target}>{t.target === 'react' ? 'React' : 'Web Components'} → <code>{t.outDir}/</code> </span>)}</>;
-const targetsOf = (s: ProjectState): { targets: Targets; dir: string } => ({
-  targets: s.config!.targets.length > 1 ? 'both' : (s.config!.targets[0]?.target as Targets | undefined) ?? 'react', dir: s.config!.targets[0]?.outDir ?? 'storybook',
-});
 
 /** A project with no source yet: the same three choices as New project. */
 function ConnectSource({ id, reload }: { id: string; reload: () => void }) {
@@ -34,27 +30,27 @@ function ConnectSource({ id, reload }: { id: string; reload: () => void }) {
     setBusy(true);
     try {
       const d = await uploadZip<{ fileName: string; note?: string }>(`/api/projects/${id}/export?${new URLSearchParams(out)}`, file, setProgress);
-      toast(`Connected: ${d.fileName}${d.note ? `. ${d.note}` : ''}`, { label: 'Run everything', run: () => void runJob(id, 'check', {}, toast) });
-      reload(); refresh();
+      toast(`Connected: ${d.fileName}${d.note ? `. ${d.note}` : ''}`);
+      reload(); refresh(); go(href(id));
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); setProgress(undefined); }
   };
   return (
     <Card title="Connect a source" subtitle="Where the components come from. Nothing in the folder changes until you build." icon="link">
       <div className="stack">
         <SourceCards value={from} onPick={setFrom} />
-        {from && <Choice label="Generate" value={targets} onChange={setTargets} options={[{ value: 'react', label: 'React' }, { value: 'web-components', label: 'Web Components' }, { value: 'both', label: 'Both' }]} />}
-        {from === 'figma' && <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync. Or pair the plugin below and send it from there." onFile={(f) => void upload(f)} busy={busy} progress={progress} />}
+        {from && <TargetTiles value={targets} onChange={setTargets} />}
+        {from === 'figma' && <DropZone title="Drop figma-export.zip here" hint="Or click to choose it. In Figma: Plugins → ds-sync → Export for ds-sync. Or connect the plugin (below) and send it from there." onFile={(f) => void upload(f)} busy={busy} progress={progress} />}
         {from === 'screen' && <>
           <TextField label="Screen link" value={link} onValue={setLink} placeholder="https://www.figma.com/design/…?node-id=…" icon="link" />
           <Switch selected={ai} onChange={setAi} label="Claude names the repeated parts (at most $0.50)" />
-          <div className="row"><Button icon="play" disabled={running || !/node-id=/.test(link)} onClick={() => void runJob(id, 'from-screen', { link: link.trim(), ai, budget: 0.5, ...out, everything: true }, toast)}>Read the screen and build</Button></div>
+          <div className="row"><Button icon="play" disabled={running || !/node-id=/.test(link)} onClick={() => void runJob(id, 'from-screen', { link: link.trim(), ai, budget: 0.5, ...out, everything: true }, toast).then((ok) => ok && go(href(id)))}>Read the screen and build</Button></div>
         </>}
         {from === 'website' && <>
           <div className="row wrap align-end">
             <TextField className="grow" label="Website address" value={site} onValue={setSite} placeholder="https://example.com" icon="language" />
             <TextField label="Pages" type="number" value={pages} onValue={setPages} />
           </div>
-          <div className="row"><Button icon="play" disabled={running || !siteHost(site)} onClick={() => void runJob(id, 'from-website', { url: site.trim(), pages: Number(pages) || 10, ...out, everything: true }, toast)}>Read the website and build</Button></div>
+          <div className="row"><Button icon="play" disabled={running || !siteHost(site)} onClick={() => void runJob(id, 'from-website', { url: site.trim(), pages: Number(pages) || 10, ...out, everything: true }, toast).then((ok) => ok && go(href(id)))}>Read the website and build</Button></div>
         </>}
       </div>
     </Card>
@@ -65,6 +61,7 @@ function SourceCard({ id, s }: { id: string; s: ProjectState }) {
   const { toast, job } = useApp();
   const [ai, setAi] = useState(false);
   const [pages, setPages] = useState('10');
+  const [scope, setScope] = useState<'section' | 'site'>();
   const [link, setLink] = useState('');
   const running = job?.status === 'running';
   const ex = s.figma.export;
@@ -112,32 +109,49 @@ function SourceCard({ id, s }: { id: string; s: ProjectState }) {
           </dl>
           <div className="row wrap">
             <Switch selected={ai} onChange={setAi} label="Claude names new parts" />
-            <Button kind="tonal" icon="refresh" onClick={() => void runJob(id, 'from-screen', { link: sc.link, ai, budget: 0.5, ...targetsOf(s) }, toast)} disabled={running}>Read the screen again</Button>
+            <Button kind="tonal" icon="refresh" onClick={() => refreshAction({ id, name: s.project.name }, s, { ai })?.run?.()} disabled={running}>Read the screen again</Button>
           </div>
         </div>
       </Card>
     );
   }
   if (ex?.website) {
+    const w = ex.website;
+    const part = (() => { try { const u = new URL(w.url); return { host: u.host, path: u.pathname.replace(/\/+$/, '') }; } catch { return { host: w.url, path: '' }; } })();
+    const f = w.found;
+    const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
     return (
       <Card title="Source: a website" subtitle="Screenshots of the site are what the Storybook is checked against." icon="language" actions={connected}>
         <div className="stack">
           <dl className="facts">
             <dt>Website</dt><dd><a href={ex.website.url} target="_blank" rel="noreferrer">{ex.website.url}</a></dd>
-            <dt>Read</dt><dd>{when(ex.exportedAt)} · {ex.website.pages.length} page{ex.website.pages.length === 1 ? '' : 's'} · {ex.renders} screenshots</dd>
+            <dt>Read</dt><dd>{when(ex.exportedAt)} · {ex.website.pages.length} page{ex.website.pages.length === 1 ? '' : 's'}{w.scope && w.scope !== '/' ? ` under ${w.scope}` : ''} · {ex.renders} screenshots</dd>
+            {f && <><dt>Found</dt><dd>{plural(f.components, 'component')} ({plural(f.variants, 'variant')}), {plural(f.colors, 'colour')}, {plural(f.textStyles, 'text style')}, {plural(f.shadows, 'shadow')}, {plural(f.icons, 'icon')}{w.sections?.length ? `, ${plural(w.sections.length, 'page section')}` : ''}</dd></>}
+            <dt>Names</dt><dd>{w.named?.by === 'claude' ? `By Claude (read-website skill)${w.named.cost ? `, $${w.named.cost.toFixed(2)}` : ''}` : 'By ds-sync\'s rules (how each thing is painted and used)'}</dd>
             <dt>Output</dt><dd><Output s={s} /></dd>
           </dl>
           <details className="more"><summary>Pages read</summary><ul className="plain-list">{ex.website.pages.map((p) => <li key={p}><code className="break">{p}</code></li>)}</ul></details>
           <div className="row wrap align-end">
             <TextField label="Pages to read" type="number" value={pages} onValue={setPages} />
-            <Button kind="tonal" icon="refresh" onClick={() => void runJob(id, 'from-website', { url: ex.website!.url, pages: Number(pages) || 10, ...targetsOf(s) }, toast)} disabled={running}>Read the website again</Button>
+            {part.path && (
+              <FormField label="Which pages">
+                <Segmented label="Which pages" size="small" value={scope ?? (w.scope === '/' ? 'site' : 'section')} onChange={setScope} options={[
+                  { value: 'section', label: `Only ${part.host}${part.path}` },
+                  { value: 'site', label: `All of ${part.host}` },
+                ]} />
+              </FormField>
+            )}
+          </div>
+          <Switch selected={ai} onChange={setAi} label="Claude names and describes the components, colours, type and page sections (at most $0.50; values stay as measured)" />
+          <div className="row">
+            <Button kind="tonal" icon="refresh" onClick={() => refreshAction({ id, name: s.project.name }, s, { pages: Number(pages) || 10, ai, ...(scope ? { scope } : {}) })?.run?.()} disabled={running}>Read the website again</Button>
           </div>
         </div>
       </Card>
     );
   }
   const connectLink = async () => {
-    try { const d = await post<{ fileName: string }>(`/api/projects/${id}/setup`, { figmaLink: link.trim(), ...targetsOf(s) }); toast(`Connected: ${d.fileName}`); } catch (e) { toast((e as Error).message); }
+    try { const d = await post<{ fileName: string }>(`/api/projects/${id}/setup`, { figmaLink: link.trim(), ...targetsOf(s) }); toast(`Connected: ${d.fileName}`); go(href(id)); } catch (e) { toast((e as Error).message); }
   };
   return (
     <Card title="Source: a Figma design system" subtitle="New exports go through Changes, where you approve them per component." icon="figma_file" actions={connected}>
@@ -203,62 +217,33 @@ function Keys({ id, s, reload }: { id: string; s: ProjectState; reload: () => vo
   );
 }
 
-export function PluginCard({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
-  const { toast } = useApp();
-  const [code, setCode] = useState<{ code: string; expires: number } | null>(null);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!code) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [code]);
-  const left = code ? Math.max(0, Math.round((code.expires - now) / 1000)) : 0;
-  // A new connection means the code was used.
-  const conns = s.pluginConnections.length;
-  const seen = useRef(conns);
-  useEffect(() => { if (code && conns > seen.current) { setCode(null); toast('The plugin is paired.'); } seen.current = conns; }, [conns, code, toast]);
-  const create = async () => { try { const c = await post<{ code: string; expires: number }>(`/api/projects/${id}/pairing`); setNow(Date.now()); setCode(c); } catch (e) { toast((e as Error).message); } };
-  const revoke = async () => { try { await post(`/api/projects/${id}/pairing/revoke`); toast('Plugin connections removed. Each file pairs again with a new code.'); reload(); } catch (e) { toast((e as Error).message); } };
+/** The Figma plugin in Settings: where it stands, and the way to Integrations, where it connects. */
+function PluginLink({ id, s }: { id: string; s: ProjectState }) {
+  const n = s.pluginConnections.length;
   return (
-    <Card title="Figma plugin" subtitle="Designers send changes from Figma straight to this project. Pair each computer once." icon="plugin" actions={conns ? <Status tone="success" icon="check">{conns} paired</Status> : <Status tone="neutral">Optional</Status>}>
-      <div className="stack">
-        <ol className="steps">
-          <li>In Figma desktop: <b>Plugins → Development → Import plugin from manifest…</b>, and choose {s.plugin ? <><code className="break">{s.plugin}</code> <IconButton icon="copy" label="Copy the path" size="tiny" onClick={() => void copyText(s.plugin!, toast)} /></> : <>the <code>manifest.json</code> in the <code>plugin/</code> folder of ds-sync</>}</li>
-          <li>Open the plugin in your design system file → <b>Connection</b>, and type the code below.</li>
-        </ol>
-        {Number(location.port) > 4609 && <Banner tone="warning">The plugin looks for this app on ports 4600 to 4609; this one is on {location.port}. Close another ds-sync app so this one can use one of those, or use the plugin's <b>Save as .zip</b>.</Banner>}
-        {code && left > 0 ? (
-          <div className="pair-code" aria-live="polite">
-            <span className="code mono" aria-label={`Pairing code ${code.code.split('').join(' ')}`}>{code.code}</span>
-            <Text size="small" secondary>Valid {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} · works once</Text>
-          </div>
-        ) : <div className="row"><Button icon="link" onClick={() => void create()}>Create pairing code</Button></div>}
-        {conns > 0 && (
-          <>
-            <ul className="plain-list">
-              {s.pluginConnections.map((c, i) => (
-                <li key={i} className="row"><Text size="small" weight="bold">{c.fileName ?? 'A Figma file'}</Text><Text size="tiny" secondary>paired {ago(c.created)}{c.lastSeen ? ` · last seen ${ago(c.lastSeen)}` : ''}</Text></li>
-              ))}
-            </ul>
-            <div className="row"><Button kind="text" icon="link_off" danger onClick={() => void revoke()}>Remove all connections</Button></div>
-          </>
-        )}
-      </div>
-    </Card>
+    <Card title="Figma plugin" icon="plugin" subtitle={n ? `${n} Figma file${n === 1 ? '' : 's'} connected: designers send changes from Figma.` : 'Designers send changes from Figma straight to this project.'}
+      actions={<Button kind="outline" href={href(id, 'integrations')} icon="chevron_right" trailing>{n ? 'Manage' : 'Connect'}</Button>} />
   );
 }
 
-function ProjectCard({ id, s }: { id: string; s: ProjectState }) {
+function ProjectCard({ id, s, onChange }: { id: string; s: ProjectState; onChange: () => void }) {
   const { toast, refresh } = useApp();
   const [name, setName] = useState(s.project.name);
   const [confirm, setConfirm] = useState(false);
   const rename = async () => { try { await post(`/api/projects/${id}/rename`, { name }); toast('Renamed.'); refresh(); } catch (e) { toast((e as Error).message); } };
-  const remove = async () => { try { await post(`/api/projects/${id}/remove`); toast('Removed from the list. The folder is unchanged.'); refresh(); go('#/'); } catch (e) { toast((e as Error).message); } };
+  const remove = async () => { try { await post(`/api/projects/${id}/remove`); toast(`Deleted ${s.project.name} from ds-sync. Its folder is still on your disk.`); refresh(); go('#/'); } catch (e) { toast((e as Error).message); } };
+  const picture = async (f: File | null) => { try { await setCover(id, f); toast(f ? 'Picture saved.' : 'The card shows a render from the design again.'); onChange(); refresh(); } catch (e) { toast((e as Error).message); } };
   return (
     <Card title="Project" icon="folder">
       <div className="stack">
         <dl className="facts"><dt>Folder</dt><dd><code className="break">{s.project.dir}</code></dd><dt>ds-sync</dt><dd>v{s.version}</dd></dl>
         <div className="row align-end"><TextField className="grow" label="Name" value={name} onValue={setName} onEnter={() => void rename()} /><Button kind="tonal" onClick={() => void rename()} disabled={!name.trim() || name === s.project.name}>Rename</Button></div>
-        <div className="row"><Button kind="text" icon="delete" danger onClick={() => setConfirm(true)}>Remove from the list</Button></div>
+        <PictureField file={null} onFile={(f) => void picture(f)} current={coverUrl(id)} onReset={s.picture ? () => void picture(null) : undefined} />
+        <div className="row"><Button kind="text" icon="delete" danger onClick={() => setConfirm(true)}>Delete project</Button></div>
       </div>
-      <Dialog open={confirm} onClose={() => setConfirm(false)} headline="Remove this project from the list?" primary={{ label: 'Remove', onClick: () => void remove(), danger: true }}>
-        <Text tagName="p">The folder and its files stay as they are; only the app forgets it, its change history included. You can add it again later.</Text>
+      <Dialog open={confirm} onClose={() => setConfirm(false)} headline={`Delete ${s.project.name}?`} primary={{ label: 'Delete', onClick: () => void remove(), danger: true }}>
+        <Text tagName="p">It leaves your projects, with its history of changes and runs.</Text>
+        <Text tagName="p">Its folder stays on your disk, untouched: <code className="break">{s.project.dir}</code>. To bring it back: New project → A folder already set up.</Text>
       </Dialog>
     </Card>
   );
@@ -273,11 +258,11 @@ export function SetupScreen({ id }: { id: string }) {
     <div className="columns">
       <div className="stack">
         {s.config ? <SourceCard id={id} s={s} /> : <ConnectSource id={id} reload={reload} />}
-        {(figma || !s.config) && <PluginCard id={id} s={s} reload={reload} />}
+        {(figma || !s.config) && <PluginLink id={id} s={s} />}
       </div>
       <div className="stack">
+        <ProjectCard id={id} s={s} onChange={reload} />
         <Keys id={id} s={s} reload={reload} />
-        <ProjectCard id={id} s={s} />
       </div>
     </div>
   );

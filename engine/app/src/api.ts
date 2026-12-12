@@ -56,6 +56,16 @@ export function uploadZip<T = unknown>(path: string, file: File, progress: (frac
   });
 }
 
+/** A project's picture (chosen in the app, else a render from its design), for <img>; 404 when it has none. */
+const coverSeen = new Map<string, number>();
+export const coverUrl = (id: string) => `/render/p/${encodeURIComponent(id)}/cover${coverSeen.has(id) ? `?v=${coverSeen.get(id)}` : ''}`;
+/** Sets a project's picture (PNG, JPEG, WebP or GIF, at most 4 MB), or with null goes back to the design's render. */
+export async function setCover(id: string, file: File | null): Promise<void> {
+  const r = await fetch(`/api/projects/${encodeURIComponent(id)}/cover`, { method: 'POST', headers: { 'x-ds-sync-token': token, 'content-type': file?.type || 'application/octet-stream' }, body: file ?? new Blob([]) });
+  if (!r.ok) { let m = `Could not save the picture (HTTP ${r.status})`; try { m = ((await r.json()) as { error?: string }).error ?? m; } catch { /* not JSON */ } throw new ApiError(m, r.status); }
+  coverSeen.set(id, Date.now());
+}
+
 // ---- types (as the server sends them) ----------------------------------------------------------------------------
 
 export type ProjectStatus = 'not-set-up' | 'working' | 'changes-pending' | 'failing' | 'not-generated' | 'drift' | 'in-sync';
@@ -79,12 +89,19 @@ export interface ExportInfo {
   file: string; fileName: string; exportedAt: string; plugin: string; size: number; variables: boolean; renders: number;
   version?: string; composed?: unknown; error?: string;
   /** Read from a website instead of Figma. */
-  website?: { url: string; pages: string[] } | null;
+  website?: {
+    url: string; pages: string[]; title?: string; scope?: string;
+    found?: { components: number; variants: number; colors: number; textStyles: number; shadows: number; icons: number };
+    named?: { by: 'rules' | 'claude'; cost?: number; summary?: string };
+    sections?: { name: string }[];
+  } | null;
   screen?: { nodeId: string; name: string; link: string; used: { name: string; uses: number; remote: boolean }[]; newParts: string[]; aiCost: number } | null;
 }
 
 export interface ProjectState {
   version: string; cwd: string; project: { id: string; name: string; dir: string };
+  /** Whether a picture was chosen for the project in the app (otherwise its card shows a render from the design). */
+  picture?: boolean;
   config: {
     fileKey: string; export?: string; targets: { target: string; outDir: string }[]; reactDir?: string;
     files?: { id: string; role: string; fileKey: string; export?: string; exportFound: boolean }[];
@@ -176,6 +193,8 @@ export interface FindingsInfo {
   accuracy: { figma: { fileKey: string; version: string }; date: string; accurate: boolean; dimensions: Record<string, DimensionCount>; findings: Finding[]; notChecked: { name: string; reason: string }[] } | null;
   /** Per Figma variant (node id): the visual check's renders, when it ran with Figma's renders. */
   renders?: Record<string, { figma?: string; code?: string; diff?: string; pct?: number }>;
+  /** Font families the browser did not have in the last layer check. */
+  fonts?: string[];
   fixes: StyleFixRow[];
   accepted: AcceptedRow[];
   run: { date: string | null; rounds: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped: string | null; added: number; removed: number } | null;

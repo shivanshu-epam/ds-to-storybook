@@ -19,7 +19,7 @@ import { findStoryFiles, readStoriesFile } from '../enhance/existing.ts';
 import { BEHAVIOUR, buildCodeScorecard, buildScorecard, scorecardLines, scorecardReport, type Scorecard } from './scorecard.ts';
 import { leadSentence } from './templates/common.ts';
 import { fontFaceCss, fontsReport, httpFontSource, planFonts, usedFonts, type FontOverride, type FontPlan } from './fonts.ts';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 import type { LoadedConfig } from '../config.ts';
@@ -39,6 +39,9 @@ import { bindUnboundText, promoteOverriddenText } from './promote.ts';
 import { exportFromRest, loadTokens, setFontStacks, TokenResolver, tokensCss, tokensDtcg, tokensTs, type TokenSet } from './tokens.ts';
 import { tagFor, wcAccordion, wcAction, wcCheckbox, wcGeneric, type WcResult } from './wc/components.ts';
 import { wcProjectFiles } from './wc/project.ts';
+import type { ExportReader } from '../figma/export.ts';
+import { siteIntroFiles } from '../website/intro.ts';
+import { websiteWording } from '../website/wording.ts';
 import type { AccordionCore } from './templates/accordion.ts';
 import type { ActionCore } from './templates/action.ts';
 import type { CheckboxCore } from './templates/checkbox.ts';
@@ -575,7 +578,10 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       log(`Foundations: could not read the file's styles (${(e as Error).message.slice(0, 120)}); pages use variables only.`);
     }
   }
-  const foundationPagesList = foundationPages(foundations);
+  // A design system read from a website: its Introduction page, and foundations that say where their values come from.
+  const site = 'manifest' in (renderer as object) ? (renderer as unknown as ExportReader).manifest.website : undefined;
+  const siteHost = site ? (() => { try { const u = new URL(site.url); return `${u.host}${site.scope && site.scope !== '/' ? site.scope : ''}`; } catch { return site.url; } })() : undefined;
+  const foundationPagesList = foundationPages(foundations, { ...(siteHost ? { website: siteHost } : {}), icons });
   log(`Foundations: ${foundationPagesList.map((p) => p.title).join(', ') || 'none (no variables or styles)'}`);
   const page = {
     background: tokens.rows.find((r) => r.collection === 'semantic.color' && /^surface\/bg\/default$/.test(r.name))?.cssVar,
@@ -820,6 +826,16 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         { path: 'README.md', content: readme(ir, plan, 'web-components', prefix) },
       );
     }
+    if (site) {
+      const reader = renderer as unknown as ExportReader;
+      const file = (f?: string) => (f ? reader.fetchBinary(`export:${f}`).catch(() => undefined) : Promise.resolve(undefined));
+      const picture = await file(site.shot);
+      const sectionPictures = await Promise.all((site.sections ?? []).map((x) => file(x.file)));
+      outFiles.push(...siteIntroFiles(site, { components: plan.map((c) => c.name), exportedAt: reader.manifest.exportedAt, sectionPictures, ...(picture ? { picture } : {}) }));
+      // Its docs speak of the website, not of Figma.
+      const worded = websiteWording(outFiles);
+      outFiles.splice(0, outFiles.length, ...worded);
+    }
     // Story tests per Figma mode: a mode other than the defaults runs only the components it can change (a library with
     // many modes, like Carbon's 23, would otherwise run every story in each and exhaust the test runner).
     const vitest = outFiles.find((f) => f.path === 'vitest.config.ts');
@@ -857,6 +873,13 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     for (const f of outFiles) {
       const target = join(outDir, f.path);
       // Figma text can carry U+2028/U+2029 (invisible line separators): they break JavaScript parsers in generated code.
+      if (f.binary) {
+        if (options.incremental && existsSync(target) && statSync(target).size === f.binary.length) continue;
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, f.binary);
+        changed++;
+        continue;
+      }
       if (!f.copyFrom) {
         const content = f.content.replace(/[\u2028\u2029]/g, ' ');
         if (options.incremental && existsSync(target) && readFileSync(target, 'utf8') === content) continue;

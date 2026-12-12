@@ -66,9 +66,12 @@ Commands:
   from-screen <link>  One Figma screen's components: the components its instances use (whole sets) and the parts it
             repeats that are not components yet (--ai: Claude picks and names those, capped by --budget). Writes
             screen-export.zip (--export). Reads the plugin's export (--from) or, without one, the API (FIGMA_TOKEN).
-  from-website <url>  Read a website's components (buttons, fields, cards…) and its colours, in a browser: the URL
-            and up to --pages linked pages on the same site (default 10). Writes figma-export.zip (--export), which
-            generate reads like the Figma plugin's export; the screenshots are its "Figma renders".
+  from-website <url>  Read a website's design system in a browser: its components (buttons, icon buttons, chips, tabs,
+            badges, fields, cards…) with their real icons, and its colours, type scale, shadows, radii and spacing. Reads
+            the URL and up to --pages linked pages (default 10) in the same part of the site (--scope section; --scope
+            site for the whole host). --ai: Claude (read-website skill) names and describes it, one call capped by
+            --budget (default 0.50), reused for the same reading (--refresh asks again). Writes figma-export.zip
+            (--export), which generate reads like the Figma plugin's export; the screenshots are its "Figma renders".
   launcher [folder]  Save ds-sync.command (macOS; .cmd on Windows) on the Desktop (--dir <folder>): double-click it to
             open the app for this folder, with no terminal.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
@@ -221,7 +224,8 @@ function generatedVersion(config: ReturnType<typeof loadConfig>): string | undef
   const dirs = g?.targets?.length ? g.targets.map((t) => t.outDir) : g ? [g.outDir] : [];
   for (const d of dirs) {
     const f = join(config.baseDir, d, 'GENERATION-REPORT.md');
-    const m = exists(f) ? /version (\d+)/.exec(readFileSync(f, 'utf8')) : null;
+    // A Figma version is a number; an export's is export-<hash> (the plugin's zip has no version history).
+    const m = exists(f) ? /version (\d+|export-[0-9a-f]+)/.exec(readFileSync(f, 'utf8')) : null;
     if (m) return m[1];
   }
   return undefined;
@@ -292,11 +296,13 @@ async function prepareGenerate(config: ReturnType<typeof loadConfig>, p: ReturnT
     keepIR(ir);
     const perPage = new Map<string, number>();
     for (const x of d.proposals) perPage.set(x.page, (perPage.get(x.page) ?? 0) + 1);
+    const fromWebsite: boolean = (ir as FigmaIR).fileKey.startsWith('website-');
     plan = d.proposals.map((x) => ({
       name: x.name,
       template: x.template,
       sets: Object.fromEntries(Object.entries(x.sets).map(([role, id]) => [role, `auto.${id}`])),
-      title: (perPage.get(x.page) ?? 0) > 1 ? `Components/${pageLabel(x.page)}/${x.name}` : `Components/${x.name}`,
+      // A website's components are one page of the export: no page level in the sidebar (Components/Button).
+      title: (perPage.get(x.page) ?? 0) > 1 && !fromWebsite ? `Components/${pageLabel(x.page)}/${x.name}` : `Components/${x.name}`,
     }));
     // Archetype decisions choose the behaviour template where structure and names cannot tell (single-set components only).
     const archetypes = activeDecisions(loadDecisions(resolve(config.baseDir, config.generate!.decisions?.file ?? DECISIONS_FILE)), config.generate!.decisions?.apply ?? 'accepted');
@@ -327,6 +333,7 @@ async function main() {
       dir: { type: 'string' },
       url: { type: 'string' },
       pages: { type: 'string' },
+      scope: { type: 'string' },
       export: { type: 'string' },
       only: { type: 'string' },
       since: { type: 'string' },
@@ -427,11 +434,25 @@ async function main() {
   if (command === 'from-website') {
     // A website's components as a Figma export: the rest of ds-sync reads it like the plugin's.
     const url = positionals[1] ?? values.url;
-    if (!url) throw new Error('Usage: ds-sync from-website <url> [--pages 10] [--export figma-export.zip]');
+    if (!url) throw new Error('Usage: ds-sync from-website <url> [--pages 10] [--scope section|site] [--ai --budget 0.5 --model sonnet] [--refresh] [--export figma-export.zip]');
+    if (values.scope && values.scope !== 'section' && values.scope !== 'site') throw new Error('--scope is "section" (the start page\'s part of the site, the default) or "site" (the whole site).');
     const { crawlSite } = await import('./website/crawl.ts');
     const { siteExport } = await import('./website/build.ts');
-    const read = await crawlSite({ url, pages: values.pages ? Number(values.pages) : 10, browserDirs: [resolve('.'), join(studioHome(), 'browser')], log });
-    const r = siteExport(read);
+    const read = await crawlSite({ url, pages: values.pages ? Number(values.pages) : 10, scope: (values.scope as 'section' | 'site' | undefined) ?? 'section', browserDirs: [resolve('.'), join(studioHome(), 'browser')], log });
+    let understood: Awaited<ReturnType<typeof import('./website/understand.ts')['understandSite']>> | undefined;
+    if (values.ai) {
+      // Claude names and describes what the browser measured (one capped call, kept for the same reading).
+      const { understandSite } = await import('./website/understand.ts');
+      const { spawnClaude } = await import('./ai/interpret.ts');
+      if (!(await claudeAvailable())) log('Naming: Claude Code is not installed here (npm i -g @anthropic-ai/claude-code); ds-sync\'s own names are used.');
+      else understood = await understandSite({
+        read, dir: resolve('.ds-sync', 'website'), runner: spawnClaude, cwd: process.cwd(), log, fresh: values.refresh,
+        budget: Math.max(0.05, Math.min(2, values.budget ? Number(values.budget) : 0.5)),
+        ...(values.model ? { model: values.model } : {}),
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
+    }
+    const r = siteExport(read, understood?.understanding ? { understanding: understood.understanding, named: { by: 'claude', cost: understood.cost } } : {});
     const file = resolve(values.export ?? 'figma-export.zip');
     writeFileSync(file, r.zip);
     log(r.summary);
