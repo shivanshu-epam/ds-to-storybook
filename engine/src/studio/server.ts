@@ -24,11 +24,11 @@ import { fileURLToPath } from 'node:url';
 
 import { claudeAvailable } from '../ai/interpret.ts';
 import { VERSION } from '../version.ts';
-import { analyse, decide, exportFor, finishApply, ingest, prepareApply } from './changesets.ts';
+import { analyse, decide, exportFor, finishApply, ingest, prepareApply, recoverApplying } from './changesets.ts';
 import { body, HttpError, send, str } from './http.ts';
 import { Busy, JobRunner, StorybookServer, type JobSnapshot, type Spawner, type Step } from './jobs.ts';
 import { CORS, pluginRoute } from './plugin-api.ts';
-import { ProjectContext, type Shared } from './project.ts';
+import { CONFIG, ProjectContext, type Shared } from './project.ts';
 import { launcherExists, launcherFile, writeLauncher } from './launcher.ts';
 import { listFolders, pickFolder } from './folders.ts';
 import { renderOf } from './renders.ts';
@@ -52,6 +52,9 @@ export interface StudioOptions {
   home?: string;
   /** Where "Create on Desktop" writes the launcher (tests); default ~/Desktop. */
   desktop?: string;
+  /** List the folder it started in as a project: always (tests, the default), or only when it already has a
+   *  ds-sync.config.json and was not removed from the list (the app: a first run starts on the Welcome page). */
+  registerCwd?: 'always' | 'if-configured';
 }
 
 export interface Studio {
@@ -60,8 +63,8 @@ export interface Studio {
   token: string;
   runner: JobRunner;
   store: Store;
-  /** The project of the folder the studio was started in. */
-  projectId: string;
+  /** The project of the folder the studio was started in, when it is listed. */
+  projectId: string | null;
   close: () => Promise<void>;
 }
 
@@ -108,8 +111,17 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (!c) { c = new ProjectContext(p.id, p.dir, shared); contexts.set(id, c); }
     return c;
   };
-  const home = store.addProject(cwd, basename(cwd));
-  const def = project(home.id);
+  // Folders taken off the list stay off when the app starts again (until added again by hand).
+  const hidden = (): string[] => { try { return JSON.parse(store.setting('hidden-dirs') ?? '[]') as string[]; } catch { return []; } };
+  const setHidden = (dirs: string[]) => store.setSetting('hidden-dirs', JSON.stringify([...new Set(dirs)]));
+  const listCwd = (o.registerCwd ?? 'always') === 'always'
+    || (existsSync(join(cwd, CONFIG)) && !hidden().includes(cwd))
+    || store.projects().some((p) => p.dir === cwd);
+  let def: ProjectContext | null = listCwd ? project(store.addProject(cwd, basename(cwd)).id) : null;
+  // Nothing runs yet: repair change sets left "applying" by a run that was cut off.
+  for (const p of store.projects()) {
+    try { if (existsSync(p.dir)) recoverApplying(store, { id: p.id, dir: p.dir }); } catch { /* shown as before; the next apply reports it */ }
+  }
   const me = () => store.setting('name') || userInfo().username || 'you';
 
   // ---- jobs: one at a time; the analysis of a change set waits for a running job --------------------------------
@@ -329,9 +341,11 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, { ok: true });
       }
       case '/remove': {
-        if (c.id === def.id) throw new HttpError(409, 'The folder the app was started in stays in the list.');
+        // Only off the list: the folder and its files stay.
         store.removeProject(c.id);
         contexts.delete(c.id);
+        setHidden([...hidden(), c.dir]);
+        if (def?.id === c.id) def = null;
         return send(res, 200, { ok: true });
       }
       default: throw new HttpError(404, 'Not found.');
@@ -348,6 +362,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       if (!dir.startsWith(userInfo().homedir + sep)) throw new HttpError(400, 'New folders are created inside your home folder only.');
       mkdirSync(dir, { recursive: true });
     } else if (!statSync(dir).isDirectory()) throw new HttpError(400, 'This is a file, not a folder.');
+    setHidden(hidden().filter((d) => d !== dir));
     const p = store.addProject(dir, str(b.name, 'name', 120)?.trim() || basename(dir));
     store.event(p.id, me(), 'project.added', `Project "${p.name}" added (${dir}).`);
     return project(p.id).summary();
@@ -381,6 +396,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         if (!sameToken(cookie(req, 'ds_sync_studio') ?? url.searchParams.get('t') ?? undefined, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
         const pm = /^\/files\/p\/([^/]+)\/(.+)$/.exec(path);
         if (pm) return serveFile(res, decodeURIComponent(pm[2]!), project(pm[1]!).out, REPORT_CSP);
+        if (!def) throw new HttpError(404, 'Not found.');
         return serveFile(res, decodeURIComponent(path.slice('/files/'.length)), def.out, REPORT_CSP);
       }
       // Figma's renders of a component, for <img> tags (which send the cookie, not the header).
@@ -419,9 +435,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       }
       const pm = /^\/api\/projects\/([^/]+)(\/.*)$/.exec(path);
       if (pm) return await projectRoute(project(pm[1]!), pm[2]!, req, res, url);
-      if (LEGACY.has(path)) return await projectRoute(def, path.slice('/api'.length), req, res, url);
+      if (LEGACY.has(path)) {
+        if (!def) throw new HttpError(404, 'No project for the folder the app was started in. Use /api/projects/<id>/….');
+        return await projectRoute(def, path.slice('/api'.length), req, res, url);
+      }
 
-      if (req.method === 'GET' && path === '/api/projects') return send(res, 200, { home: def.id, projects: store.projects().map((p) => project(p.id).summary()) });
+      if (req.method === 'GET' && path === '/api/projects') return send(res, 200, { home: def?.id ?? null, projects: store.projects().map((p) => project(p.id).summary()) });
       if (req.method === 'GET' && path === '/api/activity') {
         const names = new Map(store.projects().map((p) => [p.id, project(p.id).name()]));
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
@@ -482,9 +501,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   const url = `http://127.0.0.1:${port}/#t=${token}`;
   if (o.open) openBrowser(url);
 
+  let closed = false;
   return {
-    url, port, token, runner, store, projectId: def.id,
+    url, port, token, runner, store, projectId: def?.id ?? null,
     close: async () => {
+      if (closed) return; // a second close (tests, Ctrl-C twice) does nothing
+      closed = true;
       runner.stop();
       storybook.stop();
       server.closeAllConnections();

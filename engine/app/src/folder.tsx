@@ -1,5 +1,6 @@
 // A folder field with Choose…: the system's folder dialog (Finder on a Mac) opened by the app's server, and where there is
 // none, the app's own folder browser. Typing the path still works.
+import { Text } from '@wix/design-system';
 import { useEffect, useState } from 'react';
 
 import { api, post } from './api.ts';
@@ -24,7 +25,7 @@ export function FolderField({ label = 'Folder', value, onValue, placeholder, sup
   return (
     <div className={`folder-field ${className ?? ''}`}>
       <TextField className="grow" label={label} value={value} onValue={onValue} placeholder={placeholder} supporting={supporting} error={error} icon="folder" autoFocus={autoFocus} onEnter={onEnter} />
-      <Button kind="tonal" icon="folder_open" onClick={() => void choose()} disabled={busy}>{busy ? 'Choosing…' : 'Choose…'}</Button>
+      <span className="folder-choose"><Button kind="tonal" size="medium" icon="folder_open" onClick={() => void choose()} disabled={busy}>{busy ? 'Choosing…' : 'Choose…'}</Button></span>
       <FolderBrowser start={browse} onClose={() => setBrowse(undefined)} onPick={(d) => { onValue(d); setBrowse(undefined); }} />
     </div>
   );
@@ -41,11 +42,10 @@ function FolderBrowser({ start, onClose, onPick }: { start?: string; onClose: ()
     void api<Listing>(`/api/folders?dir=${encodeURIComponent(at)}`).then(setList).catch(() => setList({ dir: at, parent: null, home: at, folders: [] }));
   }, [at]);
   return (
-    <Dialog open={start !== undefined} onClose={onClose} icon="folder_open" headline="Choose a folder"
-      actions={<><Button kind="text" onClick={onClose}>Cancel</Button><Button onClick={() => list && onPick(list.dir)} disabled={!list}>Use this folder</Button></>}>
+    <Dialog open={start !== undefined} onClose={onClose} headline="Choose a folder" primary={{ label: 'Use this folder', onClick: () => list && onPick(list.dir), disabled: !list }}>
       {!list ? <Loading /> : (
         <div className="stack">
-          <p className="body-medium mono break">{list.dir}</p>
+          <Text size="small" className="mono break">{list.dir}</Text>
           <div className="row wrap">
             <Button kind="text" icon="arrow_upward" onClick={() => list.parent && setAt(list.parent)} disabled={!list.parent}>Up</Button>
             <Button kind="text" icon="home" onClick={() => setAt(list.home)}>Home</Button>
@@ -53,7 +53,7 @@ function FolderBrowser({ start, onClose, onPick }: { start?: string; onClose: ()
           <ul className="folder-list">
             {list.folders.length ? list.folders.map((f) => (
               <li key={f}><button type="button" onClick={() => setAt(`${list.dir}/${f}`)}><Icon name="folder" size={20} /><span className="ellipsis">{f}</span><Icon name="chevron_right" size={18} /></button></li>
-            )) : <li className="body-small muted">No folders inside.</li>}
+            )) : <li><Text size="small" secondary>No folders inside.</Text></li>}
           </ul>
         </div>
       )}

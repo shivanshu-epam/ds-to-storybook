@@ -4,6 +4,20 @@ All notable changes to ds-sync. The CLI (npm package `@shivanshu.mathur/ds-sync`
 
 ## Unreleased
 
+### A calmer app: one project at a time, a first run, on the Wix Design System
+
+- **Navigation.** The left menu has **Projects** and **Screens** only. A project has a header (name, folder · source, one status, **Run everything**, **More**) and one row of tabs: **Overview · Changes · Components · Quality · Activity · Integrations · Settings**. Before, the rail mixed project pages into every page and quietly acted on a "home" project the page never named. Settings and the theme are in the avatar menu.
+- **Where pages went.** Sync's *what changed in Figma* and AI proposals ("Suggested by AI") are in **Changes**; Jobs and the sync history are one list in **Activity**; Drupal, the agents card and the agent test are in **Integrations**; Setup is the project's **Settings** tab. Old links (`sync`, `jobs`, `drupal`, `ai`, `agents`, `setup`) lead there.
+- **One status everywhere:** Not set up, Working…, *n* to review, Needs attention (a check or the last build failed), Ready. Red only for real failures. "Waiting" counts the same on every page: undecided items of a change set open for review.
+- **Plain names:** Coverage, Story tests, Visual match, Usage docs, Layer match (was Complete, Works, Looks right, Sourced, Matches Figma); What the fixer learned (was Brain); Estimate (was Plan). Checks show %; a subtitle per page replaces the ⓘ icons.
+- **Overview** leads with **Next step** (one button, from the project's state), then the checks as % bars, the last jobs and Storybook. **Quality** shows a summary, then each check folded.
+- **First run.** A start page with the logo, a **Welcome** with three ways to start (Figma design system, one Figma screen, a website), one **New project** wizard (what you have → source → where → create) shared by Projects and Screens, and a **Get started** checklist on a new project's Overview that ticks itself.
+- **The start folder is optional.** `ds-sync studio` lists the folder it started in only when it has `ds-sync.config.json`, so a first run opens on Welcome. Any project can be removed from the list (the folder stays), and a removed folder stays off the list when the app starts there again, until added by hand (`registerCwd` in `startStudio`; tests keep `always`).
+- **A stuck "Applying" can't happen any more.** Applying a change set always ends applied or failed with the reason (the old export is put back), and the app repairs one left "applying" when it starts. A failed job shows the last error lines instead of "exit code 1".
+- **Wix Design System** (`@wix/design-system`, MIT): its components, Business Manager light and dark themes, and Madefor (OFL), bundled, so the page still loads nothing from the internet. React 18 (Wix supports 16–18). Icons stay Material Symbols (Apache-2.0): Wix's icon package has no open licence. Material Web, Roboto and the colour picker are gone.
+- **The new logo** in the sidebar, the start and Welcome pages, and the favicon.
+- **Figma plugin:** Wix's colours (light and dark) and Madefor, inlined by `npm run plugin-theme` in `engine/app` (replaces `m3-tokens`).
+
 ### No design system yet: from Figma screens or a website, and Google's palette
 
 - **Figma screens → components** (plugin, new **Components** tab): finds the parts the screens repeat (same layer structure, two or more times), groups their looks into variants (Primary, Secondary, Outline, Ghost, Danger… and Small / Medium / Large), guesses a name when the layers have none, and on the designer's say makes real component sets with a Label property on a page **Components (ds-sync)**; optionally swaps the screens' layers for instances. Then the normal export.

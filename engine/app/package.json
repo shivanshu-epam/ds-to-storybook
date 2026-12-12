@@ -1,25 +1,25 @@
 {
   "name": "ds-sync-app",
   "private": true,
-  "description": "The ds-sync app (Material 3). Built into ../studio/app/ and served by `ds-sync studio`; nothing here is installed by npm users.",
+  "description": "The ds-sync app (Wix Design System). Built into ../studio/app/ and served by `ds-sync studio`; nothing here is installed by npm users.",
   "type": "module",
   "scripts": {
-    "tokens": "node scripts/m3-tokens.mjs",
-    "build": "node scripts/m3-tokens.mjs && tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build",
     "watch": "vite build --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "plugin-theme": "node scripts/plugin-theme.mjs"
   },
   "dependencies": {
-    "@fontsource/roboto": "5.3.1",
+    "@fontsource-variable/wix-madefor-display": "5.3.1",
+    "@fontsource-variable/wix-madefor-text": "5.3.1",
     "@material-symbols/svg-400": "0.50.0",
-    "@material/material-color-utilities": "0.4.0",
-    "@material/web": "2.5.0",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "@wix/design-system": "1.362.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
+    "@types/react": "18.3.27",
+    "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "6.3.1",
     "typescript": "5.9.3",
     "vite": "8.4.1"

@@ -1,22 +1,48 @@
-// A small hash router: #/ (dashboard), #/settings, #/p/<project>/<screen>/<detail>.
+// A small hash router.
+//   #/            Projects (Welcome when there are none)      #/screens   Screens      #/settings   Settings
+//   #/new         New project (?from=figma|screen|website)
+//   #/p/<id>/<tab>/<detail>   a project's tab: overview, changes, components, quality, activity, integrations, settings
+// Older links (sync, jobs, drupal, ai, agents, setup, and project pages without a project) lead to where those things are now.
 import { useSyncExternalStore } from 'react';
 
-export interface Route { screen: string; project?: string; detail?: string; query: URLSearchParams }
+export const TABS = ['overview', 'changes', 'components', 'quality', 'activity', 'integrations', 'settings'] as const;
+export type ProjectTab = typeof TABS[number];
 
-function parse(hash: string): Route {
+export interface Route { screen: string; project?: string; tab?: ProjectTab; detail?: string; query: URLSearchParams }
+
+/** Where the pages of earlier versions went. */
+const MOVED: Record<string, ProjectTab> = { sync: 'changes', jobs: 'activity', drupal: 'integrations', ai: 'integrations', agents: 'integrations', setup: 'settings' };
+const GLOBAL = new Set(['', 'screens', 'settings', 'new']);
+
+function parse(hash: string): { route: Route; redirect?: string } {
   const [path = '', q = ''] = hash.replace(/^#\/?/, '').split('?');
   const query = new URLSearchParams(q);
-  // The link `ds-sync studio` prints (#t=…) opens the dashboard; initToken() then removes the token from the address.
-  if (path.startsWith('t=')) return { screen: 'dashboard', query };
+  // The link `ds-sync studio` prints (#t=…) opens Projects; initToken() then removes the token from the address.
+  if (path.startsWith('t=')) return { route: { screen: 'dashboard', query } };
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
-  if (parts[0] === 'p' && parts[1]) return { project: parts[1], screen: parts[2] ?? 'overview', detail: parts[3], query };
-  return { screen: parts[0] ?? 'dashboard', query };
+  if (parts[0] === 'p' && parts[1]) {
+    const raw = parts[2] ?? 'overview';
+    const tab = (TABS as readonly string[]).includes(raw) ? raw as ProjectTab : MOVED[raw];
+    if (!tab) return { route: { screen: 'project', project: parts[1], tab: 'overview', query }, redirect: href(parts[1], 'overview') };
+    const route: Route = { screen: 'project', project: parts[1], tab, detail: tab === raw ? parts[3] : undefined, query };
+    return tab === raw ? { route } : { route, redirect: href(parts[1], tab) };
+  }
+  const first = parts[0] ?? '';
+  if (!GLOBAL.has(first)) return { route: { screen: 'dashboard', query }, redirect: '#/' };
+  return { route: { screen: first || 'dashboard', query } };
 }
-let route = parse(location.hash);
+
+function read(): Route {
+  const { route, redirect } = parse(location.hash);
+  if (redirect && redirect !== location.hash) history.replaceState(null, '', `${location.pathname}${redirect}`);
+  return route;
+}
+let route = read();
 const subs = new Set<() => void>();
-window.addEventListener('hashchange', () => { route = parse(location.hash); subs.forEach((f) => f()); });
+window.addEventListener('hashchange', () => { route = read(); subs.forEach((f) => f()); });
 
 export const useRoute = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => route);
-export const href = (project: string | undefined, screen = 'overview', detail?: string) =>
-  project ? `#/p/${encodeURIComponent(project)}/${screen}${detail ? `/${encodeURIComponent(detail)}` : ''}` : `#/${screen === 'dashboard' ? '' : screen}`;
+export function href(project: string, tab: ProjectTab = 'overview', detail?: string): string {
+  return `#/p/${encodeURIComponent(project)}/${tab}${detail ? `/${encodeURIComponent(detail)}` : ''}`;
+}
 export const go = (to: string) => { location.hash = to.replace(/^#/, ''); };

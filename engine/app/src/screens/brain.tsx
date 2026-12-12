@@ -1,8 +1,8 @@
-// The brain behind Check & fix: which fix strategy it tried for each kind of difference, what the next measurement
+// What the fixer learned (the "brain" behind Check & fix): which fix strategy it tried for each kind of difference, what the next measurement
 // showed, and what it learned. It learns per project (.ds-sync/brain) and starts from the counts ds-sync ships.
 import { useApi, useApp } from '../store.tsx';
 import { Button, Card, Empty, Status, Tag } from '../ui.tsx';
-import { runJob } from './overview.tsx';
+import { runJob } from './run.tsx';
 
 interface ArmRow { arm: string; title: string; tried: number; kept: number; rate: number }
 interface Learned { signature: string; what: string; best: string; rate: number; tries: number }
@@ -28,10 +28,10 @@ export function BrainSection({ id }: { id: string }) {
   const { data } = useApi<BrainInfo>(`/api/projects/${id}/brain`);
   const { toast, job } = useApp();
   if (!data) return null;
-  const tip = 'For each kind of difference, the brain picks a fix strategy from what worked before, keeps a fix only when the next measurement confirms it, and remembers the result. Counts only: no model is trained.';
+  const tip = 'For each kind of difference, the fixer picks a fix strategy from what worked before, keeps a fix only when the next measurement confirms it, and remembers the result. Counts only: no model is trained.';
   if (!data.episodes) {
     return (
-      <Card title="What the fix loop learned" icon="science" tip={tip}>
+      <Card title="What the fixer learned" icon="science" tip={tip}>
         <Empty icon="science" title="Nothing learned yet">Check & fix tries a strategy for each difference and learns from what the next measurement shows.{data.prior ? ' It starts from the counts ds-sync ships.' : ''}</Empty>
       </Card>
     );
@@ -39,7 +39,7 @@ export function BrainSection({ id }: { id: string }) {
   const kept = data.outcomes.kept ?? 0;
   const runs = data.rounds.filter((r) => r.round > 0);
   return (
-    <Card title="What the fix loop learned" icon="science" tip={tip}
+    <Card title="What the fixer learned" icon="science" tip={tip}
       actions={<Status tone="info" icon="science">{data.episodes.toLocaleString()} attempts · {pct(kept / data.episodes)} kept</Status>}>
       <p className="body-small muted">
         {Object.entries(data.outcomes).map(([k, n]) => `${n.toLocaleString()} ${OUTCOME[k] ?? k}`).join(' · ')}

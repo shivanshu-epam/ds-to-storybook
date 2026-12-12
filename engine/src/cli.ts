@@ -392,7 +392,7 @@ async function main() {
       if (!values['no-open']) openBrowser(running);
       return;
     }
-    const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log });
+    const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log, registerCwd: 'if-configured' });
     recordRunning(studioHome(), { port: studio.port, token: studio.token, pid: process.pid, folder });
     process.once('exit', () => clearRunning(studioHome()));
     process.stdout.write(`ds-sync studio ${VERSION}\n\n  Open: ${studio.url}\n\n  Folder: ${folder}\n  Stop: Ctrl-C (also stops the Storybook it started)\n`);

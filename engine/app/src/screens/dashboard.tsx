@@ -1,106 +1,15 @@
-// Projects: every design system kept in sync on this computer, as cards (where each stands, its quality at a glance),
-// the totals across them, and what happened recently.
+// Projects: one row per project (what it is, where it stands, how close it matches its source, its last run), New
+// project, and recent activity in a side panel. With no projects yet: the Welcome page.
+import { Heading, Table, Text } from '@wix/design-system';
 import { useEffect, useState } from 'react';
 
 import { api, post, type EventRow, type ProjectSummary } from '../api.ts';
-import { go, href, useRoute } from '../router.ts';
+import { go, href } from '../router.ts';
+import { useProjectLabel } from '../shell.tsx';
+import { layerMatch, sourceOf } from '../status.ts';
 import { useApi, useApp } from '../store.tsx';
-import {
-  ago, Banner, Button, Dialog, Empty, GATE_NAMES, Icon, type IconName, JOB_NAMES, Loading, PageHeader, plural, PROJECT_STATUS, Status, Switch, TextField, type Tone,
-} from '../ui.tsx';
-import { GateRing, Pipeline, type Stage } from '../viz.tsx';
-import { FolderField } from '../folder.tsx';
-
-/** Where a project stands, as the way a change travels: Figma → review → last sync → code. */
-export function stagesOf(p: ProjectSummary, short = false): Stage[] {
-  const setUp = p.status !== 'not-set-up';
-  const cs = p.changeSet;
-  return [
-    { icon: p.website ? 'language' : p.screen ? 'web' : 'figma_file', label: p.website ? 'Website' : p.screen ? 'Figma screen' : 'Figma', value: p.fileName ?? (short ? 'Not yet' : 'Not connected'), state: p.fileName ? 'done' : 'idle', href: setUp ? undefined : href(p.id, 'setup') },
-    {
-      icon: 'fact_check', label: 'Review', href: cs ? href(p.id, 'changes', cs.id) : undefined,
-      value: !setUp ? '—' : cs?.status === 'analysing' ? 'Comparing…' : cs?.status === 'applying' ? 'Applying…' : p.pending ? `${p.pending} waiting`
-        : cs?.status === 'open' && cs.approved ? (short ? 'To apply' : 'Ready to apply') : short ? 'Clear' : 'Nothing waiting',
-      state: !setUp ? 'idle' : cs?.status === 'analysing' || cs?.status === 'applying' ? 'working' : p.pending || (cs?.status === 'open' && cs.approved) ? 'attention' : 'done',
-    },
-    {
-      icon: 'check_circle', label: 'Last sync', value: p.baseline ? ago(p.baseline) : 'Never', hint: p.drift ? `${p.drift} rejected` : undefined,
-      state: p.baseline ? (p.drift ? 'attention' : 'done') : 'idle',
-    },
-    {
-      icon: 'code', label: 'Code', href: p.failedJob ? href(p.id, 'jobs') : undefined,
-      value: p.failedJob ? `${short ? 'Job' : JOB_NAMES[p.failedJob.name] ?? p.failedJob.name} failed` : p.components ? (short ? `${p.components} comp.` : plural(p.components, 'component')) : short ? 'Not yet' : 'Not generated yet',
-      state: p.failedJob ? 'error' : p.components ? 'done' : 'idle',
-    },
-  ];
-}
-
-function ProjectCard({ p }: { p: ProjectSummary }) {
-  const s = PROJECT_STATUS[p.status];
-  const to = p.status === 'not-set-up' ? href(p.id, 'setup') : p.pending ? href(p.id, 'changes', p.changeSet?.id) : href(p.id);
-  const passing = p.gates.filter((g) => g.status === 'pass').length;
-  return (
-    <article className="card project-card wide" onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) go(to); }}>
-      <div className="pc-head">
-        <span className="card-icon"><Icon name={p.website ? 'language' : p.screen ? 'web' : 'folder'} /></span>
-        <div className="grow min0">
-          <h2 className="title-large ellipsis"><a className="row-link" href={to}>{p.name}</a></h2>
-          <p className="body-small muted ellipsis mono" title={p.dir}>{p.dir}</p>
-        </div>
-        <Status tone={s.tone} icon={s.icon}>{p.pending ? `${p.pending} to review` : s.label}</Status>
-      </div>
-      <div className="pc-body">
-        <div className="pc-flow"><Pipeline stages={stagesOf(p)} label={`${p.name}: where it stands`} /></div>
-        <div className="pc-gates" aria-label={`${p.name}: quality gates`}>
-          {p.gates.length ? p.gates.map((g) => (
-            <span key={g.id} className="gate-mini" title={`${GATE_NAMES[g.id] ?? g.title}: ${g.value}`}>
-              <GateRing status={g.status} value={g.value} label={GATE_NAMES[g.id] ?? g.title} size={44} />
-              {GATE_NAMES[g.id] ?? g.title}
-            </span>
-          )) : <span className="body-small muted row"><Icon name="quality" size={16} /> No quality results yet: open it and press Run everything.</span>}
-        </div>
-      </div>
-      <div className="pc-foot">
-        <span className="pc-fact"><Icon name="components" size={16} /><b>{p.components}</b> components</span>
-        <span className="pc-fact"><Icon name="pending" size={16} /><b>{p.pending}</b> waiting for review</span>
-        <span className="pc-fact"><Icon name="quality" size={16} /><b>{p.gates.length ? `${passing}/${p.gates.length}` : '—'}</b> gates passing</span>
-        <span className="pc-fact" title="Changes rejected in review: Figma and the code differ there on purpose"><Icon name="warning" size={16} /><b>{p.drift ?? 0}</b> drift</span>
-        <span className="grow" />
-        <span className="pc-fact"><Icon name={p.plugin ? 'plugin' : 'link_off'} size={16} />{p.plugin ? `Plugin paired · ${p.plugin}` : 'Plugin not paired'}</span>
-      </div>
-    </article>
-  );
-}
-
-function AddProject({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { toast, refresh } = useApp();
-  const [dir, setDir] = useState('');
-  const [name, setName] = useState('');
-  const [create, setCreate] = useState(false);
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      const p = await post<ProjectSummary>('/api/projects', { dir: dir.trim(), name: name.trim() || undefined, create });
-      toast(`Added ${p.name}.`);
-      refresh();
-      onClose();
-      setDir(''); setName(''); setCreate(false);
-      go(p.status === 'not-set-up' ? href(p.id, 'setup') : href(p.id));
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
-  };
-  return (
-    <Dialog open={open} onClose={onClose} icon="add" headline="Add a project"
-      actions={<><Button kind="text" onClick={onClose}>Cancel</Button><Button onClick={() => void add()} disabled={busy || !dir.trim()}>Add</Button></>}>
-      <p className="body-medium muted">A design system's folder: an existing repository, or an empty folder.</p>
-      <FolderField label="Folder" value={dir} onValue={setDir} placeholder="/Users/you/design-system" error={error} supporting="Choose… opens your folders; or type the full path." onEnter={() => void add()} />
-      <TextField label="Name (optional)" value={name} onValue={setName} supporting="Default: the folder's name." />
-      <Switch selected={create} onChange={setCreate} label="Create the folder if it does not exist (inside your home folder)" />
-    </Dialog>
-  );
-}
+import { ago, Banner, Button, folderName, Icon, type IconName, JOB_NAMES, JOB_STATUS, Loading, PageHeader, PROJECT_STATUS, Status, type Tone } from '../ui.tsx';
+import { SourceCards } from './new-project.tsx';
 
 /** What each kind of event looks like in the feed. */
 function look(type: string, message: string): { icon: IconName; tone: Tone } {
@@ -120,21 +29,21 @@ const day = (t: number) => {
 };
 
 export function Feed({ events, max = 14, showProject = true }: { events: EventRow[]; max?: number; showProject?: boolean }) {
-  if (!events.length) return <p className="body-medium muted">Nothing yet.</p>;
+  if (!events.length) return <Text size="small" secondary>Nothing yet.</Text>;
   let last = '';
   return (
-    <ol className="feed">
+    <ol className="history">
       {events.slice(0, max).flatMap((e) => {
         const l = look(e.type, e.message);
         const d = day(e.at);
-        const head = d !== last ? [<li key={`d${e.id}`} className="feed-day" aria-hidden="true">{d}</li>] : [];
+        const head = d !== last ? [<li key={`d${e.id}`} className="history-day"><Text size="tiny" weight="bold" secondary>{d}</Text></li>] : [];
         last = d;
         return [...head, (
-          <li key={e.id}>
-            <span className={`feed-icon ${l.tone}`}><Icon name={l.icon} /></span>
-            <div className="min0">
-              <p className="body-medium clamp">{e.message}</p>
-              <p className="body-small muted">{e.actor}{showProject && e.project ? ` · ${e.project}` : ''} · {ago(e.at)}</p>
+          <li key={e.id} className="history-row">
+            <span className={`history-icon ${l.tone}`}><Icon name={l.icon} size={18} /></span>
+            <div className="grow min0">
+              <Text size="small" tagName="p" className="clamp">{e.message}</Text>
+              <Text size="tiny" secondary tagName="p">{e.actor}{showProject && e.project ? ` · ${e.project}` : ''} · {ago(e.at)}</Text>
             </div>
           </li>
         )];
@@ -143,9 +52,9 @@ export function Feed({ events, max = 14, showProject = true }: { events: EventRo
   );
 }
 
-/** Recent activity in a side drawer: opened from the page header, scrolls inside itself. */
+/** Recent activity across projects, in a side panel. */
 function ActivityDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data } = useApi<EventRow[]>('/api/activity');
+  const { data } = useApi<EventRow[]>(open ? '/api/activity' : null);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -157,9 +66,9 @@ function ActivityDrawer({ open, onClose }: { open: boolean; onClose: () => void 
       <div className={`scrim${open ? ' open' : ''}`} onClick={onClose} aria-hidden="true" />
       <aside className={`drawer${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-label="Recent activity" hidden={!open}>
         <header className="drawer-head">
-          <span className="card-icon"><Icon name="history" /></span>
-          <h2 className="title-large grow">Recent activity</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
+          <Heading size="medium" as="h2">Recent activity</Heading>
+          <span className="grow" />
+          <button type="button" className="icon-plain" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         </header>
         <div className="drawer-body">{data ? <Feed events={data} max={100} /> : <Loading />}</div>
       </aside>
@@ -179,29 +88,92 @@ function LauncherHint() {
   const create = async () => { try { await post('/api/launcher'); toast('Saved on your Desktop. Double-click it next time to open ds-sync.'); setShow(false); } catch (e) { toast((e as Error).message); } };
   const later = () => { localStorage.setItem('ds-sync.launcherHint', 'no'); setShow(false); };
   return (
-    <Banner tone="info" icon="desktop" action={<><Button kind="text" onClick={later}>Not now</Button><Button kind="tonal" icon="desktop" onClick={() => void create()}>Create on Desktop</Button></>}>
-      <b>Next time, open ds-sync with a double-click.</b> A file on your Desktop starts this app, no terminal needed.
+    <Banner tone="info" title="Next time, open ds-sync with a double-click" action={<><Button kind="text" onClick={later}>Not now</Button><Button kind="tonal" icon="desktop" onClick={() => void create()}>Create on Desktop</Button></>}>
+      A file on your Desktop starts this app, no terminal needed.
     </Banner>
   );
 }
 
-export function Dashboard() {
-  const { projects } = useApp();
-  const route = useRoute();
-  const [adding, setAdding] = useState(false);
-  useEffect(() => { if (route.query.get('add')) { setAdding(true); history.replaceState(null, '', `${location.pathname}#/`); } }, [route]);
-  const [activity, setActivity] = useState(false);
+/** The first page of a new install: what ds-sync does, and the three ways to start. */
+export function Welcome() {
   return (
-    <>
-      <PageHeader title="Projects" tip="Design systems this app keeps in sync with Figma, on this computer." actions={<><Button kind="outlined" icon="history" onClick={() => setActivity(true)}>Recent activity</Button><Button icon="add" onClick={() => setAdding(true)}>Add project</Button></>} />
-      <LauncherHint />
-      {!projects ? <Loading /> : projects.length === 0 ? (
-        <Empty icon="folder_open" title="No projects yet" action={<Button icon="add" onClick={() => setAdding(true)}>Add project</Button>}>Add a design system's folder to start.</Empty>
-      ) : (
-        <div className="project-list">{projects.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
-      )}
+    <div className="welcome">
+      <img src="/assets/brand/logo-192.png" alt="" width={96} height={96} />
+      <Heading size="extraLarge" as="h1">Turn Figma into a tested Storybook</Heading>
+      <Text size="medium" secondary tagName="p" className="welcome-sub">
+        ds-sync generates React or Web Components and their stories from your design, checks every layer against it, fixes what differs, and keeps them in sync when the design changes.
+      </Text>
+      <Text weight="bold" tagName="p" className="welcome-q">What do you have?</Text>
+      <SourceCards onPick={(s) => go(`#/new?from=${s}`)} />
+      <Text size="small" secondary tagName="p">Already have a ds-sync folder? <a href="#/new?from=folder">Add it</a>.</Text>
+    </div>
+  );
+}
+
+type Row = ProjectSummary & { label: string };
+
+export function Dashboard() {
+  const { projects, job, jobProject } = useApp();
+  const label = useProjectLabel();
+  const [activity, setActivity] = useState(false);
+  if (!projects) return <Loading />;
+  if (projects.length === 0) return <Welcome />;
+  const rows: Row[] = projects.map((p) => ({ ...p, label: label(p) }));
+  const open = (p: ProjectSummary) => go(p.status === 'not-set-up' ? href(p.id, 'settings') : p.pending ? href(p.id, 'changes', p.changeSet?.id) : href(p.id));
+  const columns = [
+    {
+      title: 'Project', width: '38%', render: (p: Row) => (
+        <span className="project-cell">
+          <span className="source-icon small"><Icon name={sourceOf(p).icon} size={18} /></span>
+          <span className="min0">
+            <Text weight="bold" ellipsis>{p.label}</Text>
+            <Text size="tiny" secondary ellipsis title={p.dir}>{sourceOf(p).label}{p.fileName ? ` · ${p.fileName}` : ''} · {folderName(p.dir)}</Text>
+          </span>
+        </span>
+      ),
+    },
+    {
+      title: 'Status', width: '18%', render: (p: Row) => {
+        const st = PROJECT_STATUS[p.status];
+        const working = job?.status === 'running' && jobProject === p.id;
+        return working ? <Status tone="info" icon="hourglass">Working…</Status> : <Status tone={p.pending ? 'warning' : st.tone} icon={st.icon}>{p.pending ? `${p.pending} to review` : st.label}</Status>;
+      },
+    },
+    {
+      title: 'Layer match', width: '14%', render: (p: Row) => {
+        const m = layerMatch(p);
+        return m === null ? <Text size="small" secondary>—</Text> : <span className={`pct ${m === 100 ? 'success' : ''}`}><Text size="small" weight="bold">{m}%</Text></span>;
+      },
+    },
+    { title: 'Components', width: '12%', render: (p: Row) => <Text size="small">{p.components ? p.components.toLocaleString() : '—'}</Text> },
+    {
+      title: 'Last run', width: '18%', render: (p: Row) => {
+        if (!p.lastJob) return <Text size="small" secondary>Never</Text>;
+        const st = JOB_STATUS(p.lastJob.status);
+        return (
+          <span className="min0">
+            <Text size="small" ellipsis>{JOB_NAMES[p.lastJob.name] ?? p.lastJob.name}</Text>
+            <Text size="tiny" secondary={st.tone !== 'error'} skin={st.tone === 'error' ? 'error' : 'standard'}>{st.label}{p.lastJob.ended ? ` · ${ago(p.lastJob.ended)}` : ''}</Text>
+          </span>
+        );
+      },
+    },
+  ];
+  return (
+    <div className="page">
+      <PageHeader title="Projects" subtitle="Each project is a Storybook kept in step with its design." actions={<>
+        <Button kind="tonal" size="medium" icon="history" onClick={() => setActivity(true)}>Recent activity</Button>
+        <Button size="medium" icon="add" href="#/new">New project</Button>
+      </>} />
+      <div className="stack">
+        <LauncherHint />
+        <div className="table-card">
+          <Table data={rows} columns={columns} onRowClick={(p: Row) => open(p)} rowVerticalPadding="medium" showSelection={false}>
+            <Table.Content />
+          </Table>
+        </div>
+      </div>
       <ActivityDrawer open={activity} onClose={() => setActivity(false)} />
-      <AddProject open={adding} onClose={() => setAdding(false)} />
-    </>
+    </div>
   );
 }

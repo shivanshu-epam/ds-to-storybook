@@ -1,39 +1,56 @@
 /*
- * Material 3 tokens that do not depend on the seed colour (m3.material.io): typeface, type scale, shape, elevation,
- * state layers and motion. Shared by the app and the Figma plugin (inlined there by scripts/m3-tokens.mjs).
+ * The app's own tokens, on top of Wix's (Business Manager theme, light and dark). Wix gives the colours, type, radii
+ * and shadows; these name what the app uses them for, plus what Wix has no token for: the colours of change kinds
+ * (added, API, variants…) and the chart series.
  */
 :root {
-  --md-ref-typeface-brand: Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --md-ref-typeface-plain: Roboto, Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --ds-font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ds-font: var(--wds-font-family-default, Madefor, 'Helvetica Neue', Helvetica, Arial, sans-serif);
+  --ds-font-display: var(--wds-font-family-display, 'Madefor Display', Madefor, 'Helvetica Neue', Arial, sans-serif);
+  --ds-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Type scale: size / line height / weight / tracking */
-  --md-sys-typescale-display-small-size: 36px; --md-sys-typescale-display-small-line-height: 44px;
-  --md-sys-typescale-headline-large-size: 32px; --md-sys-typescale-headline-large-line-height: 40px;
-  --md-sys-typescale-headline-medium-size: 28px; --md-sys-typescale-headline-medium-line-height: 36px;
-  --md-sys-typescale-headline-small-size: 24px; --md-sys-typescale-headline-small-line-height: 32px;
-  --md-sys-typescale-title-large-size: 22px; --md-sys-typescale-title-large-line-height: 28px;
-  --md-sys-typescale-title-medium-size: 16px; --md-sys-typescale-title-medium-line-height: 24px; --md-sys-typescale-title-medium-weight: 500;
-  --md-sys-typescale-title-small-size: 14px; --md-sys-typescale-title-small-line-height: 20px; --md-sys-typescale-title-small-weight: 500;
-  --md-sys-typescale-body-large-size: 16px; --md-sys-typescale-body-large-line-height: 24px;
-  --md-sys-typescale-body-medium-size: 14px; --md-sys-typescale-body-medium-line-height: 20px;
-  --md-sys-typescale-body-small-size: 12px; --md-sys-typescale-body-small-line-height: 16px;
-  --md-sys-typescale-label-large-size: 14px; --md-sys-typescale-label-large-line-height: 20px; --md-sys-typescale-label-large-weight: 500;
-  --md-sys-typescale-label-medium-size: 12px; --md-sys-typescale-label-medium-line-height: 16px; --md-sys-typescale-label-medium-weight: 500;
-  --md-sys-typescale-label-small-size: 11px; --md-sys-typescale-label-small-line-height: 16px; --md-sys-typescale-label-small-weight: 500;
+  --ds-bg: var(--wds-color-fill-surface-stage, #f7f7f7);
+  --ds-surface: var(--wds-color-fill-surface-default, #fff);
+  --ds-surface-sunken: var(--wds-color-fill-surface-sunken, #f8f6f6);
+  --ds-text: var(--wds-color-text-standard-primary, #151414);
+  --ds-text-2: var(--wds-color-text-standard-secondary, #383838);
+  --ds-muted: var(--wds-color-black-400, #767574);
+  --ds-line: var(--wds-color-black-600, #e8e7e7);
+  --ds-line-strong: var(--wds-color-black-550, #dedede);
+  --ds-primary: var(--wds-color-fill-standard-primary, #2f5dff);
+  --ds-primary-soft: var(--wds-color-blue-500, #eaefff);
+  --ds-primary-text: var(--wds-color-text-primary, #2f5dff);
+  --ds-success: var(--wds-color-green-100, #4b916d);
+  --ds-success-soft: var(--wds-color-green-500, #effae5);
+  --ds-warning: var(--wds-color-yellow-0, #9f6113);
+  --ds-warning-strong: var(--wds-color-yellow-100, #f9ad4d);
+  --ds-warning-soft: var(--wds-color-yellow-500, #fef3e5);
+  --ds-danger: var(--wds-color-red-100, #df3336);
+  --ds-danger-soft: var(--wds-color-red-600, #fcebeb);
+  --ds-radius: var(--wds-border-radius-600, 12px);
+  --ds-radius-sm: var(--wds-border-radius-400, 8px);
+  --ds-shadow: var(--wds-shadow-100);
+  --ds-shadow-raised: var(--wds-shadow-300);
 
-  /* Shape */
-  --md-sys-shape-corner-none: 0; --md-sys-shape-corner-extra-small: 4px; --md-sys-shape-corner-small: 8px;
-  --md-sys-shape-corner-medium: 12px; --md-sys-shape-corner-large: 16px; --md-sys-shape-corner-extra-large: 28px; --md-sys-shape-corner-full: 9999px;
-
-  /* Elevation (shadow part; tonal elevation comes from the surface container roles) */
-  --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
-  --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
-
-  /* State layers and motion */
-  --md-sys-state-hover-opacity: 0.08; --md-sys-state-focus-opacity: 0.1; --md-sys-state-pressed-opacity: 0.1;
-  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --md-sys-motion-duration-short: 150ms; --md-sys-motion-duration-medium: 300ms;
+  /* Change kinds (a review's chips) and chart series. */
+  --ds-kind-added: #4b916d; --ds-kind-added-container: #e4f5e9; --ds-kind-on-added-container: #285a3f;
+  --ds-kind-removed: #c2453f; --ds-kind-removed-container: #fdebea; --ds-kind-on-removed-container: #8a2723;
+  --ds-kind-api: #5a64c8; --ds-kind-api-container: #eceeff; --ds-kind-on-api-container: #343c8f;
+  --ds-kind-variants: #2f8a8c; --ds-kind-variants-container: #dff4f4; --ds-kind-on-variants-container: #175b5d;
+  --ds-kind-styles: #b06d1f; --ds-kind-styles-container: #fdf0df; --ds-kind-on-styles-container: #74430c;
+  --ds-kind-content: #9a4f93; --ds-kind-content-container: #f9e9f7; --ds-kind-on-content-container: #66305f;
+  --ds-kind-docs: #6b7280; --ds-kind-docs-container: #eef0f3; --ds-kind-on-docs-container: #3f4552;
+  --ds-kind-tokens: #b4573a; --ds-kind-tokens-container: #fdebe4; --ds-kind-on-tokens-container: #7a3520;
+  --ds-viz-1: #2f5dff; --ds-viz-2: #4b916d; --ds-viz-3: #f9ad4d; --ds-viz-4: #df3336; --ds-viz-5: #9a4f93; --ds-viz-6: #a8a6a5;
+}
+:root.dark {
+  --ds-muted: var(--wds-color-black-400, #a8a6a5);
+  --ds-kind-added: #8fcaa6; --ds-kind-added-container: #1f3a2a; --ds-kind-on-added-container: #c7ecd4;
+  --ds-kind-removed: #f0a29e; --ds-kind-removed-container: #4a2120; --ds-kind-on-removed-container: #ffd5d2;
+  --ds-kind-api: #aab2ff; --ds-kind-api-container: #2b3068; --ds-kind-on-api-container: #d9dcff;
+  --ds-kind-variants: #8ccfd0; --ds-kind-variants-container: #163e3f; --ds-kind-on-variants-container: #c4eded;
+  --ds-kind-styles: #e9b878; --ds-kind-styles-container: #4a3112; --ds-kind-on-styles-container: #fbdfb8;
+  --ds-kind-content: #dca5d5; --ds-kind-content-container: #45233f; --ds-kind-on-content-container: #f6d6f1;
+  --ds-kind-docs: #b7bcc6; --ds-kind-docs-container: #33373e; --ds-kind-on-docs-container: #dde0e6;
+  --ds-kind-tokens: #eda78e; --ds-kind-tokens-container: #4b2618; --ds-kind-on-tokens-container: #ffd5c6;
+  --ds-viz-1: #82b0ff; --ds-viz-2: #8fcaa6; --ds-viz-3: #f9c47d; --ds-viz-4: #f08a8c; --ds-viz-5: #dca5d5; --ds-viz-6: #767574;
 }

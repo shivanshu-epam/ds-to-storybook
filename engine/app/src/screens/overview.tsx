@@ -1,116 +1,159 @@
-// A project at a glance: the way a change travels (Figma → review → last sync → code → Storybook), the numbers that
-// matter, the four quality gates as rings, and the jobs to run.
-import type { Gate, ProjectState, ProjectSummary } from '../api.ts';
-import { post } from '../api.ts';
-import { go, href } from '../router.ts';
+// A project at a glance: what to do next (one card, one button), the five checks as percentages, the last jobs, and
+// Storybook. A new project also gets a Get started checklist that ticks itself and can be hidden.
+import { Box, Heading, LinearProgressBar, Text } from '@wix/design-system';
+import { useState } from 'react';
+
+import type { Gate, JobRow, ProjectState, ProjectSummary } from '../api.ts';
+import { href } from '../router.ts';
+import { nextStep } from '../status.ts';
 import { useApi, useApp } from '../store.tsx';
-import {
-  ago, Banner, Button, Card, copyText, Empty, folderName, GATE_NAMES, GATE_STATUS, Icon, IconButton, JOB_NAMES, Loading, MetaChip, PageHeader, plural, PROJECT_STATUS, Status,
-} from '../ui.tsx';
-import { GateRing, Pipeline, ratio, type Stage, Stat } from '../viz.tsx';
-import { stagesOf } from './dashboard.tsx';
-import { AgentsCard } from './agents.tsx';
-import { RUN_ALL_HELP } from './run.tsx';
+import { ago, Banner, Button, Card, dur, GATE_HELP, GATE_NAMES, Icon, type IconName, JOB_NAMES, JOB_STATUS, Loading, plural } from '../ui.tsx';
+import { gatePct, gateTone, ratio } from '../viz.tsx';
+import { runJob } from './run.tsx';
 
-export async function runJob(id: string, job: string, options: Record<string, unknown>, toast: (t: string, a?: { label: string; run: () => void }) => void) {
-  try {
-    await post(`/api/projects/${id}/run`, { job, options });
-    toast(`${JOB_NAMES[job] ?? job}: started.`, { label: 'View', run: () => go(href(id, 'jobs')) });
-    return true;
-  } catch (e) { toast((e as Error).message); return false; }
-}
-
-/** A gate: its ring, its name, how many pass, and the first open item. */
-export function GateTile({ g, onClick, on }: { g: Gate; onClick?: () => void; on?: boolean }) {
-  const st = GATE_STATUS(g.status);
+/** One check as a row: its name, a meter and its percentage (or "Not run"). */
+export function CheckMeter({ g, to }: { g: Gate; to: string }) {
+  const pct = gatePct(g.value, g.status);
   const r = ratio(g.value);
+  const tone = gateTone(g.status, g.id);
   const name = GATE_NAMES[g.id] ?? g.title;
   return (
-    <button type="button" className={`gate ${on ? 'on' : ''}`} onClick={onClick} aria-pressed={on} title={(g.details ?? []).join('\n')}>
-      <md-ripple />
-      <GateRing status={g.status} value={g.value} label={name} size={60} />
-      <span className="gate-text">
-        <span className="title-small">{name}</span>
-        <span className="body-small muted">{r ? `${r.n} of ${r.of} ${r.rest}`.trim() : g.value}</span>
-        <Status tone={st.tone} icon={st.icon}>{g.status !== 'pass' && g.open?.length ? `${g.open.length} open` : st.label}</Status>
+    <a className="check-meter" href={to} title={GATE_HELP[g.id] ?? g.title}>
+      <Text size="small" weight="bold" className="check-name">{name}</Text>
+      <span className={`meter ${tone}`}>
+        {pct === null ? <Text size="tiny" secondary>Not run</Text> : <LinearProgressBar value={pct} skin={tone === 'success' ? 'success' : tone === 'error' ? 'standard' : 'premium'} light />}
       </span>
-    </button>
+      <Text size="small" className="num check-pct">{pct === null ? '—' : `${pct}%`}</Text>
+      <Text size="tiny" secondary className="check-of">{r ? `${r.n.toLocaleString()} of ${r.of.toLocaleString()}` : g.status === 'not run' ? '' : g.value}</Text>
+    </a>
   );
 }
 
-export function Overview({ id }: { id: string }) {
-  const { job, jobProject, toast } = useApp();
-  const { data: s, error } = useApi<ProjectState>(`/api/projects/${id}/state`);
-  const { data: sum } = useApi<ProjectSummary>(`/api/projects/${id}/summary`);
-  if (error) return <Banner tone="error">{error}</Banner>;
-  if (!s) return <Loading />;
-  const running = job?.status === 'running';
-  const status = sum ? PROJECT_STATUS[sum.status] : null;
-  const gates = s.quality?.gates ?? [];
-  const stages: Stage[] = sum ? stagesOf(sum) : [];
-  if (stages.length) {
-    stages[0]!.href = href(id, 'setup');
-    stages[2]!.href = href(id, 'sync');
-    stages.push({ icon: 'open_in_new', label: 'Storybook', value: s.storybook ? 'Running' : 'Not running', state: s.storybook ? 'done' : 'idle', href: s.storybook ?? undefined });
-  }
+const HIDE = (id: string) => `ds-sync.get-started.${id}`;
+
+function GetStarted({ p, s }: { p: ProjectSummary; s: ProjectState }) {
+  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE(p.id)) === 'hidden');
+  const [opened, setOpened] = useState(() => localStorage.getItem(`${HIDE(p.id)}.storybook`) === '1');
+  const figma = !p.website && !p.screen;
+  const steps: { done: boolean; title: string; text: string; optional?: boolean; to?: string; action?: string }[] = [
+    { done: p.status !== 'not-set-up', title: 'Connect a source', text: 'A Figma export, a Figma screen or a website.', to: href(p.id, 'settings'), action: 'Connect' },
+    { done: p.components > 0, title: 'Build the Storybook', text: 'Run everything: generate, check, fix and test.' },
+    ...(figma ? [{ done: s.pluginConnections.length > 0, optional: true, title: 'Pair the Figma plugin', text: 'Send changes from Figma without exporting files.', to: href(p.id, 'settings'), action: 'Pair' }] : []),
+    ...(figma ? [{ done: !!s.baseline && !s.baseline.adopted, title: 'Review your first changes', text: 'When the design changes, approve what reaches the code.', to: href(p.id, 'changes'), action: 'Open' }] : []),
+    { done: opened, title: 'Open Storybook', text: 'See the components, their stories and the quality report.' },
+  ];
+  const done = steps.filter((x) => x.done).length;
+  if (hidden || done === steps.length) return null;
+  const hide = () => { localStorage.setItem(HIDE(p.id), 'hidden'); setHidden(true); };
   return (
-    <>
-      <PageHeader
-        title={s.project.name}
-        meta={<>
-          {status && <Status tone={status.tone} icon={status.icon}>{status.label}</Status>}
-          <MetaChip icon="folder" title={`${s.project.dir} (click to copy)`} onClick={() => void copyText(s.project.dir, toast)}>{folderName(s.project.dir)}</MetaChip>
-          {s.figma.export?.fileName && <MetaChip icon={s.figma.export.website ? 'language' : 'figma_file'} title={s.figma.export.website ? 'The website' : 'The Figma file'}>{s.figma.export.fileName}</MetaChip>}
-          <MetaChip icon={s.pluginConnections.length ? 'plugin' : 'link_off'} href={href(id, 'setup')} title={s.pluginConnections[0]?.lastSeen ? `Plugin last seen ${ago(s.pluginConnections[0].lastSeen)}` : 'Pair the Figma plugin'}>
-            {s.pluginConnections.length ? `Plugin · ${plural(s.pluginConnections.length, 'file')}` : 'Plugin not paired'}
-          </MetaChip>
-        </>}
-        actions={<>
-          {s.storybook && <Button kind="tonal" icon="open_in_new" href={s.storybook} target="_blank">Storybook</Button>}
-          <IconButton icon="settings" label="Project setup" href={href(id, 'setup')} />
-        </>}
-      />
-      {!s.config ? (
-        <Card>
-          <Empty icon="link" title="Connect this project to its Figma file" action={<Button icon="upload" href={href(id, 'setup')}>Set up the project</Button>}>
-            Upload the plugin's export, or send it from the plugin. Nothing in the folder changes until you generate.
-          </Empty>
-        </Card>
-      ) : (
-        <div className="stack">
-          {sum?.failedJob && (
-            <Banner tone="error" action={<Button kind="text" href={href(id, 'jobs')}>View</Button>}>
-              <b>{JOB_NAMES[sum.failedJob.name] ?? sum.failedJob.name} failed</b> {ago(sum.failedJob.ended)}.
-            </Banner>
-          )}
-          {stages.length > 0 && <Card><Pipeline stages={stages} label="Where this project stands" /></Card>}
+    <Card title="Get started" subtitle={`${done} of ${steps.length} done`} icon="checklist" actions={<Button kind="text" onClick={hide}>Hide</Button>}>
+      <ol className="checklist">
+        {steps.map((x) => (
+          <li key={x.title} className={x.done ? 'done' : ''}>
+            <span className="check-icon"><Icon name={x.done ? 'check_circle' : 'radio_button_unchecked'} size={20} /></span>
+            <span className="grow min0">
+              <Text size="small" weight="bold">{x.title}{x.optional ? <Text size="tiny" secondary> · optional</Text> : null}</Text>
+              <Text size="tiny" secondary tagName="p">{x.text}</Text>
+            </span>
+            {!x.done && x.title === 'Open Storybook' && s.storybook && <Button kind="text" href={s.storybook} target="_blank" onClick={() => { localStorage.setItem(`${HIDE(p.id)}.storybook`, '1'); setOpened(true); }}>Open</Button>}
+            {!x.done && x.to && <Button kind="text" href={x.to}>{x.action}</Button>}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
 
-          <div className="kpis">
-            <Stat icon="pending" tone={s.changeSet?.pending ? 'warning' : 'neutral'} value={s.changeSet?.pending ?? 0} label="Waiting for review"
-              hint={s.changeSet ? `of ${plural(s.changeSet.items, 'change')}` : 'Nothing from Figma'} href={href(id, 'changes', s.changeSet?.id)} />
-            <Stat icon="components" tone="primary" value={s.generated?.components ?? 0} label="Components" hint={s.generated ? 'generated' : 'not generated yet'} href={href(id, 'components')} />
-            <Stat icon="sync" tone={sum?.drift ? 'warning' : 'success'} value={sum?.drift ?? 0} label="Drift" hint={sum?.drift ? 'rejected, so Figma ≠ code' : 'Figma = code'} href={href(id, 'sync')} />
-            <Stat icon="history" tone="neutral" value={s.baseline ? ago(s.baseline.syncedAt) : '—'} label="Last sync" hint={s.baseline?.adopted ? 'from the first export' : undefined} href={href(id, 'sync')} />
+function NextCard({ p, s }: { p: ProjectSummary; s: ProjectState | undefined }) {
+  const { job, jobProject, toast } = useApp();
+  const n = nextStep(p, job, jobProject, s?.storybook);
+  const running = job?.status === 'running';
+  const tone: Record<string, string> = { failed: 'error', review: 'warning', apply: 'warning', storybook: 'success', working: 'info' };
+  const act = n.action;
+  const external = !!act?.href && /^https?:/.test(act.href);
+  return (
+    <div className={`next-card ${tone[n.kind] ?? 'primary'}`}>
+      <span className="next-icon"><Icon name={n.icon} size={28} /></span>
+      <div className="grow min0">
+        <Text size="tiny" weight="bold" secondary className="eyebrow">Next step</Text>
+        <Heading size="medium" as="h2">{n.title}</Heading>
+        <Text size="small" secondary tagName="p">{n.text}</Text>
+      </div>
+      {act && (act.href
+        ? <Button size="medium" href={act.href} target={external ? '_blank' : undefined} icon={external ? 'open_in_new' : undefined}>{act.label}</Button>
+        : <Button size="medium" icon="play" disabled={running} onClick={() => void runJob(p.id, act.run ?? 'check', {}, toast)}>{act.label}</Button>)}
+    </div>
+  );
+}
+
+function RecentJobs({ id }: { id: string }) {
+  const { data } = useApi<JobRow[]>(`/api/projects/${id}/jobs`);
+  if (!data) return <Loading />;
+  if (!data.length) return <Text size="small" secondary>No jobs yet.</Text>;
+  return (
+    <ul className="recent-jobs">
+      {data.slice(0, 3).map((j) => {
+        const st = JOB_STATUS(j.status);
+        const failed = j.steps.find((x) => x.status === 'failed');
+        return (
+          <li key={j.id}>
+            <span className={`history-icon ${st.tone}`}><Icon name={st.icon} size={18} /></span>
+            <span className="grow min0">
+              <Text size="small" weight="bold">{JOB_NAMES[j.name] ?? j.name}</Text>
+              <Text size="tiny" secondary={!failed} skin={failed ? 'error' : 'standard'} tagName="p" className="clamp">{failed ? `${failed.title}${failed.note ? `: ${failed.note}` : ''}` : `${st.label} · ${dur(j.started, j.ended)}`}</Text>
+            </span>
+            <Text size="tiny" secondary>{ago(j.started)}</Text>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function Overview({ p, state: s }: { p: ProjectSummary; state: ProjectState | undefined }) {
+  const { job, toast } = useApp();
+  const running = job?.status === 'running';
+  if (!s) return <Loading />;
+  const gates = s.quality?.gates ?? p.gates;
+  const links: { icon: IconName; label: string; href: string }[] = [
+    ...(s.storybook ? [{ icon: 'description' as IconName, label: 'Quality report', href: `${s.storybook}/?path=/docs/introduction-quality-report--docs` }] : []),
+    ...(s.visual ? [{ icon: 'compare' as IconName, label: 'Visual report', href: `/files/p/${p.id}/visual/report.html` }] : []),
+  ];
+  return (
+    <div className="stack">
+      <NextCard p={p} s={s} />
+      <GetStarted p={p} s={s} />
+      {p.status !== 'not-set-up' && (
+        <div className="overview-grid">
+          <Card title="Checks" subtitle="How closely the Storybook matches its source" icon="quality" actions={<Button kind="text" href={href(p.id, 'quality')} icon="chevron_right" trailing>Quality</Button>}>
+            {gates.length ? <div className="check-meters">{gates.map((g) => <CheckMeter key={g.id} g={g} to={href(p.id, 'quality', g.id)} />)}</div>
+              : <Text size="small" secondary>No results yet. They appear after Run everything.</Text>}
+          </Card>
+          <div className="stack">
+            <Card title="Storybook" icon="open_in_new">
+              <div className="stack tight">
+                {s.storybook ? <>
+                  <Text size="small" secondary tagName="p">Running at <a href={s.storybook} target="_blank" rel="noreferrer">{s.storybook.replace(/^https?:\/\//, '')}</a></Text>
+                  <Box gap="SP2"><Button href={s.storybook} target="_blank" icon="open_in_new" kind="tonal">Open Storybook</Button></Box>
+                </> : <>
+                  <Text size="small" secondary tagName="p">{p.components ? 'Not running.' : 'Appears after the first build.'}</Text>
+                  {p.components > 0 && <Box><Button kind="tonal" icon="play" disabled={running} onClick={() => void runJob(p.id, 'storybook', {}, toast)}>Start Storybook</Button></Box>}
+                </>}
+                {links.length > 0 && <Box gap="SP3">{links.map((l) => <Button key={l.label} kind="text" icon={l.icon} href={l.href} target="_blank">{l.label}</Button>)}</Box>}
+              </div>
+            </Card>
+            <Card title="Recent jobs" icon="history" actions={<Button kind="text" href={href(p.id, 'activity')} icon="chevron_right" trailing>Activity</Button>}>
+              <RecentJobs id={p.id} />
+            </Card>
           </div>
-
-          <Card title="Quality" icon="quality" tip="How closely the Storybook matches Figma. A gate passes only when every item in it does."
-            actions={<Button kind="text" href={href(id, 'quality')} icon="chevron_right" trailing>Details</Button>}>
-            {gates.length ? <div className="gates">{gates.map((g) => <GateTile key={g.id} g={g} onClick={() => go(href(id, 'quality'))} />)}</div>
-              : <p className="body-medium muted row"><Icon name="info" size={18} /> No results yet: press Run everything.</p>}
-          </Card>
-
-          <Card title="Run" icon="play" tip={RUN_ALL_HELP}
-            actions={running && jobProject === id ? <Button kind="text" href={href(id, 'jobs')} icon="jobs">Running: view</Button> : undefined}>
-            <p className="body-small muted row"><Icon name="arrow_upward" size={16} /> <span><b>Run everything</b> is at the top right of every page of this project: generate, check every layer against Figma and fix what differs, story tests, visual check, quality.</span></p>
-            {running && jobProject && jobProject !== id && <p className="body-small muted row"><Icon name="info" size={16} /> Another project's job is running.</p>}
-            <div className="row wrap">
-              {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Quality report</Button>}
-              {s.visual && <Button kind="text" icon="open_in_new" href={`/files/p/${id}/visual/report.html`} target="_blank">Visual report</Button>}
-            </div>
-          </Card>
-          <AgentsCard id={id} running={running} />
         </div>
       )}
-    </>
+      {p.status !== 'not-set-up' && p.components > 0 && (
+        <Text size="tiny" secondary tagName="p" className="footnote">
+          {plural(p.components, 'component')} · {s.baseline ? `last synced ${ago(s.baseline.syncedAt)}` : 'not synced yet'}{p.drift ? ` · ${plural(p.drift, 'rejected change')} (Figma and the code differ there on purpose)` : ''}
+        </Text>
+      )}
+      {s.changeSet?.status === 'applying' && !running && <Banner tone="warning">An apply was cut off. Restart ds-sync to put the previous export back.</Banner>}
+    </div>
   );
 }

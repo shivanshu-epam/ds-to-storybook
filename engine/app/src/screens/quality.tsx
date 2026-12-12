@@ -1,88 +1,95 @@
-// Quality: the gates (complete, works, looks right, sourced, matches Figma) as rings with their trend, everything still
-// open in each, the accuracy account from Check & fix, and the history.
-import { useState } from 'react';
+// Quality: a summary first (the five checks as percentages), then one fold per check with what is still open and its
+// trend, the layer-by-layer account (Layer match), what the fixer learned, and the history of recounts.
+import { Text } from '@wix/design-system';
+import { useEffect } from 'react';
 
 import type { ProjectState, QualityRow } from '../api.ts';
+import { href } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
-import { Banner, Button, Card, Empty, GATE_NAMES, GATE_STATUS, Inline, Loading, PageHeader, Status, when } from '../ui.tsx';
-import { gateTone, ratio, Spark } from '../viz.tsx';
+import { Banner, Button, Card, Empty, GATE_HELP, GATE_NAMES, Inline, Loading, Status, when } from '../ui.tsx';
+import { gatePct, gateTone, ratio, Spark } from '../viz.tsx';
 import { AccuracySection } from './accuracy.tsx';
 import { BrainSection } from './brain.tsx';
-import { GateTile } from './overview.tsx';
-import { RunEverything, StepMenu } from './run.tsx';
+import { CheckMeter } from './overview.tsx';
+import { runJob } from './run.tsx';
 
-const ABOUT: Record<string, string> = {
-  complete: 'Every Figma component, property and variant is in the code, with its documentation.',
-  works: 'Every story renders, its interactions pass, and it is accessible, in every Figma mode.',
-  looks: 'Every variant looks like Figma\'s render (pixel comparison).',
-  sourced: 'Every value in the code comes from a Figma variable or style.',
-  accurate: 'Every difference from Figma, layer by layer, is fixed or explained (Check & fix).',
-};
-
-export function QualityScreen({ id }: { id: string }) {
-  const { job } = useApp();
+export function QualityScreen({ id, detail }: { id: string; detail?: string }) {
+  const { job, toast } = useApp();
   const { data: s, error } = useApi<ProjectState>(`/api/projects/${id}/state`);
   const { data: history } = useApi<QualityRow[]>(`/api/projects/${id}/quality/history`);
-  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { if (detail && s) document.getElementById(`check-${detail}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [detail, s]);
   if (error) return <Banner tone="error">{error}</Banner>;
   if (!s) return <Loading />;
   const gates = s.quality?.gates ?? [];
   const running = job?.status === 'running';
   const past = [...(history ?? [])].reverse(); // oldest first
-  const trend = (gid: string) => past.map((h) => { const g = h.gates.find((x) => x.id === gid); const r = ratio(g?.value); return r ? (r.of ? (100 * r.n) / r.of : 0) : g?.status === 'pass' ? 100 : 0; });
-  const shown = open ? gates.filter((g) => g.id === open) : gates;
+  const trend = (gid: string) => past.map((h) => { const g = h.gates.find((x) => x.id === gid); return gatePct(g?.value, g?.status) ?? 0; });
+  if (!gates.length) {
+    return <Empty icon="quality" title="No results yet" action={s.config ? <Button icon="play" onClick={() => void runJob(id, 'check', {}, toast)} disabled={running}>Run everything</Button> : <Button href={href(id, 'settings')}>Connect a source</Button>}>
+      Run everything generates the Storybook and checks it against the design: coverage, story tests, visual match, usage docs and layer match.
+    </Empty>;
+  }
   return (
-    <>
-      <PageHeader title="Quality" tip="How closely the generated Storybook matches Figma. A gate passes only when every item in it does."
-        meta={s.generated?.version ? <span className="body-small muted">Checked against Figma version <code>{s.generated.version}</code></span> : undefined}
+    <div className="stack">
+      <Card title="Summary" subtitle={s.generated?.version ? `Checked against the design's version ${s.generated.version}` : undefined} icon="quality"
         actions={<>
-          <StepMenu id={id} disabled={running || !s.config} />
-          <RunEverything id={id} disabled={running || !s.config} />
-        </>} />
-      {!gates.length ? <Empty icon="quality" title="No results yet">Press Run everything to generate the Storybook and check it against Figma.</Empty> : (
-        <div className="stack">
-          <div className="gates">{gates.map((g) => <GateTile key={g.id} g={g} on={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)} />)}</div>
-          {shown.map((g) => {
-            const st = GATE_STATUS(g.status);
-            const items = g.open ?? [];
-            const tr = trend(g.id);
-            return (
-              <Card key={g.id} id={`gate-${g.id}`} title={GATE_NAMES[g.id] ?? g.title} tip={ABOUT[g.id]}
-                actions={<>{tr.length > 1 && <Spark values={tr} max={100} tone={gateTone(g.status)} label={`${GATE_NAMES[g.id] ?? g.title}, % passing over time`} />}<Status tone={st.tone} icon={st.icon}>{g.value}</Status></>}>
-                {g.details?.length ? <ul className="gate-details">{g.details.map((d, i) => <li key={i}><Inline text={d} /></li>)}</ul> : null}
-                {items.length > 0 ? (
-                  <details className="more" open={open === g.id}>
-                    <summary>{items.length} open</summary>
-                    <ul className="issues">{items.map((o, i) => <li key={i}><span className="body-medium"><Inline text={o} /></span></li>)}</ul>
-                  </details>
-                ) : <p className="body-small muted">Nothing open.</p>}
-              </Card>
-            );
-          })}
-          <AccuracySection id={id} running={running} canRun={!!s.config} />
-          <BrainSection id={id} />
-          <div className="row wrap">
-            {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Quality report in Storybook</Button>}
-            {s.visual && <Button kind="text" icon="open_in_new" href={`/files/p/${id}/visual/report.html`} target="_blank">Visual report</Button>}
-          </div>
-        </div>
-      )}
+          {s.storybook && <Button kind="text" icon="open_in_new" href={`${s.storybook}/?path=/docs/introduction-quality-report--docs`} target="_blank">Report in Storybook</Button>}
+          {s.visual && <Button kind="text" icon="open_in_new" href={`/files/p/${id}/visual/report.html`} target="_blank">Visual report</Button>}
+        </>}>
+        <div className="check-meters">{gates.map((g) => <CheckMeter key={g.id} g={g} to={href(id, 'quality', g.id)} />)}</div>
+      </Card>
+
+      {gates.map((g) => {
+        const items = g.open ?? [];
+        const tr = trend(g.id);
+        const pct = gatePct(g.value, g.status);
+        const tone = gateTone(g.status, g.id);
+        const r = ratio(g.value);
+        const name = GATE_NAMES[g.id] ?? g.title;
+        return (
+          <details key={g.id} id={`check-${g.id}`} className="fold" open={detail === g.id}>
+            <summary>
+              <span className="fold-title"><Text weight="bold">{name}</Text><Text size="small" secondary>{GATE_HELP[g.id] ?? g.title}</Text></span>
+              {tr.length > 1 && <Spark values={tr} max={100} tone={tone} label={`${name}, % over time`} width={96} height={28} />}
+              <Status tone={tone} size="small">{pct === null ? (g.status === 'not run' ? 'Not run' : g.value) : `${pct}%`}</Status>
+            </summary>
+            <div className="fold-body stack">
+              {r && <Text size="small" tagName="p">{r.n.toLocaleString()} of {r.of.toLocaleString()} {r.rest}</Text>}
+              {g.details?.length ? <ul className="plain-list">{g.details.map((d, i) => <li key={i}><Text size="small"><Inline text={d} /></Text></li>)}</ul> : null}
+              {items.length > 0 ? (
+                <>
+                  <Text size="small" weight="bold" tagName="p">{items.length.toLocaleString()} still open</Text>
+                  <ul className="issues">{items.slice(0, 200).map((o, i) => <li key={i}><Text size="small"><Inline text={o} /></Text></li>)}</ul>
+                  {items.length > 200 && <Text size="tiny" secondary>and {items.length - 200} more (the full list is in the report in Storybook).</Text>}
+                </>
+              ) : <Text size="small" secondary tagName="p">Nothing open.</Text>}
+              {g.id === 'accurate' && <AccuracySection id={id} running={running} canRun={!!s.config} />}
+            </div>
+          </details>
+        );
+      })}
+
+      <details className="fold" id="check-learned" open={detail === 'learned'}>
+        <summary><span className="fold-title"><Text weight="bold">What the fixer learned</Text><Text size="small" secondary>Which fixes worked for each kind of difference, kept on this computer.</Text></span></summary>
+        <div className="fold-body"><BrainSection id={id} /></div>
+      </details>
+
       {history && history.length > 1 && (
-        <details className="card more">
-          <summary>History: {history.length} recounts</summary>
-          <div className="table-scroll"><table className="table">
-            <thead><tr><th>When</th><th>Figma version</th>{history[0]!.gates.map((g) => <th key={g.id}>{GATE_NAMES[g.id] ?? g.title}</th>)}</tr></thead>
+        <details className="fold" id="check-history" open={detail === 'history'}>
+          <summary><span className="fold-title"><Text weight="bold">History</Text><Text size="small" secondary>{history.length} recounts</Text></span></summary>
+          <div className="fold-body table-scroll"><table className="table">
+            <thead><tr><th>When</th><th>Version</th>{history[0]!.gates.map((g) => <th key={g.id}>{GATE_NAMES[g.id] ?? g.title}</th>)}</tr></thead>
             <tbody>
               {history.map((h) => (
                 <tr key={h.id}>
-                  <td>{when(h.at)}</td><td className="mono body-small">{h.version ?? '—'}</td>
-                  {h.gates.map((g) => <td key={g.id}><span className={`dot-label ${gateTone(g.status)}`}>{g.value}</span></td>)}
+                  <td>{when(h.at)}</td><td className="mono">{h.version ?? '—'}</td>
+                  {h.gates.map((g) => { const p = gatePct(g.value, g.status); return <td key={g.id}><span className={`dot-label ${gateTone(g.status, g.id)}`}>{p === null ? g.value : `${p}%`}</span></td>; })}
                 </tr>
               ))}
             </tbody>
           </table></div>
         </details>
       )}
-    </>
+    </div>
   );
 }

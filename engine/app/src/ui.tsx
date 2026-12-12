@@ -1,5 +1,10 @@
-// Shared pieces: Material Web wrappers (controlled values, custom events), M3 parts Material Web does not have
-// (status chips, segmented buttons, cards, empty states, snackbar), and formatting helpers.
+// Shared pieces on the Wix Design System: buttons, fields, cards, dialogs, menus, badges, empty states and the toast,
+// with the small props the screens use. Icons stay our own SVG set (icons.ts), sized like Wix's.
+import {
+  Badge, Box, Button as WixButton, Card as WixCard, Checkbox as WixCheckbox, CustomModalLayout, Dropdown, EmptyState, FloatingNotification,
+  FormField, Heading, IconButton as WixIconButton, InfoIcon, Input, InputArea, Loader, Modal, PopoverMenu, RadioGroup, SectionHelper,
+  SegmentedToggle, Tabs as WixTabs, Text, TextButton, ToggleSwitch, Tooltip,
+} from '@wix/design-system';
 import { Fragment, type ReactNode, useEffect, useRef } from 'react';
 
 import { iconPath, type IconName } from './icons.ts';
@@ -8,232 +13,232 @@ import { useApp } from './store.tsx';
 
 export type { IconName };
 
-export function Icon({ name, size = 24, className, slot }: { name: IconName; size?: number; className?: string; slot?: string }) {
+export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {
   return (
-    <svg className={className} slot={slot} width={size} height={size} viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">
+    <svg className={className} width={size} height={size} viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" focusable="false">
       <path d={iconPath(name)} />
     </svg>
   );
 }
 
-/** A ref that listens to a (custom) event on a Material Web element. */
-export function on<T extends HTMLElement = HTMLElement>(type: string, handler: (el: T, e: Event) => void) {
-  return (el: T | null) => {
-    if (!el) return;
-    const f = (e: Event) => handler(el, e);
-    el.addEventListener(type, f);
-    return () => el.removeEventListener(type, f);
-  };
-}
-
 type Kind = 'filled' | 'tonal' | 'outlined' | 'text';
-const TAG: Record<Kind, string> = { filled: 'md-filled-button', tonal: 'md-filled-tonal-button', outlined: 'md-outlined-button', text: 'md-text-button' };
 
-export function Button({ kind = 'filled', icon, children, onClick, href, disabled, title, target, className, trailing }: {
-  kind?: Kind; icon?: IconName; children: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; title?: string; target?: string; className?: string; trailing?: boolean;
+/** filled = the one main action; tonal/outlined = secondary; text = a quiet link-like action. */
+export function Button({ kind = 'filled', icon, children, onClick, href, disabled, title, target, className, trailing, danger, size = 'small', fullWidth }: {
+  kind?: Kind; icon?: IconName; children: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; title?: string; target?: string;
+  className?: string; trailing?: boolean; danger?: boolean; size?: 'tiny' | 'small' | 'medium' | 'large'; fullWidth?: boolean;
 }) {
-  const Tag = TAG[kind] as 'md-filled-button';
+  const ic = icon ? <Icon name={icon} size={size === 'tiny' ? 16 : 18} /> : undefined;
+  const link = href ? { as: 'a' as const, href, target, rel: target === '_blank' ? 'noreferrer' : undefined } : {};
+  const body = kind === 'text'
+    ? <TextButton {...(link as object)} size={size === 'large' ? 'medium' : size === 'tiny' ? 'tiny' : 'small'} skin={danger ? 'destructive' : 'standard'} prefixIcon={trailing ? undefined : ic} suffixIcon={trailing ? ic : undefined} onClick={disabled ? undefined : onClick} disabled={disabled} className={className}>{children}</TextButton>
+    : <WixButton {...(link as object)} size={size} priority={kind === 'filled' ? 'primary' : 'secondary'} skin={danger ? 'destructive' : 'standard'} prefixIcon={trailing ? undefined : ic} suffixIcon={trailing ? ic : undefined} onClick={disabled ? undefined : onClick} disabled={disabled} className={className} fullWidth={fullWidth}>{children}</WixButton>;
+  return title ? <Tooltip content={title} size="small" inline>{body}</Tooltip> : body;
+}
+
+export function IconButton({ icon, label, onClick, href, disabled, target, size = 'small', priority = 'tertiary' }: {
+  icon: IconName; label: string; onClick?: () => void; href?: string; disabled?: boolean; target?: string; size?: 'tiny' | 'small' | 'medium'; priority?: 'primary' | 'secondary' | 'tertiary';
+}) {
+  const link = href ? { as: 'a' as const, href, target } : {};
   return (
-    <Tag onClick={disabled ? undefined : onClick} href={href} target={target} disabled={disabled || undefined} title={title} className={className} has-icon={icon ? true : undefined} trailing-icon={trailing || undefined}>
-      {icon && <Icon name={icon} size={18} slot="icon" />}
-      {children}
-    </Tag>
+    <Tooltip content={label} size="small" inline>
+      <WixIconButton {...(link as object)} size={size} priority={priority} skin="standard" ariaLabel={label} onClick={disabled ? undefined : onClick} disabled={disabled}>
+        <Icon name={icon} size={size === 'medium' ? 24 : 18} />
+      </WixIconButton>
+    </Tooltip>
   );
 }
 
-export function IconButton({ icon, label, onClick, href, disabled, selected, tonal, target }: {
-  icon: IconName; label: string; onClick?: () => void; href?: string; disabled?: boolean; selected?: boolean; tonal?: boolean; target?: string;
+export function TextField({ label, value, onValue, type = 'text', supporting, error, required, disabled, placeholder, className, autoFocus, onEnter, rows, icon, maxLength, info }: {
+  label?: string; value: string; onValue: (v: string) => void; type?: string; supporting?: ReactNode; error?: string; required?: boolean; disabled?: boolean;
+  placeholder?: string; className?: string; autoFocus?: boolean; onEnter?: () => void; rows?: number; icon?: IconName; maxLength?: number; info?: string;
 }) {
-  const Tag = (tonal ? 'md-filled-tonal-icon-button' : 'md-icon-button') as 'md-icon-button';
   return (
-    <Tag aria-label={label} title={label} onClick={disabled ? undefined : onClick} href={href} target={target} disabled={disabled || undefined} toggle={selected !== undefined || undefined} selected={selected}>
-      <Icon name={icon} />
-    </Tag>
-  );
-}
-
-export function TextField({ label, value, onValue, type = 'text', supporting, error, required, disabled, placeholder, className, autoFocus, onEnter, rows, icon, maxLength }: {
-  label: string; value: string; onValue: (v: string) => void; type?: string; supporting?: string; error?: string; required?: boolean; disabled?: boolean;
-  placeholder?: string; className?: string; autoFocus?: boolean; onEnter?: () => void; rows?: number; icon?: IconName; maxLength?: number;
-}) {
-  const ref = useRef<HTMLElement & { focus: () => void }>(null);
-  useEffect(() => { if (autoFocus) setTimeout(() => ref.current?.focus(), 50); }, [autoFocus]);
-  return (
-    <md-outlined-text-field
-      ref={(el: (HTMLElement & { value: string; focus: () => void }) | null) => {
-        (ref as { current: unknown }).current = el;
-        if (!el) return;
-        const input = () => onValue(el.value);
-        const key = (e: Event) => { if ((e as KeyboardEvent).key === 'Enter' && onEnter && type !== 'textarea') onEnter(); };
-        el.addEventListener('input', input);
-        el.addEventListener('keydown', key);
-        return () => { el.removeEventListener('input', input); el.removeEventListener('keydown', key); };
-      }}
-      label={label} value={value} type={type} supporting-text={error ? undefined : supporting} error={!!error || undefined} error-text={error}
-      required={required || undefined} disabled={disabled || undefined} placeholder={placeholder} className={className} rows={rows} maxlength={maxLength}
-    >
-      {icon && <Icon name={icon} slot="leading-icon" />}
-    </md-outlined-text-field>
+    <div className={`field ${className ?? ''}`}>
+      <FormField label={label} required={required} status={error ? 'error' : undefined} statusMessage={error} infoContent={info}>
+        {rows ? (
+          <InputArea value={value} onChange={(e) => onValue(e.target.value)} rows={rows} placeholder={placeholder} disabled={disabled} maxLength={maxLength} autoFocus={autoFocus} status={error ? 'error' : undefined} />
+        ) : (
+          <Input value={value} onChange={(e) => onValue(e.target.value)} type={type} placeholder={placeholder} disabled={disabled} maxLength={maxLength} autoFocus={autoFocus}
+            onEnterPressed={onEnter ? () => onEnter() : undefined} status={error ? 'error' : undefined} size="medium"
+            prefix={icon ? <Input.IconAffix><Icon name={icon} size={18} /></Input.IconAffix> : undefined} />
+        )}
+      </FormField>
+      {supporting && !error && <Text size="tiny" secondary tagName="p" className="field-help">{supporting}</Text>}
+    </div>
   );
 }
 
 export function Switch({ selected, onChange, label, disabled }: { selected: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
   return (
     <label className="switch-row">
-      <md-switch selected={selected} disabled={disabled || undefined} icons ref={on<HTMLElement & { selected: boolean }>('change', (el) => onChange(el.selected))} />
-      <span>{label}</span>
+      <ToggleSwitch checked={selected} onChange={(e) => onChange(e.target.checked)} disabled={disabled} size="small" />
+      <Text size="small">{label}</Text>
     </label>
   );
 }
 
 export function Checkbox({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return <WixCheckbox checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} size="small">{label}</WixCheckbox>;
+}
+
+/** One of a few options, side by side (radio buttons). */
+export function Choice<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label?: string }) {
+  const group = <RadioGroup value={value} onChange={(v) => onChange(v as T)} display="horizontal" spacing="24px">{options.map((o) => <RadioGroup.Radio key={o.value} value={o.value}>{o.label}</RadioGroup.Radio>)}</RadioGroup>;
+  return label ? <FormField label={label}>{group}</FormField> : group;
+}
+
+export function Select({ label, value, options, onValue, className }: { label?: string; value: string; options: { value: string; label: string }[]; onValue: (v: string) => void; className?: string }) {
+  const dd = <Dropdown size="medium" selectedId={value} options={options.map((o) => ({ id: o.value, value: o.label }))} onSelect={(o) => onValue(String(o.id))} />;
+  return <div className={className}>{label ? <FormField label={label}>{dd}</FormField> : dd}</div>;
+}
+
+export interface DialogAction { label: string; onClick: () => void; disabled?: boolean; danger?: boolean }
+
+/** A Wix modal: title, content, and up to two buttons (the main one on the right). */
+export function Dialog({ open, onClose, headline, subtitle, children, primary, secondary, side, wide, footnote }: {
+  open: boolean; onClose: () => void; headline: ReactNode; subtitle?: ReactNode; children: ReactNode;
+  primary?: DialogAction; secondary?: DialogAction | false; side?: ReactNode; wide?: boolean; footnote?: ReactNode;
+}) {
+  const sec = secondary === false ? undefined : secondary ?? (primary ? { label: 'Cancel', onClick: onClose } : undefined);
   return (
-    <label className="check-row">
-      <md-checkbox checked={checked} disabled={disabled || undefined} touch-target="wrapper" ref={on<HTMLElement & { checked: boolean }>('change', (el) => onChange(el.checked))} />
-      <span>{label}</span>
-    </label>
+    <Modal isOpen={open} onRequestClose={onClose} shouldCloseOnOverlayClick screen="desktop">
+      <CustomModalLayout
+        title={headline} subtitle={subtitle} onCloseButtonClick={onClose} width={wide ? '880px' : '560px'} maxHeight="86vh" overflowY="auto"
+        primaryButtonText={primary?.label} primaryButtonOnClick={primary?.onClick} primaryButtonProps={{ disabled: primary?.disabled, skin: primary?.danger ? 'destructive' : 'standard' }}
+        secondaryButtonText={sec?.label} secondaryButtonOnClick={sec?.onClick} sideActions={side} footnote={footnote} showHeaderDivider
+        content={<div className="dialog-content">{children}</div>}
+      />
+    </Modal>
   );
 }
 
-export function Radio({ name, value, checked, onChange, label }: { name: string; value: string; checked: boolean; onChange: (v: string) => void; label: ReactNode }) {
+export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: string; badge?: number }[]; active: string; onChange: (id: string) => void }) {
   return (
-    <label className="check-row">
-      <md-radio name={name} value={value} checked={checked} touch-target="wrapper" ref={on('change', () => onChange(value))} />
-      <span>{label}</span>
-    </label>
+    <WixTabs activeId={active} hasDivider={false} type="compact" onClick={(t) => onChange(String(t.id))}
+      items={tabs.map((t) => ({ id: t.id, title: t.badge ? <span className="tab-title">{t.label}<Badge size="tiny" skin="general" uppercase={false}>{t.badge > 999 ? '999+' : t.badge}</Badge></span> : t.label }))} />
   );
 }
 
-export function Select({ label, value, options, onValue, className }: { label: string; value: string; options: { value: string; label: string }[]; onValue: (v: string) => void; className?: string }) {
+/** A segmented control (single select). */
+export function Segmented<T extends string>({ options, value, onChange, label, size = 'small' }: { options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void; label: string; size?: 'tiny' | 'small' | 'medium' }) {
   return (
-    <md-outlined-select label={label} value={value} className={className} ref={on<HTMLElement & { value: string }>('change', (el) => onValue(el.value))}>
-      {options.map((o) => (
-        <md-select-option key={o.value} value={o.value} selected={o.value === value || undefined}>
-          <div slot="headline">{o.label}</div>
-        </md-select-option>
-      ))}
-    </md-outlined-select>
-  );
-}
-
-export function Dialog({ open, onClose, headline, icon, children, actions, wide }: { open: boolean; onClose: () => void; headline: ReactNode; icon?: IconName; children: ReactNode; actions: ReactNode; wide?: boolean }) {
-  return (
-    <md-dialog open={open} className={wide ? 'wide' : undefined} ref={on('closed', () => onClose())}>
-      {icon && <Icon name={icon} slot="icon" />}
-      <div slot="headline">{headline}</div>
-      <div slot="content" className="dialog-content">{children}</div>
-      <div slot="actions">{actions}</div>
-    </md-dialog>
-  );
-}
-
-export function Tabs({ tabs, active, onChange, secondary }: { tabs: { id: string; label: string; icon?: IconName; badge?: number }[]; active: string; onChange: (id: string) => void; secondary?: boolean }) {
-  const Tab = (secondary ? 'md-secondary-tab' : 'md-primary-tab') as 'md-primary-tab';
-  const index = Math.max(0, tabs.findIndex((t) => t.id === active));
-  return (
-    <md-tabs activeTabIndex={index} ref={on<HTMLElement & { activeTabIndex: number }>('change', (el) => onChange(tabs[el.activeTabIndex]!.id))}>
-      {tabs.map((t) => (
-        <Tab key={t.id} inline-icon={t.icon ? true : undefined} aria-label={t.badge ? `${t.label}, ${t.badge}` : undefined}>
-          {t.icon && <Icon name={t.icon} slot="icon" />}
-          {t.label}{t.badge ? <span className="badge inline">{t.badge}</span> : null}
-        </Tab>
-      ))}
-    </md-tabs>
-  );
-}
-
-/** M3 segmented button (single select). Material Web does not have one. */
-export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string; icon?: IconName }[]; value: T; onChange: (v: T) => void; label: string }) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>
-          <md-ripple />
-          {o.value === value ? <Icon name="check" size={18} /> : o.icon ? <Icon name={o.icon} size={18} /> : null}
-          <span>{o.label}</span>
-        </button>
-      ))}
-    </div>
+    <SegmentedToggle selected={value} onClick={(_e, v) => onChange(v as T)} size={size} ariaLabel={label}>
+      {options.map((o) => <SegmentedToggle.Button key={o.value} value={o.value} prefixIcon={o.icon ? <Icon name={o.icon} size={16} /> : undefined}>{o.label}</SegmentedToggle.Button>)}
+    </SegmentedToggle>
   );
 }
 
 export type Tone = 'success' | 'warning' | 'error' | 'info' | 'neutral' | 'primary';
-export function Status({ tone, icon, children, title }: { tone: Tone; icon?: IconName; children: ReactNode; title?: string }) {
-  return <span className={`status ${tone}`} title={title}>{icon && <Icon name={icon} size={16} />}<span>{children}</span></span>;
+const SKIN: Record<Tone, 'success' | 'warningLight' | 'danger' | 'standard' | 'neutralLight' | 'general'> = {
+  success: 'success', warning: 'warningLight', error: 'danger', info: 'standard', neutral: 'neutralLight', primary: 'general',
+};
+export function Status({ tone, icon, children, title, size = 'small' }: { tone: Tone; icon?: IconName; children: ReactNode; title?: string; size?: 'tiny' | 'small' | 'medium' }) {
+  const b = <Badge skin={SKIN[tone]} size={size} uppercase={false} prefixIcon={icon ? <Icon name={icon} size={14} /> : undefined}>{children}</Badge>;
+  return title ? <Tooltip content={title} size="small" inline>{b}</Tooltip> : b;
 }
 export const Tag = ({ children, title }: { children: ReactNode; title?: string }) => <span className="tag" title={title}>{children}</span>;
 
-export function Card({ title, subtitle, icon, actions, children, className, variant = 'outlined', id, tip }: {
-  title?: ReactNode; subtitle?: ReactNode; icon?: IconName; actions?: ReactNode; children?: ReactNode; className?: string; variant?: 'filled' | 'outlined' | 'elevated'; id?: string; tip?: ReactNode;
+/** A Wix card: an optional header (title, subtitle, actions on the right) and its content. */
+export function Card({ title, subtitle, icon, actions, children, className, id, flush, tip }: {
+  title?: ReactNode; subtitle?: ReactNode; icon?: IconName; actions?: ReactNode; children?: ReactNode; className?: string; id?: string; flush?: boolean; tip?: ReactNode;
 }) {
   return (
-    <section className={`card ${variant} ${className ?? ''}`} id={id}>
-      {(title || actions) && (
-        <header className="card-head">
-          {icon && <span className="card-icon"><Icon name={icon} /></span>}
-          <div className="grow">
-            {title && <h2 className="title-medium row">{title}{tip && <InfoTip text={tip} />}</h2>}
-            {subtitle && <p className="body-medium muted">{subtitle}</p>}
-          </div>
-          {actions && <div className="card-actions">{actions}</div>}
-        </header>
-      )}
-      {children}
-    </section>
+    <div id={id} className={`ds-card ${className ?? ''}`}>
+      <WixCard stretchVertically>
+        {(title || actions) && (
+          <WixCard.Header
+            title={<span className="card-title">{icon && <Icon name={icon} size={20} className="card-title-icon" />}{title}</span>}
+            subtitle={subtitle ?? tip} suffix={actions ? <Box gap="SP2" verticalAlign="middle">{actions}</Box> : undefined}
+          />
+        )}
+        {(title || actions) && children ? <WixCard.Divider /> : null}
+        {children !== undefined && children !== null && children !== false && (flush ? <div className="card-flush">{children}</div> : <WixCard.Content>{children}</WixCard.Content>)}
+      </WixCard>
+    </div>
   );
 }
 
 /** An info icon with its explanation on hover or focus, instead of a paragraph on the page. */
 export function InfoTip({ text }: { text: ReactNode }) {
-  return (
-    <span className="tip" tabIndex={0} role="note">
-      <Icon name="info" size={16} />
-      <span className="tip-text" role="tooltip">{text}</span>
-    </span>
-  );
+  return <span className="tip"><InfoIcon content={text} size="small" /></span>;
 }
 
 /** A small fact next to a page title: icon and text, optionally a link; the long form on hover. */
 export function MetaChip({ icon, children, title, href, target, onClick }: { icon: IconName; children: ReactNode; title?: string; href?: string; target?: string; onClick?: () => void }) {
   const body = <><Icon name={icon} size={16} /><span>{children}</span></>;
   if (href) return <a className="meta-chip" href={href} target={target} title={title}>{body}</a>;
-  if (onClick) return <button type="button" className="meta-chip" style={{ border: 0, cursor: 'pointer', font: 'inherit' }} onClick={onClick} title={title}>{body}</button>;
+  if (onClick) return <button type="button" className="meta-chip" onClick={onClick} title={title}>{body}</button>;
   return <span className="meta-chip" title={title}>{body}</span>;
 }
 
 /** A folder by its name; the full path on hover. */
 export const folderName = (dir: string) => dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
 
-export function Empty({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ icon, title, children, action, page }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode; page?: boolean }) {
   return (
-    <div className="empty">
-      <span className="empty-icon"><Icon name={icon} size={32} /></span>
-      <p className="title-medium">{title}</p>
-      {children && <div className="body-medium muted">{children}</div>}
+    <EmptyState theme={page ? 'page-no-border' : 'section'} title={title} subtitle={children} image={<span className="empty-icon"><Icon name={icon} size={32} /></span>}>
       {action}
-    </div>
+    </EmptyState>
   );
 }
 
+/** A page's heading: title, one line saying what the page is for, and its actions. */
 export function PageHeader({ title, subtitle, actions, back, meta, tip }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string; meta?: ReactNode; tip?: ReactNode }) {
   return (
-    <div className="page-head">
-      {back && <IconButton icon="arrow_back" label="Back" href={back} />}
-      <div className="grow">
-        <h1 className="headline-small row">{title}{tip && <InfoTip text={tip} />}</h1>
-        {subtitle && <p className="body-medium muted">{subtitle}</p>}
+    <header className="page-head">
+      {back && <IconButton icon="arrow_back" label="Back" href={back} priority="secondary" />}
+      <div className="grow min0">
+        <Heading size="extraLarge" as="h1">{title}</Heading>
+        {(subtitle ?? tip) && <Text secondary size="medium" tagName="p" className="page-sub">{subtitle ?? tip}</Text>}
         {meta && <div className="meta">{meta}</div>}
+      </div>
+      {actions && <div className="row wrap page-actions">{actions}</div>}
+    </header>
+  );
+}
+
+/** A section's heading inside a page. */
+export function SectionTitle({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="section-title">
+      <div className="grow min0">
+        <Heading size="medium" as="h2">{title}</Heading>
+        {subtitle && <Text secondary size="small" tagName="p">{subtitle}</Text>}
       </div>
       {actions && <div className="row wrap">{actions}</div>}
     </div>
   );
 }
 
-export const Loading = ({ label = 'Loading' }: { label?: string }) => <div className="loading" role="status"><md-circular-progress indeterminate aria-label={label} /></div>;
-export const ErrorBanner = ({ children }: { children: ReactNode }) => <div className="banner error" role="alert"><Icon name="error" size={20} /><div>{children}</div></div>;
-export function Banner({ tone = 'info', icon, children, action }: { tone?: Tone; icon?: IconName; children: ReactNode; action?: ReactNode }) {
-  const i: IconName = icon ?? (tone === 'error' ? 'error' : tone === 'warning' ? 'warning' : tone === 'success' ? 'check_circle' : 'info');
-  return <div className={`banner ${tone}`} role={tone === 'error' ? 'alert' : undefined}><Icon name={i} size={20} /><div className="grow">{children}</div>{action}</div>;
+export const Loading = ({ label = 'Loading' }: { label?: string }) => <div className="loading" role="status" aria-label={label}><Loader size="small" /></div>;
+
+const APPEARANCE: Record<Tone, 'danger' | 'warning' | 'success' | 'standard' | 'preview' | 'premium'> = {
+  error: 'danger', warning: 'warning', success: 'success', info: 'standard', neutral: 'preview', primary: 'standard',
+};
+export const ErrorBanner = ({ children }: { children: ReactNode }) => <Banner tone="error">{children}</Banner>;
+export function Banner({ tone = 'info', title, children, action }: { tone?: Tone; icon?: IconName; title?: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="banner" role={tone === 'error' ? 'alert' : undefined}>
+      <SectionHelper appearance={APPEARANCE[tone]} title={title} fullWidth>
+        <span className="banner-body"><span className="grow">{children}</span>{action && <span className="banner-actions">{action}</span>}</span>
+      </SectionHelper>
+    </div>
+  );
+}
+
+/** A menu behind a button: the items run actions or open links. */
+export interface MenuItem { label: string; subtitle?: string; icon?: IconName; onClick?: () => void; href?: string; danger?: boolean; disabled?: boolean; divider?: boolean }
+export function Menu({ trigger, items, placement = 'bottom-end' }: { trigger: ReactNode; items: MenuItem[]; placement?: 'bottom-end' | 'bottom-start' | 'bottom' }) {
+  return (
+    <PopoverMenu triggerElement={trigger} placement={placement} textSize="small" minWidth={220} maxWidth={360} appendTo="window">
+      {items.map((it, i) => it.divider ? <PopoverMenu.Divider key={`d${i}`} /> : (
+        <PopoverMenu.MenuItem key={`${it.label}${i}`} text={it.label} subtitle={it.subtitle} skin={it.danger ? 'destructive' : 'dark'} disabled={it.disabled}
+          prefixIcon={it.icon ? <Icon name={it.icon} size={18} /> : undefined}
+          onClick={() => { if (it.href) { if (/^https?:/.test(it.href)) window.open(it.href, '_blank', 'noreferrer'); else location.hash = it.href.replace(/^#/, ''); } it.onClick?.(); }} />
+      ))}
+    </PopoverMenu>
+  );
 }
 
 /** Text with `code` and **bold**, as React nodes (never as HTML). */
@@ -242,25 +247,30 @@ export function Inline({ text }: { text: string }) {
   return <>{parts.map((p, i) => (p.startsWith('`') && p.endsWith('`') && p.length > 1 ? <code key={i}>{p.slice(1, -1)}</code> : p.startsWith('**') && p.endsWith('**') && p.length > 3 ? <b key={i}>{p.slice(2, -2)}</b> : <Fragment key={i}>{p}</Fragment>))}</>;
 }
 
+/** The toast: one at a time, bottom centre, with an optional action. */
 export function SnackbarHost() {
   const { snack } = useApp();
+  const last = useRef(snack);
+  useEffect(() => { if (snack) last.current = snack; }, [snack]);
+  const s = snack ?? last.current;
   return (
-    <div className={`snackbar ${snack ? 'show' : ''}`} role="status" aria-live="polite">
-      {snack && <><span className="grow">{snack.text}</span>{snack.action && <md-text-button className="inverse" onClick={snack.action.run}>{snack.action.label}</md-text-button>}</>}
+    <div className={`toast-host ${snack ? 'show' : ''}`} role="status" aria-live="polite">
+      {s && <FloatingNotification type="dark" text={s.text} showCloseButton={false} textButtonProps={s.action ? { label: s.action.label, onClick: s.action.run } : undefined} />}
     </div>
   );
 }
 
 // ---- statuses ---------------------------------------------------------------------------------------------------------
 
+/** One status per project, the same everywhere (header, switcher, Projects). */
 export const PROJECT_STATUS: Record<ProjectStatus, { label: string; tone: Tone; icon: IconName }> = {
   'not-set-up': { label: 'Not set up', tone: 'neutral', icon: 'schedule' },
-  working: { label: 'Working', tone: 'info', icon: 'hourglass' },
-  'changes-pending': { label: 'Changes to review', tone: 'warning', icon: 'pending' },
-  failing: { label: 'Needs a fix', tone: 'error', icon: 'error' },
-  'not-generated': { label: 'Not generated yet', tone: 'neutral', icon: 'code' },
-  drift: { label: 'Drift', tone: 'warning', icon: 'warning' },
-  'in-sync': { label: 'In sync', tone: 'success', icon: 'check_circle' },
+  working: { label: 'Working…', tone: 'info', icon: 'hourglass' },
+  'changes-pending': { label: 'To review', tone: 'warning', icon: 'pending' },
+  failing: { label: 'Needs attention', tone: 'error', icon: 'error' },
+  'not-generated': { label: 'Not built yet', tone: 'neutral', icon: 'code' },
+  drift: { label: 'Ready', tone: 'success', icon: 'check_circle' },
+  'in-sync': { label: 'Ready', tone: 'success', icon: 'check_circle' },
 };
 export const CS_STATUS: Record<ChangeSetStatus, { label: string; tone: Tone; icon: IconName }> = {
   analysing: { label: 'Comparing', tone: 'info', icon: 'hourglass' },
@@ -268,7 +278,7 @@ export const CS_STATUS: Record<ChangeSetStatus, { label: string; tone: Tone; ico
   applying: { label: 'Applying', tone: 'info', icon: 'hourglass' },
   applied: { label: 'Applied', tone: 'success', icon: 'check_circle' },
   failed: { label: 'Failed', tone: 'error', icon: 'error' },
-  superseded: { label: 'Superseded', tone: 'neutral', icon: 'history' },
+  superseded: { label: 'Replaced by a newer one', tone: 'neutral', icon: 'history' },
   discarded: { label: 'Discarded', tone: 'neutral', icon: 'block' },
 };
 export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; icon: IconName }> = {
@@ -278,11 +288,19 @@ export const ITEM_STATUS: Record<ItemStatus, { label: string; tone: Tone; icon: 
   applied: { label: 'In code', tone: 'primary', icon: 'task_alt' },
 };
 export const GATE_STATUS = (s: string): { tone: Tone; icon: IconName; label: string } =>
-  s === 'pass' ? { tone: 'success', icon: 'check_circle', label: 'Pass' } : s === 'not run' ? { tone: 'neutral', icon: 'schedule', label: 'Not run' } : { tone: 'error', icon: 'error', label: s === 'fail' ? 'Fail' : s };
-export const GATE_NAMES: Record<string, string> = { complete: 'Complete', works: 'Works', looks: 'Looks right', sourced: 'Sourced', accurate: 'Matches Figma' };
+  s === 'pass' ? { tone: 'success', icon: 'check_circle', label: 'Pass' } : s === 'not run' ? { tone: 'neutral', icon: 'schedule', label: 'Not run' } : { tone: 'warning', icon: 'pending', label: s === 'fail' ? 'Open items' : s };
+/** The checks, in plain words. */
+export const GATE_NAMES: Record<string, string> = { complete: 'Coverage', works: 'Story tests', looks: 'Visual match', sourced: 'Usage docs', accurate: 'Layer match' };
+export const GATE_HELP: Record<string, string> = {
+  complete: 'Every Figma component, property and variant is in the code, and documented.',
+  works: 'Every story renders, its interactions run, and accessibility checks pass, in every Figma mode.',
+  looks: 'Every variant\'s pixels match Figma\'s render, or the difference is explained.',
+  sourced: 'Components have reviewed guidance on when (and when not) to use them.',
+  accurate: 'Every layer\'s size, spacing, colour and type match Figma, or the difference is explained.',
+};
 export const JOB_NAMES: Record<string, string> = {
-  build: 'Build & verify', check: 'Run everything', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
-  changes: 'What changed in Figma', review: 'Review files', interpret: 'AI proposals', decisions: 'Decision', 'agent-test-plan': 'Agent test plan',
+  build: 'Build & check', check: 'Run everything', generate: 'Generate', tests: 'Story tests', visual: 'Visual check', quality: 'Quality report', storybook: 'Storybook',
+  changes: 'What changed in Figma', review: 'Review files', interpret: 'AI suggestions', decisions: 'Decision', 'agent-test-plan': 'Agent test: plan',
   'agent-test': 'Agent test', analyse: 'Compare with the last sync', apply: 'Apply approved changes',
   drupal: 'Drupal theme', 'drupal-check': 'Drupal vs Storybook', 'agents-init': 'Add to my app', 'brain-share': 'Save learning to share', 'from-website': 'Read the website', 'from-screen': 'Read the Figma screen',
 };

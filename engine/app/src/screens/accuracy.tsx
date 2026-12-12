@@ -1,4 +1,4 @@
-// Matches Figma: the account "ds-sync check" keeps of every difference from Figma. Differences are shown as one card per
+// Layer match: the account "ds-sync check" keeps of every difference from Figma. Differences are shown as one card per
 // Figma variant: Figma's render next to Storybook's (click to compare: side by side, swipe, difference), and each
 // difference as one short row with an icon (↔ width 333 → 329 px). A person accepts a variant's differences, opens the
 // variant in Figma to fix it there, or copies a report. Fixes in force can be reverted.
@@ -8,7 +8,7 @@ import { post, type Finding, type FindingsInfo, type StyleFixRow } from '../api.
 import { useApi, useApp } from '../store.tsx';
 import { Banner, Button, Card, copyText, Dialog, Empty, Icon, type IconName, Segmented, Select, Status, TextField, type Tone, when } from '../ui.tsx';
 import { Compare } from '../viz.tsx';
-import { RunEverything } from './run.tsx';
+import { runJob } from './run.tsx';
 
 const DIMENSIONS: { id: string; title: string; unit: string; icon: IconName; what: string }[] = [
   { id: 'structure', title: 'Structure', unit: 'layers', icon: 'layers', what: 'Every Figma layer is rendered, and shown or hidden as in Figma.' },
@@ -153,7 +153,6 @@ function VariantCard({ g, render, fileKey, onCompare, onAccept, onReopen, busy }
     <li className="vcard">
       {has ? (
         <button type="button" className="thumbs" onClick={onCompare} title="Compare Figma and Storybook: side by side, swipe, difference">
-          <md-ripple />
           <figure><span className="thumb checker">{render!.figma ? <img src={render!.figma} alt="" loading="lazy" /> : <Icon name="image" />}</span><figcaption>Figma</figcaption></figure>
           <figure><span className="thumb checker">{render!.code ? <img src={render!.code} alt="" loading="lazy" /> : <Icon name="image" />}</span><figcaption>Storybook</figcaption></figure>
           {render!.diff && <figure><span className="thumb black"><img src={render!.diff} alt="" loading="lazy" /></span><figcaption>Difference{render!.pct !== undefined ? ` ${render!.pct}%` : ''}</figcaption></figure>}
@@ -223,8 +222,8 @@ export function AccuracySection({ id, running, canRun }: { id: string; running: 
   if (!data) return null;
   if (!a) {
     return (
-      <Card title="Matches Figma" icon="layers" tip="Every layer of every Figma variant is measured in the Storybook and compared with Figma; what differs is fixed with Figma's own values, explained, or shown here for you to look at.">
-        <Empty icon="layers" title="Not checked yet" action={<RunEverything id={id} disabled={running || !canRun} />}>Run everything compares every layer with Figma and fixes what Figma's own values can restate. The rest is explained, or shown here with Figma and Storybook side by side.</Empty>
+      <Card title="Layer match" icon="layers" subtitle="Every layer of every Figma variant is measured in the Storybook and compared with Figma.">
+        <Empty icon="layers" title="Not checked yet" action={<Button icon="play" onClick={() => void runJob(id, 'check', {}, toast)} disabled={running || !canRun}>Run everything</Button>}>Run everything compares every layer with Figma and fixes what Figma's own values can restate. The rest is explained, or shown here with Figma and Storybook side by side.</Empty>
       </Card>
     );
   }
@@ -236,9 +235,10 @@ export function AccuracySection({ id, running, canRun }: { id: string; running: 
   const cmp = comparing?.nodeId ? renders[comparing.nodeId] : undefined;
 
   return (
-    <Card title="Matches Figma" icon="layers"
-      tip="Every difference from Figma is fixed (with Figma's own value), explained (the renderer or the design itself), accepted by a person, or open. Accurate means none is open."
-      actions={<Status tone={a.accurate ? 'success' : 'error'} icon={a.accurate ? 'check_circle' : 'error'}>{a.accurate ? 'Accurate' : `${open.length.toLocaleString()} open`}</Status>}>
+    <Card title="Layer match, layer by layer" icon="layers"
+      subtitle="Each difference from Figma is fixed with Figma's own value, explained (the renderer or the design itself), accepted by a person, or open."
+      actions={<Status tone={a.accurate ? 'success' : 'warning'} icon={a.accurate ? 'check_circle' : 'pending'}>{a.accurate ? 'All match' : `${open.length.toLocaleString()} open`}</Status>}>
+      <div className="stack">
       <p className="body-small muted">
         Checked {day(data.run?.date ?? a.date)} against Figma version <code>{a.figma.version}</code>
         {data.run ? <> · {data.run.added} fix{data.run.added === 1 ? '' : 'es'} made{data.run.removed ? `, ${data.run.removed} dropped (they changed nothing)` : ''}</> : null}
@@ -314,33 +314,31 @@ export function AccuracySection({ id, running, canRun }: { id: string; running: 
         </div>
       )}
 
-      <Dialog open={!!comparing} onClose={() => setComparing(null)} wide icon="compare"
+      </div>
+      <Dialog open={!!comparing} onClose={() => setComparing(null)} wide
         headline={comparing ? `${comparing.component}${comparing.variant ? ` · ${comparing.variant}` : ''}` : ''}
-        actions={<>
+        primary={{ label: 'Close', onClick: () => setComparing(null) }} secondary={false}
+        side={<>
           {comparing && figmaLink(a.figma.fileKey, comparing.nodeId) && <Button kind="text" icon="figma_file" href={figmaLink(a.figma.fileKey, comparing.nodeId)} target="_blank">Fix in Figma</Button>}
           {comparing && comparing.findings.some((f) => f.status === 'open') && <Button kind="tonal" icon="thumb_up" onClick={() => { const fs = comparing.findings.filter((f) => f.status === 'open'); setComparing(null); setAccepting(fs); setReason(''); }}>Accept</Button>}
-          <Button onClick={() => setComparing(null)}>Close</Button>
         </>}>
-        {comparing && <>
+        {comparing && <div className="stack">
           <Compare before={cmp?.figma ?? null} after={cmp?.code ?? null} label="Figma and Storybook" labels={['Figma', 'Storybook']} only={['Figma', 'Storybook']} height={380} />
           <ul className="diffs">{comparing.findings.map((f) => <DiffRow key={f.id} f={f} />)}</ul>
-        </>}
+        </div>}
       </Dialog>
 
-      <Dialog open={!!accepting} onClose={() => setAccepting(null)} icon="thumb_up"
+      <Dialog open={!!accepting} onClose={() => setAccepting(null)}
         headline={accepting && accepting.length > 1 ? `Accept these ${accepting.length} differences?` : 'Accept this difference?'}
-        actions={<>
-          <Button kind="text" onClick={() => setAccepting(null)}>Cancel</Button>
-          <Button onClick={() => void accept()} disabled={!reason.trim() || busy}>Accept</Button>
-        </>}>
-        {accepting && <>
+        primary={{ label: 'Accept', onClick: () => void accept(), disabled: !reason.trim() || busy }}>
+        {accepting && <div className="stack">
           <p className="body-medium">{accepting[0]!.component}{accepting[0]!.variant ? ` · ${accepting[0]!.variant}` : ''}</p>
           <ul className="diffs">{accepting.slice(0, 3).map((f) => <DiffRow key={f.id} f={f} />)}</ul>
           {accepting.length > 3 && <p className="body-small muted">and {accepting.length - 3} more</p>}
           <p className="body-small muted">They count as explained, with your name and reason. You can reopen them later.</p>
-          <div className="row wrap">{QUICK_REASONS.map((r) => <md-assist-chip key={r} label={r} onClick={() => setReason(r)} />)}</div>
+          <div className="row wrap">{QUICK_REASONS.map((r) => <button key={r} type="button" className="chip" onClick={() => setReason(r)}>{r}</button>)}</div>
           <TextField label="Why it is fine" value={reason} onValue={setReason} required rows={2} autoFocus />
-        </>}
+        </div>}
       </Dialog>
     </Card>
   );

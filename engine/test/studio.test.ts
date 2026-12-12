@@ -37,7 +37,8 @@ async function studio(setup?: (dir: string) => void, o: { claude?: boolean } = {
   setup?.(dir);
   const s = await startStudio({ cwd: dir, port: 0, log: () => {}, token: 'test-token', claude: async () => o.claude ?? false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home: mkdtempSync(join(tmpdir(), 'ds-home-')), desktop: mkdtempSync(join(tmpdir(), 'ds-desktop-')) });
   open.push(s);
-  return { s, dir };
+  // The default (registerCwd 'always') always lists the folder it started in.
+  return { s: s as Studio & { projectId: string }, dir };
 }
 
 interface Res { status: number; body: string; json: () => Record<string, unknown>; headers: Record<string, string | string[] | undefined> }
@@ -574,7 +575,7 @@ const settled = (s: Studio, projectId: string, id: string) => until('the analysi
 });
 
 describe('ds-sync studio: projects', () => {
-  it('lists the folder it started in, adds other folders, and keeps the first one', async () => {
+  it('lists the folder it started in, adds other folders, and removes any of them', async () => {
     const { s } = await studio();
     const list = (await call(s, '/api/projects')).json() as { home: string; projects: { id: string; status: string }[] };
     expect(list.home).toBe(s.projectId);
@@ -590,9 +591,46 @@ describe('ds-sync studio: projects', () => {
     expect((await post(s, '/api/projects', { dir: join(other, 'missing') })).status).toBe(404);
     expect((await post(s, '/api/projects', { dir: join(tmpdir(), 'ds-outside-home'), create: true })).status).toBe(400);
     expect(existsSync(join(tmpdir(), 'ds-outside-home'))).toBe(false);
-    expect((await post(s, `/api/projects/${s.projectId}/remove`, {})).status).toBe(409);
     expect((await post(s, `/api/projects/${id}/remove`, {})).status).toBe(200);
     expect((await call(s, `/api/projects/${id}/state`)).status).toBe(404);
+    expect(existsSync(other)).toBe(true); // off the list only
+    // The folder it started in can go too; the old one-project routes then answer 404.
+    expect((await post(s, `/api/projects/${s.projectId}/remove`, {})).status).toBe(200);
+    const after = (await call(s, '/api/projects')).json() as { home: string | null; projects: unknown[] };
+    expect(after).toEqual({ home: null, projects: [] });
+    expect((await call(s, '/api/state')).status).toBe(404);
+  });
+
+  it('lists the folder it started in only when it is a ds-sync project, and a removal sticks', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'ds-home-'));
+    const start = async (cwd: string) => {
+      const st = await startStudio({ cwd, port: 0, log: () => {}, token: 'test-token', claude: async () => false, cli: { cmd: process.execPath, args: ['-e', FAKE] }, home, desktop: mkdtempSync(join(tmpdir(), 'ds-desktop-')), registerCwd: 'if-configured' });
+      open.push(st);
+      return st;
+    };
+    const list = async (st: Studio) => (await call(st, '/api/projects')).json() as { home: string | null; projects: { id: string; dir: string }[] };
+    // An empty folder: nothing listed, so the app opens on its Welcome page.
+    const empty = await start(mkdtempSync(join(tmpdir(), 'ds-empty-')));
+    expect(empty.projectId).toBeNull();
+    expect(await list(empty)).toEqual({ home: null, projects: [] });
+    await empty.close();
+    // A folder with ds-sync.config.json is listed.
+    const ds = mkdtempSync(join(tmpdir(), 'ds-configured-'));
+    writeFileSync(join(ds, 'ds-sync.config.json'), JSON.stringify({ figma: { fileKey: 'AbC123' } }));
+    const a = await start(ds);
+    expect(a.projectId).not.toBeNull();
+    expect((await list(a)).home).toBe(a.projectId);
+    expect((await post(a, `/api/projects/${a.projectId}/remove`, {})).status).toBe(200);
+    await a.close();
+    // Removed: it stays off the list when the app starts there again …
+    const b = await start(ds);
+    expect(b.projectId).toBeNull();
+    expect((await list(b)).projects).toEqual([]);
+    // … until it is added again by hand.
+    expect((await post(b, '/api/projects', { dir: ds })).status).toBe(200);
+    await b.close();
+    const c = await start(ds);
+    expect((await list(c)).home).toBe(c.projectId);
   });
 
   it('reviews an upload per component, and applies only what was approved', async () => {

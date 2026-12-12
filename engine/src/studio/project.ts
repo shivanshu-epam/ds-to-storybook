@@ -235,7 +235,8 @@ export class ProjectContext {
       job: job ?? null,
       plugin: pluginManifest() ?? null,
       baseline: baseline ? { version: baseline.version, syncedAt: baseline.syncedAt, adopted: !!baseline.adopted, changeSet: baseline.changeSet ?? null, sets: Object.keys(baseline.sets).length } : null,
-      changeSet: open ? { id: open.id, status: open.status, items: this.s.store.items(open.id).length, pending: this.s.store.items(open.id).filter((i) => i.status === 'pending').length } : null,
+      // "Waiting" means one thing everywhere: undecided items of a change set that is open for review (store.pendingCount).
+      changeSet: open ? { id: open.id, status: open.status, items: this.s.store.items(open.id).length, pending: open.status === 'open' ? this.s.store.items(open.id).filter((i) => i.status === 'pending').length : 0 } : null,
       pending: this.s.store.pendingCount(this.id),
       pluginConnections: this.s.store.pluginConnections(this.id),
     };
@@ -305,7 +306,8 @@ export class ProjectContext {
         props: c.props?.length ?? 0, variants: ids.reduce((n, id) => n + (sets.get(id)?.variants.length ?? 0), 0),
         figma: ids.map((id) => ({ id, name: sets.get(id)?.name ?? null, page: sets.get(id)?.page ?? null })),
         complete: c.complete ?? null, knownIssues: c.knownIssues?.length ?? 0,
-        status: item ? (item.status === 'applied' ? 'synced' : item.status === 'pending' ? 'change-pending' : item.status === 'rejected' ? 'drift' : 'approved') : 'synced',
+        // An undecided item waits only while its change set is open; once applied it stayed as it was.
+        status: item ? (item.status === 'applied' ? 'synced' : item.status === 'pending' ? (latest?.status === 'open' ? 'change-pending' : 'synced') : item.status === 'rejected' ? 'drift' : 'approved') : 'synced',
         open: issues.length,
         storybook: sb && c.title ? `${sb}/?path=/docs/${storyId(c.title)}--docs` : null,
       };

@@ -1,12 +1,13 @@
 // Components: the registry as a gallery of Figma's renders (or a table), with how many are in sync, and a page per
 // component: its variants as renders, its API, what is open in quality, and its history of reviewed changes.
+import { Heading, Text } from '@wix/design-system';
 import { useMemo, useState } from 'react';
 
 import type { ComponentDetail, ProjectState, RegistryRow } from '../api.ts';
 import { href } from '../router.ts';
 import { useApi } from '../store.tsx';
 import {
-  Banner, Button, Card, Empty, Icon, Inline, ITEM_STATUS, Loading, MetaChip, PageHeader, plural, Segmented, Status, Tabs, Tag, TextField, type Tone, when,
+  Banner, Button, Card, Empty, Icon, Inline, ITEM_STATUS, Loading, plural, Segmented, Select, Status, Tabs, Tag, TextField, type Tone, when,
 } from '../ui.tsx';
 import { ChangeLine, KindChip, renderUrl, StackBar, Thumb } from '../viz.tsx';
 
@@ -14,7 +15,7 @@ const STATUS: Record<RegistryRow['status'], { label: string; tone: Tone; icon: '
   synced: { label: 'In sync', tone: 'success', icon: 'check_circle' },
   'change-pending': { label: 'Change waiting', tone: 'warning', icon: 'pending' },
   approved: { label: 'Approved, not applied', tone: 'info', icon: 'check' },
-  drift: { label: 'Drift (rejected)', tone: 'error', icon: 'warning' },
+  drift: { label: 'Rejected change', tone: 'neutral', icon: 'warning' },
 };
 type Filter = 'all' | 'attention' | 'issues' | 'blocks';
 const VIEW_KEY = 'ds-sync-components-view';
@@ -35,21 +36,15 @@ function Registry({ id }: { id: string }) {
   const setV = (v: 'grid' | 'table') => { setView(v); localStorage.setItem(VIEW_KEY, v); };
   return (
     <>
-      <PageHeader title="Components" tip="Every generated component: its Figma source, whether it is in sync, and what is still open."
-        meta={data.length ? <MetaChip icon="components">{plural(data.length, 'component')}</MetaChip> : undefined} />
-      {data.length === 0 ? <Empty icon="components" title="Nothing generated yet">Run Build & verify (Overview) to generate the Storybook.</Empty> : (
-        <>
-          <Card>
-            <StackBar label="Sync status" height={10} parts={(Object.keys(STATUS) as RegistryRow['status'][]).map((s) => ({ value: by(s), label: STATUS[s].label, tone: STATUS[s].tone }))} />
-          </Card>
-          <div className="row wrap toolbar">
-            <TextField className="search" label="Search" value={q} onValue={setQ} icon="search" />
-            <md-chip-set>
-              {([['all', 'All'], ['attention', 'Needs attention'], ['issues', 'Open issues'], ['blocks', 'Building blocks']] as const).map(([f, label]) => (
-                <md-filter-chip key={f} label={`${label} · ${data.filter((r) => match(r, f)).length}`} selected={filter === f} onClick={() => setFilter(filter === f && f !== 'all' ? 'all' : f)} />
-              ))}
-            </md-chip-set>
+      {data.length === 0 ? <Empty icon="components" title="Nothing generated yet">Run everything (at the top) generates the Storybook and lists its components here.</Empty> : (
+        <div className="stack">
+          <div className="toolbar">
+            <div className="search"><TextField label="" placeholder={`Search ${plural(data.length, 'component')}`} value={q} onValue={setQ} icon="search" /></div>
+            <Select className="filter" value={filter} onValue={(v) => setFilter(v as Filter)}
+              options={([['all', 'All'], ['attention', 'Not in sync'], ['issues', 'With open items'], ['blocks', 'Building blocks']] as const).map(([f, label]) => ({ value: f, label: `${label} · ${data.filter((r) => match(r, f)).length}` }))} />
             <span className="grow" />
+            <StackBar label="Sync status" legend={false} height={8} parts={(Object.keys(STATUS) as RegistryRow['status'][]).map((s) => ({ value: by(s), label: STATUS[s].label, tone: STATUS[s].tone }))} />
+            <Text size="tiny" secondary>{by('synced')} of {data.length} in sync</Text>
             <Segmented label="View" value={view} onChange={setV} options={[{ value: 'grid', label: 'Gallery', icon: 'grid_view' }, { value: 'table', label: 'Table', icon: 'view_list' }]} />
           </div>
           {!rows.length ? <Empty icon="search" title="No component matches" /> : view === 'grid' ? (
@@ -59,11 +54,10 @@ function Registry({ id }: { id: string }) {
                 const issues = r.open + r.knownIssues;
                 return (
                   <a key={r.name} className="comp-tile" href={href(id, 'components', r.name)}>
-                    <md-ripple />
                     <Thumb src={thumb(r)} alt="" size="lg" />
                     {issues > 0 && <span className="comp-flag"><Status tone="warning" icon="warning">{issues}</Status></span>}
                     <span className="comp-tile-body">
-                      <span className="title-small ellipsis">{r.name}</span>
+                      <Text size="small" weight="bold" ellipsis>{r.name}</Text>
                       <span className="comp-tile-meta">
                         <span className={`dot-label ${st.tone}`}>{st.label}</span>
                         <span className="grow" />
@@ -76,7 +70,7 @@ function Registry({ id }: { id: string }) {
               })}
             </div>
           ) : (
-            <Card className="flush">
+            <Card flush>
               <table className="table">
                 <thead><tr><th /><th>Component</th><th>Figma</th><th className="num">Props</th><th className="num">Variants</th><th>Status</th><th className="num">Open</th></tr></thead>
                 <tbody>
@@ -102,7 +96,7 @@ function Registry({ id }: { id: string }) {
               </table>
             </Card>
           )}
-        </>
+        </div>
       )}
     </>
   );
@@ -136,7 +130,7 @@ function Variants({ id, set, renders }: { id: string; set: ComponentDetail['sets
               </figure>
             ))}
           </div>
-          {set.variants.length > 12 && <div><md-text-button onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${set.variants.length}`}</md-text-button></div>}
+          {set.variants.length > 12 && <div><Button kind="text" onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${set.variants.length}`}</Button></div>}
         </>
       )}
     </div>
@@ -147,32 +141,31 @@ function Detail({ id, name }: { id: string; name: string }) {
   const { data: c, error } = useApi<ComponentDetail>(`/api/projects/${id}/registry/${encodeURIComponent(name)}`);
   const { data: s } = useApi<ProjectState>(`/api/projects/${id}/state`);
   const [tab, setTab] = useState('overview');
-  if (error) return <><PageHeader back={href(id, 'components')} title={name} /><Banner tone="error">{error}</Banner></>;
+  if (error) return <div className="stack"><a className="back-link" href={href(id, 'components')}><Icon name="arrow_back" size={18} />All components</a><Banner tone="error">{error}</Banner></div>;
   if (!c) return <Loading />;
   const issues = c.open.length + (c.knownIssues?.length ?? 0);
   const variants = c.sets.reduce((n, s) => n + s.variants.length, 0);
   return (
     <>
-      <PageHeader back={href(id, 'components')} title={c.name} tip="From contract.json: the generated Storybook's description of it, for people and agents."
-        meta={<>
-          {c.title && <MetaChip icon="description">{c.title}</MetaChip>}
-          <MetaChip icon="tune">{plural(c.props?.length ?? 0, 'prop')}</MetaChip>
-          {variants > 0 && <MetaChip icon="grid_view">{plural(variants, 'variant')}</MetaChip>}
-          {c.sets[0]?.page && <MetaChip icon="layers">{c.sets[0].page}</MetaChip>}
-          {issues > 0 && <Status tone="warning" icon="warning">{plural(issues, 'open item')}</Status>}
-        </>}
-        actions={<>
-          {c.figmaUrl && <Button kind="outlined" icon="open_in_new" href={c.figmaUrl} target="_blank">Figma</Button>}
+      <div className="detail-head">
+        <a className="back-link" href={href(id, 'components')}><Icon name="arrow_back" size={18} />All components</a>
+        <div className="row wrap">
+          <Heading size="medium" as="h2">{c.name}</Heading>
+          {issues > 0 && <Status tone="warning" icon="pending">{plural(issues, 'open item')}</Status>}
+          <span className="grow" />
+          {c.figmaUrl && <Button kind="tonal" icon="open_in_new" href={c.figmaUrl} target="_blank">Figma</Button>}
           {c.storybook && <Button kind="tonal" icon="open_in_new" href={c.storybook} target="_blank">Storybook</Button>}
-        </>} />
+        </div>
+        <Text size="small" secondary tagName="p">{[c.title, plural(c.props?.length ?? 0, 'prop'), variants ? plural(variants, 'variant') : '', c.sets[0]?.page].filter(Boolean).join(' · ')}</Text>
+      </div>
       <Tabs active={tab} onChange={setTab} tabs={[
-        { id: 'overview', label: 'Overview', icon: 'description' }, { id: 'api', label: 'API', icon: 'code' },
-        { id: 'quality', label: 'Quality', icon: 'quality', badge: issues || undefined }, { id: 'history', label: 'History', icon: 'history' },
+        { id: 'overview', label: 'Overview' }, { id: 'api', label: 'Props' },
+        { id: 'quality', label: 'Open items', badge: issues || undefined }, { id: 'history', label: 'History' },
       ]} />
       <div className="tab-panel">
         {tab === 'overview' && (
           <div className="columns">
-            <Card title="Variants in Figma" icon="grid_view" tip={s?.figma.export?.renders ? undefined : 'This export has no renders. In the plugin, tick Include variant renders to see each variant here.'}>
+            <Card title="Variants in Figma" icon="grid_view" subtitle={s?.figma.export?.renders ? undefined : 'This export has no renders. In the plugin, tick Include variant renders to see each variant here.'}>
               {c.sets.length ? c.sets.map((x) => <Variants key={x.id} id={id} set={x} renders={!!s?.figma.export?.renders} />) : <p className="body-medium muted">Figma ids: {(c.figma?.nodeIds ?? []).join(', ') || '—'}</p>}
             </Card>
             <Card title="About" icon="description">
@@ -184,7 +177,7 @@ function Detail({ id, name }: { id: string; name: string }) {
           </div>
         )}
         {tab === 'api' && (
-          <Card className="flush">
+          <Card flush>
             {c.props?.length ? (
               <table className="table">
                 <thead><tr><th>Prop</th><th>From Figma</th><th>Type</th><th>Description</th></tr></thead>

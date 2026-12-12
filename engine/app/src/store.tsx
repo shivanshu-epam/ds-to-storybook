@@ -4,7 +4,6 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 
 import { api, ApiError, eventsUrl, hasToken, type JobSnapshot, type ProjectSummary, type Settings } from './api.ts';
 import { applyTheme } from './theme/runtime.ts';
-import { DEFAULT_SEED } from './theme/scheme.ts';
 
 interface Snack { id: number; text: string; action?: { label: string; run: () => void } }
 
@@ -53,7 +52,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hasToken()) return;
-    api<Settings>('/api/settings').then((s) => { setSettings(s); applyTheme(s.seed, s.theme); }).catch(() => {});
+    api<Settings>('/api/settings').then((s) => { setSettings(s); applyTheme(s.theme); }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -89,8 +88,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const saveSettings = useCallback(async (s: Partial<Settings>) => {
     await api('/api/settings', { method: 'POST', body: s });
     setSettings((old) => {
-      const next = { ...(old ?? { name: '', seed: DEFAULT_SEED, theme: 'system', version: '', role: '', aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false }), ...s } as Settings;
-      applyTheme(next.seed, next.theme);
+      const next = { ...(old ?? { name: '', seed: '', theme: 'system', version: '', role: '', aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false }), ...s } as Settings;
+      applyTheme(next.theme);
       return next;
     });
   }, []);

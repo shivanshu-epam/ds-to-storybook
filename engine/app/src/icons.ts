@@ -110,6 +110,11 @@ import i_report from '@material-symbols/svg-400/outlined/bug_report.svg?raw';
 import i_thumb_up from '@material-symbols/svg-400/outlined/thumb_up.svg?raw';
 import i_flip from '@material-symbols/svg-400/outlined/flip.svg?raw';
 
+import i_extension from '@material-symbols/svg-400/outlined/extension.svg?raw';
+import i_checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw';
+import i_more_horiz from '@material-symbols/svg-400/outlined/more_horiz.svg?raw';
+import i_radio_button_unchecked from '@material-symbols/svg-400/outlined/radio_button_unchecked.svg?raw';
+import i_lightbulb from '@material-symbols/svg-400/outlined/lightbulb.svg?raw';
 const RAW = {
   home: i_home,
   overview: i_overview,
@@ -219,6 +224,11 @@ const RAW = {
   report: i_report,
   thumb_up: i_thumb_up,
   flip: i_flip,
+  extension: i_extension,
+  checklist: i_checklist,
+  more_horiz: i_more_horiz,
+  radio_button_unchecked: i_radio_button_unchecked,
+  lightbulb: i_lightbulb,
 };
 
 export type IconName = keyof typeof RAW;

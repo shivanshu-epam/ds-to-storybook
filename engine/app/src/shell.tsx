@@ -1,86 +1,70 @@
-// The frame around every screen: an M3 navigation rail (destinations of the current project), a top app bar (project
-// switcher, the running job, theme), and the snackbar. Material Web has no rail or app bar, so they are built from the
-// M3 specs with the same tokens.
-import { type ReactNode, useState } from 'react';
-import { RunEverything, StepMenu } from './screens/run.tsx';
+// The frame around every page:
+// - a sidebar with only the two places that are not inside a project: Projects and Screens;
+// - a top bar: where you are (Projects › project), the running job, and your menu (Settings, theme);
+// - inside a project, its header (name, status, Run everything, more actions) and one row of tabs.
+import { Avatar, Box, Heading, Loader, Text } from '@wix/design-system';
+import type { ReactNode } from 'react';
 
-import { href, useRoute } from './router.ts';
+import type { ProjectSummary } from './api.ts';
+import { go, href, type ProjectTab, useRoute } from './router.ts';
+import { runJob, STEPS } from './screens/run.tsx';
+import { sourceOf } from './status.ts';
 import { useApp } from './store.tsx';
-import { Icon, type IconName, IconButton, JOB_NAMES, on, PROJECT_STATUS, SnackbarHost } from './ui.tsx';
+import type { ThemeMode } from './theme/runtime.ts';
+import { Button, folderName, Icon, type IconName, JOB_NAMES, Menu, type MenuItem, PROJECT_STATUS, SnackbarHost, Status, Tabs } from './ui.tsx';
 
-const DESTINATIONS: { screen: string; label: string; icon: IconName }[] = [
-  { screen: 'overview', label: 'Overview', icon: 'overview' },
-  { screen: 'changes', label: 'Changes', icon: 'changes' },
-  { screen: 'components', label: 'Components', icon: 'components' },
-  { screen: 'sync', label: 'Sync', icon: 'sync' },
-  { screen: 'quality', label: 'Quality', icon: 'quality' },
-  { screen: 'drupal', label: 'Drupal', icon: 'drupal' },
-  { screen: 'ai', label: 'AI', icon: 'ai' },
-];
+export const LOGO = '/assets/brand/logo-64.png';
 
-function RailItem({ to, label, icon, active, badge }: { to: string; label: string; icon: IconName; active: boolean; badge?: number }) {
+function NavItem({ to, label, icon, active }: { to: string; label: string; icon: IconName; active: boolean }) {
   return (
-    <a className={`rail-item ${active ? 'active' : ''}`} href={to} aria-current={active ? 'page' : undefined}>
-      <span className="rail-indicator">
-        <md-ripple />
-        <Icon name={icon} />
-        {badge ? <span className="badge" aria-label={`${badge} waiting`}>{badge > 99 ? '99+' : badge}</span> : null}
-      </span>
-      <span className="rail-label">{label}</span>
-      <md-focus-ring style={{ '--md-focus-ring-shape': '16px' } as React.CSSProperties} />
+    <a className={`nav-item ${active ? 'active' : ''}`} href={to} aria-current={active ? 'page' : undefined} title={label}>
+      <Icon name={icon} size={20} />
+      <span className="nav-label">{label}</span>
     </a>
   );
 }
 
-function Rail() {
+function Sidebar() {
   const route = useRoute();
-  const { projects, home } = useApp();
-  const id = route.project ?? home ?? undefined;
-  const p = projects?.find((x) => x.id === id);
+  const screens = route.screen === 'screens' || (route.screen === 'new' && route.query.get('from') === 'screen');
   return (
-    <nav className="rail" aria-label="Main">
-      <a className="rail-brand" href="#/" aria-label="ds-sync: all projects">
-        <span className="brand-mark" aria-hidden="true">ds</span>
+    <nav className="sidebar" aria-label="Main">
+      <a className="brand" href="#/" aria-label="ds-sync: all projects">
+        <img src={LOGO} alt="" width={30} height={30} />
+        <span className="brand-name">ds-sync</span>
       </a>
-      <RailItem to="#/" label="Projects" icon="home" active={route.screen === 'dashboard'} />
-      <RailItem to="#/screens" label="Screens" icon="web" active={route.screen === 'screens'} />
-      <div className="rail-divider" role="presentation" />
-      {id && DESTINATIONS.map((d) => (
-        <RailItem key={d.screen} to={href(id, d.screen)} label={d.label} icon={d.icon} active={route.project === id && (route.screen === d.screen || (d.screen === 'overview' && route.screen === 'setup'))} badge={d.screen === 'changes' ? p?.pending : undefined} />
-      ))}
-      <span className="grow" />
-      {id && <RailItem to={href(id, 'jobs')} label="Jobs" icon="jobs" active={route.screen === 'jobs'} />}
-      <RailItem to="#/settings" label="Settings" icon="settings" active={route.screen === 'settings'} />
+      <NavItem to="#/" label="Projects" icon="folder" active={!screens && route.screen !== 'settings'} />
+      <NavItem to="#/screens" label="Screens" icon="web" active={screens} />
     </nav>
   );
 }
 
-function ProjectSwitcher() {
+/** Two projects with the same name are told apart by their folder. */
+export function useProjectLabel(): (p: ProjectSummary) => string {
+  const { projects } = useApp();
+  const names = new Map<string, number>();
+  for (const p of projects ?? []) names.set(p.name, (names.get(p.name) ?? 0) + 1);
+  return (p) => ((names.get(p.name) ?? 0) > 1 ? `${p.name} · ${folderName(p.dir)}` : p.name);
+}
+
+function ProjectSwitcher({ current }: { current: ProjectSummary }) {
   const route = useRoute();
-  const { projects, home } = useApp();
-  const [open, setOpen] = useState(false);
-  const id = route.project ?? (route.screen === 'dashboard' || route.screen === 'settings' || route.screen === 'screens' ? undefined : home ?? undefined);
-  const current = projects?.find((p) => p.id === id);
-  if (!projects?.length) return null;
+  const { projects } = useApp();
+  const label = useProjectLabel();
+  const items: MenuItem[] = [
+    ...(projects ?? []).map((p): MenuItem => ({
+      label: label(p), subtitle: p.pending ? `${p.pending} to review` : PROJECT_STATUS[p.status].label,
+      icon: p.id === current.id ? 'check' : sourceOf(p).icon, href: href(p.id, route.tab ?? 'overview'),
+    })),
+    { label: '', divider: true },
+    { label: 'New project…', icon: 'add', href: '#/new' },
+  ];
   return (
-    <span className="switcher">
-      <button id="project-switcher" type="button" className="switcher-button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <md-ripple />
-        <Icon name="folder" size={20} />
-        <span className="switcher-name">{current ? current.name : 'Choose a project'}</span>
-        <Icon name="expand_more" size={20} />
+    <Menu placement="bottom-start" items={items} trigger={
+      <button type="button" className="switcher" aria-haspopup="menu">
+        <span className="ellipsis">{label(current)}</span><Icon name="expand_more" size={18} />
       </button>
-      <md-menu anchor="project-switcher" open={open} positioning="popover" ref={on('closed', () => setOpen(false))}>
-        {projects.map((p) => (
-          <md-menu-item key={p.id} href={href(p.id, route.project && route.screen !== 'setup' ? route.screen : 'overview')} selected={p.id === id || undefined}>
-            <div slot="headline">{p.name}</div>
-            <div slot="supporting-text">{PROJECT_STATUS[p.status].label}{p.pending ? ` · ${p.pending} waiting` : ''}</div>
-          </md-menu-item>
-        ))}
-        <md-divider role="separator" />
-        <md-menu-item href="#/?add=1"><div slot="headline">Add a project…</div></md-menu-item>
-      </md-menu>
-    </span>
+    } />
   );
 }
 
@@ -89,56 +73,103 @@ function JobIndicator() {
   if (!job || job.status !== 'running') return null;
   const done = job.steps.filter((s) => s.status !== 'waiting' && s.status !== 'running').length;
   return (
-    <a className="job-chip" href={jobProject ? href(jobProject, 'jobs') : '#/'} title="Open the running job">
-      <md-circular-progress indeterminate aria-label="A job is running" style={{ '--md-circular-progress-size': '24px' } as React.CSSProperties} />
+    <a className="job-chip" href={jobProject ? href(jobProject, 'activity') : '#/'} title="Open the running job">
+      <Loader size="tiny" />
       <span>{JOB_NAMES[job.name] ?? job.name} · step {Math.min(done + 1, job.steps.length)} of {job.steps.length}{queued ? ` · ${queued} queued` : ''}</span>
     </a>
   );
 }
 
-/** Run everything, always at hand on a project's pages (not while a job runs: the job chip shows it then). */
-function TopRun() {
-  const route = useRoute();
-  const { projects, home, job } = useApp();
-  const id = route.project ?? (route.screen === 'dashboard' || route.screen === 'settings' || route.screen === 'screens' ? undefined : home ?? undefined);
-  const p = projects?.find((x) => x.id === id);
-  if (!p || p.status === 'not-set-up') return null;
-  const running = job?.status === 'running';
+function YouMenu() {
+  const { settings, saveSettings } = useApp();
+  const theme = settings?.theme ?? 'system';
+  const set = (t: ThemeMode) => void saveSettings({ theme: t });
+  const role = settings?.role ? settings.roles?.find((r) => r.id === settings.role)?.label ?? settings.role : undefined;
   return (
-    <span className="top-run">
-      <StepMenu id={p.id} disabled={running} />
-      {!running && <RunEverything id={p.id} />}
-    </span>
+    <Menu trigger={<button type="button" className="you" aria-label="Your menu: settings and theme"><Avatar size="size30" name={settings?.name || 'You'} /></button>} items={[
+      { label: settings?.name || 'You', subtitle: role ?? 'On this computer', icon: 'person', href: '#/settings' },
+      { label: '', divider: true },
+      { label: 'Settings', icon: 'settings', href: '#/settings' },
+      { label: 'Light theme', icon: theme === 'light' ? 'check' : 'light_mode', onClick: () => set('light') },
+      { label: 'Dark theme', icon: theme === 'dark' ? 'check' : 'dark_mode', onClick: () => set('dark') },
+      { label: 'Same as the system', icon: theme === 'system' ? 'check' : 'auto_mode', onClick: () => set('system') },
+      { label: '', divider: true },
+      { label: `ds-sync ${settings?.version ?? ''}`.trim(), icon: 'info', disabled: true },
+    ]} />
   );
 }
 
 function TopBar() {
   const route = useRoute();
-  const { settings, saveSettings, connected } = useApp();
-  const dark = document.documentElement.classList.contains('dark');
-  // The page names itself (its own heading); the bar says where you are: all projects, or which project.
+  const { projects, connected } = useApp();
+  const current = route.project ? projects?.find((p) => p.id === route.project) : undefined;
+  const here = route.screen === 'screens' ? 'Screens' : route.screen === 'settings' ? 'Settings' : route.screen === 'new' ? 'New project' : 'Projects';
   return (
     <header className="topbar">
-      {route.project ? (
-        <nav className="row" aria-label="Breadcrumb">
-          <a className="crumb" href="#/">Projects</a><Icon name="chevron_right" size={18} className="crumb-sep" />
-          <ProjectSwitcher />
-        </nav>
-      ) : <span className="title-medium">ds-sync</span>}
+      <nav className="crumbs" aria-label="Breadcrumb">
+        {current ? (<><a className="crumb" href="#/">Projects</a><Icon name="chevron_right" size={16} className="crumb-sep" /><ProjectSwitcher current={current} /></>)
+          : <Text size="small" weight="bold">{here}</Text>}
+      </nav>
       <span className="grow" />
-      {!connected && <span className="status warning"><Icon name="cloud_off" size={16} /><span>Reconnecting…</span></span>}
+      {!connected && <Status tone="warning" icon="cloud_off">Reconnecting…</Status>}
       <JobIndicator />
-      <TopRun />
-      <IconButton icon={dark ? 'light_mode' : 'dark_mode'} label={dark ? 'Use the light theme' : 'Use the dark theme'} onClick={() => void saveSettings({ theme: dark ? 'light' : 'dark' })} />
-      {settings && <span className="avatar" title={`You on this computer: ${settings.name}${settings.role ? ` (${settings.roles?.find((r) => r.id === settings.role)?.label ?? settings.role})` : ''}`} aria-label={`You: ${settings.name}`}>{(settings.name || '?').slice(0, 1).toUpperCase()}</span>}
+      <YouMenu />
     </header>
+  );
+}
+
+const TAB_LABELS: Record<ProjectTab, string> = {
+  overview: 'Overview', changes: 'Changes', components: 'Components', quality: 'Quality', activity: 'Activity', integrations: 'Integrations', settings: 'Settings',
+};
+
+/** A project's header and its tabs; the tab's content below. */
+export function ProjectFrame({ p, tab, storybook, children }: { p: ProjectSummary; tab: ProjectTab; storybook?: string | null; children: ReactNode }) {
+  const { job, toast } = useApp();
+  const label = useProjectLabel();
+  const running = job?.status === 'running';
+  const st = PROJECT_STATUS[p.status];
+  const src = sourceOf(p);
+  const setUp = p.status !== 'not-set-up';
+  const more: MenuItem[] = [
+    ...STEPS.map((s): MenuItem => ({ label: s.label, subtitle: s.help, icon: s.icon, disabled: running, onClick: () => void runJob(p.id, s.job, {}, toast) })),
+    { label: '', divider: true },
+    ...(storybook ? [{ label: 'Open Storybook', icon: 'open_in_new', href: storybook } as MenuItem] : []),
+    ...(!p.website && !p.screen ? [{ label: 'Upload a newer export', icon: 'upload', href: `${href(p.id, 'changes')}?upload=1` } as MenuItem] : []),
+    { label: 'Project settings', icon: 'settings', href: href(p.id, 'settings') },
+  ];
+  return (
+    <div className="project">
+      <div className="project-head">
+        <div className="grow min0">
+          <Box gap="SP2" verticalAlign="middle">
+            <Heading size="large" as="h1">{label(p)}</Heading>
+            <Status tone={p.pending ? 'warning' : st.tone} icon={st.icon}>{p.pending ? `${p.pending} to review` : st.label}</Status>
+          </Box>
+          <div className="project-sub">
+            <Icon name="folder" size={14} /><span className="sub-path" title={p.dir}>{p.dir.replace(/^\/Users\/[^/]+/, '~')}</span>
+            {setUp && <><span className="dot-sep">·</span><Icon name={src.icon} size={14} /><span className="sub-source">{p.fileName ?? src.label}</span></>}
+          </div>
+        </div>
+        <div className="row project-actions">
+          {setUp && <Menu items={more} trigger={<button type="button" className="more-button" aria-label="More actions"><Icon name="more_horiz" size={20} /><span>More</span></button>} />}
+          {setUp
+            ? <Button icon="play" size="medium" onClick={() => void runJob(p.id, 'check', {}, toast)} disabled={running} title={running ? 'A job is running: this one can start when it ends.' : 'Generate, check every layer against the source and fix what differs, story tests, visual check, quality.'}>Run everything</Button>
+            : <Button icon="link" size="medium" href={href(p.id, 'settings')}>Connect a source</Button>}
+        </div>
+      </div>
+      <div className="project-tabs">
+        <Tabs active={tab} onChange={(t) => go(href(p.id, t as ProjectTab))}
+          tabs={(Object.keys(TAB_LABELS) as ProjectTab[]).map((t) => ({ id: t, label: TAB_LABELS[t], badge: t === 'changes' ? p.pending : undefined }))} />
+      </div>
+      <div className="project-body">{children}</div>
+    </div>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="layout">
-      <Rail />
+      <Sidebar />
       <div className="main">
         <TopBar />
         <main className="content" id="content">{children}</main>
