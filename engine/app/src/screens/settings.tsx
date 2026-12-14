@@ -89,10 +89,14 @@ function Spending() {
   const changed = Number(call) !== s.aiBudgetCall || Number(run) !== s.aiBudgetRun;
   return (
     <>
-      <Card title="Claude" subtitle="Rebuild & check can ask Claude about the differences its built-in fixes leave open. Off, it costs nothing." icon="ai">
+      <Card title="Claude" subtitle="What Claude may do, and how much it may spend. To connect Claude, open a project's Settings → Claude → Set up Claude (or press any AI button)." icon="ai">
         <div className="stack">
+          <Switch selected={s.aiVerdicts} onChange={(aiVerdicts) => void save({ aiVerdicts }, aiVerdicts ? 'After each check, Claude suggests what to do with the new differences.' : 'Claude will not suggest verdicts.')}
+            label="After each check, Claude suggests accept or fix for each new difference" />
+          <Switch selected={s.aiAutoAccept} onChange={(aiAutoAccept) => void save({ aiAutoAccept }, aiAutoAccept ? 'Claude accepts small differences it judged right; the rest waits for you.' : 'Every difference waits for you.')}
+            label="Claude accepts on its own the small differences it judged right (2px, a barely visible shade, under 5% of pixels); you decide the rest and can reopen any" />
           <Switch selected={s.checkAi} onChange={(checkAi) => void save({ checkAi }, checkAi ? 'Rebuild & check will ask Claude, within your caps.' : 'Rebuild & check will not use Claude.')}
-            label="Rebuild & check asks Claude about what the built-in fixes leave open" />
+            label="Rebuild & check asks Claude to fix what the built-in fixes leave open" />
           <div className="field-pair">
             <TextField type="number" label="At most per call (USD)" value={call} onValue={setCall} supporting="Per component or screen: fixes, AI suggestions, the agent test. At most $5." />
             <TextField type="number" label="At most per run (USD)" value={run} onValue={setRun} supporting="Rebuild & check stops asking Claude at this total." />

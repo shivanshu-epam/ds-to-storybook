@@ -9,11 +9,12 @@ import { type ReactNode, useState } from 'react';
 
 import type { ProjectState, ProjectSummary } from './api.ts';
 import { href, type ProjectTab, useRoute } from './router.ts';
+import { AiSetupHost } from './screens/ai-setup.tsx';
 import { confirmRebuild, refreshAction, RUN_ALL_HELP, RunConfirmHost, runJob, STEPS } from './screens/run.tsx';
 import { layerMatch, sourceOf } from './status.ts';
 import { useApp } from './store.tsx';
 import type { ThemeMode } from './theme/runtime.ts';
-import { Button, folderName, Icon, IconButton, type IconName, JOB_NAMES, Menu, type MenuItem, PageHeader, PROJECT_STATUS, SnackbarHost, Status } from './ui.tsx';
+import { Banner, Button, folderName, Icon, IconButton, type IconName, JOB_NAMES, Menu, type MenuItem, PageHeader, PROJECT_STATUS, SnackbarHost, Status } from './ui.tsx';
 
 export const LOGO = '/assets/brand/logo-64.png';
 
@@ -171,10 +172,10 @@ export function MoreMenu({ p, s }: { p: ProjectSummary; s?: ProjectState }) {
 const PAGES: { id: ProjectTab; label: string; icon: IconName; sub?: string }[] = [
   { id: 'overview', label: 'Home', icon: 'home' },
   { id: 'changes', label: 'Changes', icon: 'changes', sub: 'What changed in the design, and what reaches the code. Nothing changes until you approve and apply.' },
-  { id: 'components', label: 'Components', icon: 'components', sub: 'Every component in the Storybook, with its variants and props.' },
+  { id: 'components', label: 'Components', icon: 'components', sub: 'Every component in the Storybook, with its variants, props and what Claude suggests for it.' },
   { id: 'quality', label: 'Quality', icon: 'quality' },
   { id: 'activity', label: 'Activity', icon: 'history', sub: 'What ran, what happened, and what is running now.' },
-  { id: 'integrations', label: 'Integrations', icon: 'extension', sub: 'Use this design system in your app, with coding agents, or in Drupal.' },
+  { id: 'integrations', label: 'Integrations', icon: 'extension', sub: 'Connect this design system to the tools around it. Each goal shows where you are and the next step.' },
 ];
 const SETTINGS_PAGE = { id: 'settings' as ProjectTab, label: 'Settings', icon: 'settings' as IconName, sub: 'Where the components come from, the Figma plugin, keys and this project.' };
 
@@ -249,14 +250,31 @@ export function ProjectHeading({ p, s }: { p: ProjectSummary; s?: ProjectState }
   );
 }
 
+/** The app was rebuilt while ds-sync kept running: its pages are new, the server is not, so some pages break. The server
+ * says which build it started with (older servers say nothing); this page's own build is its main script's name. */
+function RestartNotice() {
+  const { settings } = useApp();
+  const own = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src.split('/').pop();
+  if (!settings || !own || settings.app === own) return null;
+  return (
+    <div className="restart-notice">
+      <Banner tone="warning" title="ds-sync was updated while it was running">
+        Restart it so every page works: press Ctrl-C where it runs, start it again, and open the new link it prints.
+      </Banner>
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const route = useRoute();
   return (
     <div className="app">
       <TopBar />
+      <RestartNotice />
       {route.screen === 'project' ? children : <main className="content" id="content">{children}</main>}
       <SnackbarHost />
       <RunConfirmHost />
+      <AiSetupHost />
     </div>
   );
 }

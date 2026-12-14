@@ -5,7 +5,7 @@ import {
   FormField, Heading, IconButton as WixIconButton, InfoIcon, Input, InputArea, Loader, Modal, PopoverMenu, RadioGroup, SectionHelper,
   SegmentedToggle, Tabs as WixTabs, Text, TextButton, ToggleSwitch, Tooltip,
 } from '@wix/design-system';
-import { Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { Component, Fragment, type ReactNode, useEffect, useRef } from 'react';
 
 import { iconPath, type IconName } from './icons.ts';
 import type { ChangeSetStatus, ItemStatus, ProjectStatus } from './api.ts';
@@ -108,7 +108,8 @@ export function Dialog({ open, onClose, headline, subtitle, children, primary, s
     <Modal isOpen={open} onRequestClose={onClose} shouldCloseOnOverlayClick screen="desktop">
       <CustomModalLayout
         title={headline} subtitle={subtitle} onCloseButtonClick={onClose} width={wide ? '880px' : '560px'} maxHeight="86vh" overflowY="auto"
-        primaryButtonText={primary?.label} primaryButtonOnClick={primary?.onClick} primaryButtonProps={{ disabled: primary?.disabled, skin: primary?.danger ? 'destructive' : 'standard' }}
+        // Wix draws a main button whenever it gets its props, even without a label: none when there is no main action.
+        {...(primary ? { primaryButtonText: primary.label, primaryButtonOnClick: primary.onClick, primaryButtonProps: { disabled: primary.disabled, skin: primary.danger ? 'destructive' as const : 'standard' as const } } : {})}
         secondaryButtonText={sec?.label} secondaryButtonOnClick={sec?.onClick} sideActions={side} footnote={footnote} showHeaderDivider
         content={<div className="dialog-content">{children}</div>}
       />
@@ -308,7 +309,7 @@ export const GATE_HELP: Record<string, string> = {
 };
 export const JOB_NAMES: Record<string, string> = {
   build: 'Build & check', check: 'Rebuild & check', generate: 'Rebuild code only', tests: 'Story tests', visual: 'Visual check', quality: 'Refresh scores', storybook: 'Start Storybook',
-  changes: 'Check Figma for changes', review: 'Review files', interpret: 'AI suggestions', decisions: 'Decision', 'agent-test-plan': 'Agent test: plan',
+  changes: 'Check Figma for changes', review: 'Review files', interpret: 'AI suggestions', judge: 'AI check', usage: 'Draft usage with AI', decisions: 'Decision', 'agent-test-plan': 'Agent test: plan',
   'agent-test': 'Agent test', analyse: 'Compare with the last sync', apply: 'Apply approved changes',
   drupal: 'Drupal theme', 'drupal-check': 'Drupal vs Storybook', 'agents-init': 'Add to my app', 'brain-share': 'Save learning to share', 'from-website': 'Read the website', 'from-screen': 'Read the Figma screen',
 };
@@ -364,4 +365,19 @@ export function SidePanel({ open, onClose, title, children, wide }: { open: bool
       </aside>
     </>
   );
+}
+
+/** One screen that throws shows what happened and how to recover, instead of a blank page (React unmounts the whole tree
+ * on an uncaught render error). Keyed by the route, so moving to another tab tries again. */
+export class ScreenBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  override state: { error: Error | null } = { error: null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  override render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <Banner tone="error" title="This page could not be shown" action={<Button kind="outline" onClick={() => this.setState({ error: null })}>Try again</Button>}>
+        If ds-sync was updated while it was running, restart it (Ctrl-C where it runs, then start it again). Otherwise, copy this for a bug report: {this.state.error.message}
+      </Banner>
+    );
+  }
 }

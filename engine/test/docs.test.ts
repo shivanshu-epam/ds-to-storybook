@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { lintDocs } from '../src/docs/lint.ts';
-import { codeExample, designReviewPage, docsPage, isBuildingBlock, plainLabel, polishStories, templateSections } from '../src/generate/docs.ts';
+import { fillFromSource, codeExample, designReviewPage, docsPage, isBuildingBlock, plainLabel, polishStories, templateSections } from '../src/generate/docs.ts';
 import type { IRComponentSet } from '../src/ir/types.ts';
 
 describe('documentation standard (fidelity step 6)', () => {
@@ -103,6 +103,24 @@ export const FigmaVariants: Story = {
     expect(codeExample('Button', [{ prop: 'children', figma: 'Show label (boolean) + label text' }])).toBe('<Button>Label</Button>');
   });
 
+  it('fills the types and defaults a hand-written template left out, from the component source', () => {
+    const report = { props: [{ prop: 'variant', figma: 'Variant (variant)' }, { prop: 'disabled', figma: 'State=Disabled' }, { prop: 'size', figma: 'Size (variant)', type: "'s'", default: "'s'" }, { prop: 'checked / defaultChecked', figma: 'Checked' }], assumptions: [], gaps: [] } as never;
+    fillFromSource(report, 'Button', `export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Figma: Variant. */
+  variant?: 'primary' | 'ghost';
+  size?: 'sm' | 'md';
+}
+
+export function Button({ variant = 'primary', size = 'sm', onClick = () => {}, ...rest }: ButtonProps) {`);
+    expect((report as { props: unknown[] }).props).toEqual([
+      { prop: 'variant', figma: 'Variant (variant)', type: "'primary' | 'ghost'", default: "'primary'" },
+      { prop: 'disabled', figma: 'State=Disabled', type: 'boolean' },
+      // What the template recorded stays.
+      { prop: 'size', figma: 'Size (variant)', type: "'s'", default: "'s'" },
+      { prop: 'checked / defaultChecked', figma: 'Checked' },
+    ]);
+  });
+
   it('lints a generated page against the standard', () => {
     const dir = join(mkdtempSync(join(tmpdir(), 'ds-lint-')), 'src', 'components', 'Chip');
     mkdirSync(dir, { recursive: true });
@@ -113,5 +131,16 @@ export const FigmaVariants: Story = {
       '## Accessibility', '', 'x', '## Code', '', '<Source code={"<Chip />"} />', '## Design reference', '', '<p>Visual check: not run</p>', '<a href="./?path=/docs/components-nope--docs">x</a>'].join('\n'));
     const rules = lintDocs(join(dir, '..', '..', '..')).findings.map((f) => `${f.severity}:${f.rule}`);
     expect(rules).toEqual(expect.arrayContaining(['error:empty-section', 'warning:no-description', 'error:props-columns', 'warning:prop-missing', 'warning:prop-undescribed', 'warning:code-example', 'error:figma-link', 'warning:visual-not-run', 'error:broken-link']));
+  });
+
+  it('holds the page standard: no section twice, story names in words, building blocks apart, the guides there', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ds-lint-'));
+    const dir = join(root, 'src', 'components', 'Base');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(root, 'contract.json'), '{ "mode": "generate" }');
+    writeFileSync(join(dir, 'Base.stories.tsx'), "const meta = { title: 'Components/Base' };\nexport const A: Story = {\n  name: 'Size=Large',\n};");
+    writeFileSync(join(dir, 'Base.mdx'), ["<Meta of={Stories} tags={['!dev']} />", '## Overview', '', 'x', '## Usage', '', 'x', '## Usage', '', 'y'].join('\n'));
+    const rules = lintDocs(root).findings.map((f) => `${f.severity}:${f.rule}`);
+    expect(rules).toEqual(expect.arrayContaining(['error:duplicate-section', 'warning:story-name', 'warning:sidebar-internal', 'error:guides']));
   });
 });

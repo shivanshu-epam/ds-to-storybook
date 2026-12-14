@@ -11,13 +11,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PLUGIN_DIR, spawnClaude, type ClaudeRunner } from '../ai/interpret.ts';
+import { aiArgs, PLUGIN_DIR, spawnClaude, type ClaudeRunner } from '../ai/interpret.ts';
 import type { Finding } from '../check/findings.ts';
 import type { ComponentCheck, ExpectedLayer } from '../check/manifest.ts';
 import { AI_PROPERTIES, FIX_PROPERTIES, type FixProperty, type StyleFix } from '../decisions/decisions.ts';
 import type { ArmId } from './arms.ts';
 import type { Brain } from './memory.ts';
-import { signatureOf } from './signature.ts';
+import { signatureOf, sizingOf } from './signature.ts';
 
 const ENGINE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const FIX_SCHEMA = join(ENGINE, 'schemas', 'fix-proposal.schema.json');
@@ -57,7 +57,7 @@ export function fixArgs(file: string, o: Pick<AiOptions, 'model' | 'budget' | 'e
     '--allowedTools', 'Read',
     '--permission-mode', 'dontAsk',
     '--max-turns', '6',
-    ...(o.model ? ['--model', o.model] : []),
+    ...aiArgs(o.model),
     '--max-budget-usd', String(o.budget),
     ...(o.extraArgs ?? []),
   ];
@@ -108,6 +108,13 @@ export function toAiFixes(comp: ComponentCheck & { name: string }, proposal: Fix
       if (!allowed.has(x.property)) { dropped.push(`${f.id}: "${x.property}" is not allowed`); continue; }
       if (!PLAIN.test(x.value)) { dropped.push(`${f.id}: "${x.value}" is not a plain value`); continue; }
       if (layer !== '' && !layers.has(layer)) { dropped.push(`${f.id}: no layer "${layer}"`); continue; }
+      // A size Figma works out (from the content, or the space it fills) is not pinned: see pinsSize.
+      const target = layer === '' ? comp.variants[0]?.layers[0] : layers.get(layer);
+      const axis = x.property === 'width' ? 0 : x.property === 'height' ? 1 : undefined;
+      if (axis !== undefined && target && /^-?[\d.]+px$/.test(x.value.trim()) && ['HUG', 'FILL'].includes(sizingOf(target, axis))) {
+        dropped.push(`${f.id}: ${x.property} ${x.value} would pin a size Figma works out (${sizingOf(target, axis).toLowerCase()})`);
+        continue;
+      }
       const own = layer === (f.layer ?? '');
       const copy = own ? f.copy ?? 0 : 0;
       const type = own ? f.type : layers.get(layer)?.type;

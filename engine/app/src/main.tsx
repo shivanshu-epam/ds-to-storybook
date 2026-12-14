@@ -24,7 +24,7 @@ import { SettingsScreen } from './screens/settings.tsx';
 import { SetupScreen } from './screens/setup.tsx';
 import { ProjectFrame, Shell } from './shell.tsx';
 import { AppProvider, useApi, useApp } from './store.tsx';
-import { Button, copyText, Empty, Loading } from './ui.tsx';
+import { Button, copyText, Empty, Loading, ScreenBoundary } from './ui.tsx';
 
 initToken();
 
@@ -38,6 +38,7 @@ function ProjectPage({ id }: { id: string }) {
   const tab = route.tab ?? 'overview';
   return (
     <ProjectFrame p={p} tab={tab} s={state} detail={route.detail}>
+      <ScreenBoundary key={`${tab}/${route.detail ?? ''}`}>
       {tab === 'overview' && <Overview p={p} state={state} />}
       {tab === 'changes' && <ChangesScreen id={id} changeSet={route.detail} />}
       {tab === 'components' && <ComponentsScreen id={id} name={route.detail} />}
@@ -45,6 +46,7 @@ function ProjectPage({ id }: { id: string }) {
       {tab === 'activity' && <ActivityScreen id={id} />}
       {tab === 'integrations' && <IntegrationsScreen id={id} />}
       {tab === 'settings' && <SetupScreen id={id} />}
+      </ScreenBoundary>
     </ProjectFrame>
   );
 }

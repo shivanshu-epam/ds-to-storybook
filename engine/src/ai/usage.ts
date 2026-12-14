@@ -9,7 +9,7 @@ import type { ApiProp } from '../code/api.ts';
 import { emptyDecisions, loadDecisions, validateDecisions, type DecisionsFile, type UsageDecision, type UsageSentence } from '../decisions/decisions.ts';
 import type { Reference } from '../docspec/types.ts';
 import type { FigmaIR, IRComponentSet } from '../ir/types.ts';
-import { spawnClaude, PLUGIN_DIR, type ClaudeRunner } from './interpret.ts';
+import { aiArgs, spawnClaude, PLUGIN_DIR, type ClaudeRunner } from './interpret.ts';
 
 export type UsageSourceKind = 'figma-description' | 'figma-doc' | 'figma-property' | 'reference' | 'code' | 'system';
 
@@ -153,7 +153,7 @@ export function usageArgs(file: string, o: { model?: string; budget?: number; ex
     '--allowedTools', 'Read',
     '--permission-mode', 'dontAsk',
     '--max-turns', '6',
-    ...(o.model ? ['--model', o.model] : []),
+    ...aiArgs(o.model),
     ...(o.budget ? ['--max-budget-usd', String(o.budget)] : []),
     ...(o.extraArgs ?? []),
   ];

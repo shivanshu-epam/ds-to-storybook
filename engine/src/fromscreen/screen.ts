@@ -15,7 +15,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { ClaudeRunner } from '../ai/interpret.ts';
+import { aiArgs, type ClaudeRunner } from '../ai/interpret.ts';
 import type { FigmaReader, FigmaRenderer } from '../figma/client.ts';
 import { EXPORT_FORMAT, type ExportManifest } from '../figma/export.ts';
 import type { FigmaColor, FigmaNode, LocalVariablesResponse } from '../figma/types.ts';
@@ -199,7 +199,7 @@ export async function nameParts(o: { screen: string; used: UsedSet[]; parts: New
     'Answer with JSON only, matching the schema.',
   ].join(' ');
   const args = ['-p', prompt, '--output-format', 'json', '--json-schema', JSON.stringify(SCREEN_SCHEMA), '--allowedTools', 'Read', '--permission-mode', 'dontAsk', '--max-turns', '4',
-    '--max-budget-usd', String(o.budget), ...(o.model ? ['--model', o.model] : []), '--add-dir', dir];
+    '--max-budget-usd', String(o.budget), ...aiArgs(o.model), '--add-dir', dir];
   o.log(`Asking Claude which of ${o.parts.length} repeated parts are components (at most $${o.budget.toFixed(2)})…`);
   const res = await o.runner(args, o.cwd);
   let out: { structured_output?: AiNaming; total_cost_usd?: number; result?: string } | undefined;

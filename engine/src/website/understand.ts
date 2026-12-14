@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PLUGIN_DIR, type ClaudeRunner } from '../ai/interpret.ts';
+import { aiArgs, PLUGIN_DIR, type ClaudeRunner } from '../ai/interpret.ts';
 import { groupComponents, hexOf, lookOf, parseColor, readHash, siteTokens, siteTypes, type SiteKind, type SiteRead, type SiteUnderstanding } from './build.ts';
 
 export const WEBSITE_SCHEMA = join(PLUGIN_DIR, '..', 'schemas', 'website.schema.json');
@@ -89,7 +89,7 @@ export function websiteArgs(file: string, o: { budget: number; model?: string; e
     '--permission-mode', 'dontAsk',
     '--max-turns', '6',
     '--max-budget-usd', String(o.budget),
-    ...(o.model ? ['--model', o.model] : []),
+    ...aiArgs(o.model),
     ...(o.extraArgs ?? []),
   ];
 }

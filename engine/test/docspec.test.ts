@@ -60,7 +60,9 @@ describe('component doc spec', () => {
     const extra = [...props, { name: 'Dismissible', rawName: 'Dismissible#2:0', type: 'BOOLEAN' as const, default: false }];
     const s = spec(stories(['Red', 'Blue', 'Green'], ['V:0', 'V:1', 'V:2']), '## Overview\n\n## Code\n', extra);
     expect(s.properties.find((p) => p.figma === 'Dismissible')!.coverage).toBe('missing');
-    expect(s.gaps.map((g) => g.item)).toEqual(expect.arrayContaining(['Dismissible', 'section:preview', 'section:usage', 'section:api']));
+    expect(s.gaps.map((g) => g.item)).toEqual(expect.arrayContaining(['Dismissible', 'section:preview', 'section:api']));
+    // Usage guidance is the Usage docs score, not a coverage gap.
+    expect(s.gaps.map((g) => g.item)).not.toContain('section:usage');
   });
 
   it('does not ask a building block for usage guidance or a description of its own', () => {

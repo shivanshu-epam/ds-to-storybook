@@ -10,10 +10,10 @@
 import { codeAxis, codeBoolean } from '../../code/map.ts';
 import { buildCheck, renderedRoles, type ComponentCheck } from '../../check/manifest.ts';
 import { fixesCss } from '../../check/fixes.ts';
-import { decidedComponent, decidedDescription, decidedFixes, decidedInternal, decidedName, decidedValue } from '../../decisions/decisions.ts';
+import { decidedComponent, decidedDescription, decidedFixes, decidedInternal, decidedName, decidedValue, type StyleFix } from '../../decisions/decisions.ts';
 import type { IRComponentSet, IRPart, IRProperty, IRVariant } from '../../ir/types.ts';
 import { JS_RESERVED } from '../../util/reserved.ts';
-import { generateStyles, type Found, type RoleDef, type StateAxis, type StyleModel, type VariantAxis } from '../styles.ts';
+import { generateStyles, turnOf, type Found, type RoleDef, type StateAxis, type StyleModel, type VariantAxis } from '../styles.ts';
 import type { IconAsset } from '../icons.ts';
 import { docsJson, forced, kebab, mdxPage, pascal, q, type ComponentReport, type TemplateContext, type TemplateResult } from './common.ts';
 
@@ -925,11 +925,16 @@ export function childApi(entry: RegistryEntry): ChildProp[] {
   ];
 }
 
-/** A prop's value on one Figma instance (its variant and its property overrides). */
-export function childValue(entry: RegistryEntry, cp: ChildProp, componentId: string | undefined, props: Record<string, string | boolean> | undefined): string | boolean {
+/**
+ * A prop's value on one Figma instance (its variant and its property overrides). An instance of a sibling set drawn as
+ * the same component (Blade's white link, a set of its own, is the Link) is not in the component's set: its own variant
+ * name ("size=Small") says the value, not the set's default ("Large", 32px for 24px).
+ */
+export function childValue(entry: RegistryEntry, cp: ChildProp, componentId: string | undefined, props: Record<string, string | boolean> | undefined, instanceOf?: string): string | boolean {
   if (cp.axis) {
     const v = entry.set.variants.find((x) => x.nodeId === componentId);
-    const value = cp.axis.values.find((x) => x.figma === v?.values[cp.axis!.figma])?.value ?? cp.axis.defaultValue;
+    const own = v ? v.values : instanceOf ? Object.fromEntries(instanceOf.split(',').map((kv) => kv.split('=').map((x) => x.trim())).filter((kv) => kv.length === 2)) : {};
+    const value = cp.axis.values.find((x) => x.figma === own[cp.axis!.figma])?.value ?? cp.axis.defaultValue;
     return cp.axis.boolean ? value === 'true' : value;
   }
   const raw = props?.[cp.figma];
@@ -963,7 +968,7 @@ export function exposedApi(set: IRComponentSet, lookup: EntryLookup | undefined,
         if (used.has(prop)) prop = camel(`${p.name.replace(/^_+/, '')} ${cp.prop.replace(/([a-z])([A-Z])/g, '$1 $2')}`);
         for (let i = 2; used.has(prop); i++) prop = `${prop}${i}`;
         used.add(prop);
-        out.push({ ...cp, prop, default: childValue(entry, cp, own.instanceComponentId, own.instanceProps), exposed: { path: p.path, name: p.name, entry, child: cp } });
+        out.push({ ...cp, prop, default: childValue(entry, cp, own.instanceComponentId, own.instanceProps, own.instanceOf), exposed: { path: p.path, name: p.name, entry, child: cp } });
       }
     }
   }
@@ -972,7 +977,7 @@ export function exposedApi(set: IRComponentSet, lookup: EntryLookup | undefined,
 
 /** Every prop a placed instance of entry can be given, and how to read each one from the placed IRPart. */
 export function placedApi(entry: RegistryEntry, lookup: EntryLookup | undefined): { cp: ChildProp; read: (part: IRPart) => string | boolean }[] {
-  const own = childApi(entry).map((cp) => ({ cp, read: (part: IRPart) => childValue(entry, cp, part.instanceComponentId, part.instanceProps) }));
+  const own = childApi(entry).map((cp) => ({ cp, read: (part: IRPart) => childValue(entry, cp, part.instanceComponentId, part.instanceProps, part.instanceOf) }));
   const exposed = exposedApi(entry.set, lookup).map((cp) => ({
     cp,
     read: (part: IRPart) => {
@@ -985,12 +990,27 @@ export function placedApi(entry: RegistryEntry, lookup: EntryLookup | undefined)
   return [...own, ...exposed];
 }
 
+/**
+ * The variant props a placed switch or radio takes from where it sits (its size in a large group): its on/off axis and its
+ * states are the parent's to drive (checked, disabled), so they are left out.
+ */
+function switchApi(entry: RegistryEntry): { cp: ChildProp; read: (part: IRPart) => string | boolean }[] {
+  const plan = propPlan(entry.set);
+  const sw = switchAxis(plan.axes, entry.template === 'checkbox-single');
+  return plan.axes.filter((a) => a !== sw?.axis && a.kind === 'variant' && a.options.length > 1).map((a) => {
+    const cp: ChildProp = { prop: a.prop, figma: a.figma, type: a.boolean ? 'boolean' : 'string', tsType: (qq) => axisType(a, qq), default: a.boolean ? a.defaultValue === 'true' : a.defaultValue, axis: a };
+    return { cp, read: (part: IRPart) => childValue(entry, cp, part.instanceComponentId, part.instanceProps, part.instanceOf) };
+  });
+}
+
 /** A value (text or icon) that variant properties decide: an optional overriding prop value, then a table on one prop. */
 export interface VariantLookup {
   prop: string;
   values: Record<string, string>;
   fallback: string;
-  override?: { prop: string; value: string; result: string };
+  /** Where one prop has one value, that result; or, with inner, another table (two props decide: Blade's ordered list
+   * items show the number style "Normal" at every level, unordered ones the level's own bullet). */
+  override?: { prop: string; value: string; result: string; inner?: VariantLookup };
   /** When a prop is "$checked": the switch's on/off state, as its Figma values (and the mixed one, read from "$mixed"). */
   checked?: { on: string; off: string; mixed?: string };
 }
@@ -1006,15 +1026,20 @@ function checkedRef(l: VariantLookup, ref: (prop: string) => string, p: string):
 export function lookupExpr(l: VariantLookup, ref: (prop: string) => string, type: string): string {
   const r = (p: string) => checkedRef(l, ref, p);
   const table = `((${JSON.stringify(l.values)} as Record<string, ${type}>)[String(${r(l.prop)})] ?? ${JSON.stringify(l.fallback)})`;
-  return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${JSON.stringify(l.override.result)} : ${table})` : table;
+  const branch = l.override?.inner ? lookupExpr(l.override.inner, ref, type) : JSON.stringify(l.override?.result);
+  return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${branch} : ${table})` : table;
 }
+
+/** The props a lookup reads. */
+export const lookupProps = (l: VariantLookup): string[] => [l.prop, ...(l.override ? [l.override.prop, ...(l.override.inner ? lookupProps(l.override.inner) : [])] : [])];
 
 /** Like lookupExpr, for tables whose values and fallback are code literals (JSON): booleans, strings. */
 export function lookupValueExpr(l: VariantLookup, ref: (prop: string) => string, type: string): string {
   const r = (p: string) => checkedRef(l, ref, p);
   const entries = Object.entries(l.values);
   const table = entries.length ? `(({ ${entries.map(([k, v]) => `${JSON.stringify(k)}: ${v}`).join(', ')} } as Record<string, ${type}>)[String(${r(l.prop)})] ?? ${l.fallback})` : l.fallback;
-  return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${l.override.result} : ${table})` : table;
+  const branch = l.override?.inner ? lookupValueExpr(l.override.inner, ref, type) : l.override?.result;
+  return l.override ? `(String(${r(l.override.prop)}) === ${JSON.stringify(l.override.value)} ? ${branch} : ${table})` : table;
 }
 
 export interface LayerInfo {
@@ -1101,14 +1126,18 @@ export const INTERACTIVE_KINDS = new Set<string>(['button', 'link', 'action', 's
 /** The copies of a repeated instance a variant shows (or shows through a boolean property), in Figma's order. */
 export const renderedCopies = (v: IRVariant, path: string): IRPart[] => v.parts.filter((p) => p.path === path && p.type === 'INSTANCE' && (!p.hidden || Boolean(p.refs?.visible)));
 
-export function layers(set: IRComponentSet, defaultVariant: IRVariant): LayerInfo[] {
+/** @param base the variants in the base state: a layer the default variant lacks takes its content and its nested
+ * component's settings from one of them before a state's (Carbon's multi-select shows its count tag as Enabled, not
+ * as the Read-only state's grey outline tag). */
+export function layers(set: IRComponentSet, defaultVariant: IRVariant, base: (v: IRVariant) => boolean = () => true): LayerInfo[] {
   // A layer that is a text in some variants and an icon or instance in others (Type=Slash "/" vs Type=Chevron)
   // becomes one entry per type; each shows only in its own variants.
   const types = new Map<string, Set<string>>();
   for (const v of set.variants) for (const p of v.parts) types.set(p.path, (types.get(p.path) ?? new Set()).add(p.type));
   const split = (p: IRPart) => (types.get(p.path)!.size > 1 && (p.type === 'TEXT' || p.type === 'INSTANCE') ? p.type : undefined);
   const seen = new Map<string, IRPart>();
-  for (const v of [defaultVariant, ...set.variants.filter((x) => x !== defaultVariant)]) {
+  const rest = set.variants.filter((x) => x !== defaultVariant);
+  for (const v of [defaultVariant, ...rest.filter(base), ...rest.filter((x) => !base(x))]) {
     for (const p of v.parts) {
       const key = `${p.path}|${split(p) ?? ''}`;
       const prev = seen.get(key);
@@ -1231,7 +1260,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   const textFor = (figma?: string) => texts.find((t) => t.p.name === figma)?.prop;
 
   // Styles
-  const all = layers(set, defaultVariant);
+  const all = layers(set, defaultVariant, (v) => axes.every((a) => a.kind !== 'state' || (a.values.find((x) => x.figma === v.values[a.figma])?.role ?? 'base') === 'base'));
   /** A layer and the layers around it, by each part's parent (layer names may contain "/", so the path cannot be split). */
   const ancestry = (path: string): string[] => {
     const byPath = new Map(set.variants.flatMap((v) => v.parts.map((x) => [x.path, x.parent] as const)));
@@ -1390,6 +1419,17 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
         if (rest) return { ...rest, fallback, override: { prop: a.prop, value, result: [...results][0]! }, ...(checked ? { checked } : {}) };
       }
     }
+    // Two props decide: where one prop has one value, a table on another prop; elsewhere, a table too.
+    for (const a of axesForLookup) {
+      for (const value of a.options) {
+        const hit = items.filter(([v]) => valueOf(a, v) === value);
+        const others = items.filter(([v]) => valueOf(a, v) !== value);
+        if (!hit.length || !others.length) continue;
+        const inner = single(hit);
+        const rest = single(others);
+        if (inner && rest) return { ...rest, fallback, override: { prop: a.prop, value, result: fallback, inner: { ...inner, fallback, ...(checked ? { checked } : {}) } }, ...(checked ? { checked } : {}) };
+      }
+    }
     return undefined;
   };
   // Unbound text (or a nested component's label) that Figma changes per variant becomes a lookup.
@@ -1434,7 +1474,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   const baseVariants = set.variants.filter((v) => axes.every((a) => a.kind !== 'state' || (a.values.find((x) => x.figma === v.values[a.figma])?.role ?? 'base') === 'base'));
   const lookupValue = (lk: VariantLookup, v: IRVariant): string => {
     const val = (p: string) => { if (p === '$checked' || p === '$mixed') return sw ? valueOfAxis(sw.axis, v) : undefined; const a = propAxes.find((x) => x.prop === p); return a ? valueOfAxis(a, v) : undefined; };
-    if (lk.override && String(val(lk.override.prop)) === lk.override.value) return lk.override.result;
+    if (lk.override && String(val(lk.override.prop)) === lk.override.value) return lk.override.inner ? lookupValue(lk.override.inner, v) : lk.override.result;
     return lk.values[String(val(lk.prop))] ?? lk.fallback;
   };
   const nestedProps = new Map<IRPart, InstanceProp[]>();
@@ -1446,10 +1486,11 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     if (!entry || entry.set === set) continue;
     // The nested component's own disabled state, when this component's props put it there (Dialog's Loading disables its buttons).
     const disabledAxis = propPlan(entry.set).axes.find((a) => a.kind === 'state' && a.values.some((x) => x.role === 'disabled'));
-    if (!GENERIC_LIKE.has(entry.kind) && !disabledAxis) continue;
+    const switchLike = entry.kind === 'switch' || entry.kind === 'radio';
+    if (!GENERIC_LIKE.has(entry.kind) && !switchLike && !disabledAxis) continue;
     // A nested disclosure keeps its own state: Figma's expanded value is its initial state, not a fixed one.
     const nestedOpen = entry.kind === 'disclosure' ? disclosureLayers(entry.set, propPlan(entry.set).axes)?.axis.prop : undefined;
-    const api = GENERIC_LIKE.has(entry.kind) ? placedApi(entry, opts.lookup) : [];
+    const api = GENERIC_LIKE.has(entry.kind) ? placedApi(entry, opts.lookup) : switchLike ? switchApi(entry) : [];
     if (!api.length && !disabledAxis) continue;
     nestedCheck.layers++;
     const placed = [p0, ...(l.copies ?? [])];
@@ -1461,6 +1502,9 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     placed.forEach((part, k) => {
       const ref = opts.instance(part);
       if (!ref) return;
+      // A layer only other states show (Carbon's accordion skeleton item, in State=Skeleton): those variants say its
+      // settings per variant; one of them alone gave every size the same (48px for a 40px item).
+      const shownIn = baseVariants.some((v) => inVariant(v)[k]) ? baseVariants : set.variants;
       const props: InstanceProp[] = ref.props.filter((x) => !names.has(x.prop));
       for (const { cp, read } of api) {
         // This component's text prop, passed in (InputField's valueText is its control's value).
@@ -1471,7 +1515,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
           continue;
         }
         const pass = p0.exposed && !cp.exposed ? exposedProps.find((e) => e.exposed!.path === l.path && e.exposed!.child.prop === cp.prop) : undefined;
-        const rows = baseVariants.flatMap((v) => { const x = inVariant(v)[k]; return x ? [[v, JSON.stringify(read(x))] as const] : []; });
+        const rows = shownIn.flatMap((v) => { const x = inVariant(v)[k]; return x ? [[v, JSON.stringify(read(x))] as const] : []; });
         const own = read(part);
         const fallback = JSON.stringify(own);
         const lk = new Set(rows.map(([, t]) => t)).size > 1 ? lookupBy(rows, fallback) : undefined;
@@ -1481,7 +1525,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
           const type = cp.axis ? cp.tsType(q) : cp.type;
           if (lk && rows.every(([v, t]) => lookupValue(lk, v) === t)) {
             pass.derived = true;
-            props.push({ prop: cp.prop, kind: 'expr', value: pass.prop, expr: (r) => `${r(pass.prop)} ?? ${lookupValueExpr(lk, r, type)}`, from: [pass.prop, lk.prop, ...(lk.override ? [lk.override.prop] : [])] });
+            props.push({ prop: cp.prop, kind: 'expr', value: pass.prop, expr: (r) => `${r(pass.prop)} ?? ${lookupValueExpr(lk, r, type)}`, from: [pass.prop, ...lookupProps(lk)] });
             for (const [v, t] of rows) { nestedCheck.checked++; if (lookupValue(lk, v) === t) nestedCheck.matched++; else nestedCheck.mismatches.push({ layer: l.path, variant: v.name, prop: cp.prop, code: lookupValue(lk, v), figma: t }); }
           } else props.push({ prop: cp.prop, kind: 'expr', value: pass.prop, expr: (r) => r(pass.prop), from: [pass.prop] });
           continue;
@@ -1493,7 +1537,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
           props.push({ prop: cp.prop, kind: 'expr', value: fallback, expr: (r) => r(lk.prop), from: [lk.prop] });
         } else if (lk) {
           const type = cp.axis ? cp.tsType(q) : cp.type;
-          props.push({ prop: cp.prop, kind: 'expr', value: fallback, expr: (r) => lookupValueExpr(lk, r, type), from: [lk.prop, ...(lk.override ? [lk.override.prop] : [])] });
+          props.push({ prop: cp.prop, kind: 'expr', value: fallback, expr: (r) => lookupValueExpr(lk, r, type), from: lookupProps(lk) });
         } else if (own !== cp.default) {
           props.push(typeof own === 'boolean' ? { prop: cp.prop, kind: 'boolean', value: own } : { prop: cp.prop, kind: 'string', value: own });
         }
@@ -1514,7 +1558,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
         if (lk) {
           const at = props.findIndex((x) => x.prop === 'disabled');
           if (at >= 0) props.splice(at, 1);
-          props.push({ prop: 'disabled', kind: 'expr', value: 'false', expr: (r) => lookupValueExpr(lk, r, 'boolean'), from: [lk.prop, ...(lk.override ? [lk.override.prop] : [])] });
+          props.push({ prop: 'disabled', kind: 'expr', value: 'false', expr: (r) => lookupValueExpr(lk, r, 'boolean'), from: lookupProps(lk) });
         }
         for (const [v, t] of rows) {
           const got = lk ? lookupValue(lk, v) : JSON.stringify(isDisabled(part));
@@ -1706,6 +1750,30 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
       if (!entry || entry.component === name) continue;
       const restyled = new Map<string, Set<string>>();
       for (const v of set!.variants) for (const x of partIn(v, l.path)?.inner ?? []) restyled.set(x.path, new Set([...(restyled.get(x.path) ?? []), ...x.fields]));
+      // The instance's own padding and spacing, where a placement changes them from its main component's: the nested
+      // component draws its own (Carbon's table row gives its select cell no right padding, 36px for 52px; a tag sets
+      // its resizer's spacing to 16px for 160px).
+      const own = new Set<string>();
+      for (const v of set!.variants) {
+        const p = partIn(v, l.path);
+        const main = p?.instanceComponentId ? opts.lookup?.(p.instanceComponentId)?.set.variants.find((x) => x.nodeId === p.instanceComponentId)?.style : undefined;
+        if (!p || p.hidden || !main) continue;
+        const differs = (k: 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft' | 'itemSpacing') => Math.abs((p.style[k]?.value ?? 0) - (main[k]?.value ?? 0)) > 0.01;
+        if ((['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const).some(differs)) own.add('padding');
+        if (p.style.layoutMode && p.style.layoutMode === main.layoutMode && differs('itemSpacing')) own.add('gap');
+        // Turned in the flow (Carbon's tooltip caret on the left or right): see turnOf in the style generator.
+        const parent = l.parent ? partIn(v, l.parent)?.style : v.style;
+        if (parent?.layoutMode && turnOf(p.style)) own.add('transform');
+      }
+      if (own.size) {
+        out.push({
+          role: `${l.role}__self`,
+          kind: 'box',
+          parent: l.role,
+          inner: { host: l.role, layer: 'root', props: [...own], self: true },
+          find: (v): Found | undefined => { const p = partIn(v, l.path); return p ? { style: p.style, part: p } : undefined; },
+        });
+      }
       if (!restyled.size) continue;
       const childDefault = defaultVariantOf(entry.set);
       const childRoles = new Map((childDefault ? layers(entry.set, childDefault) : []).map((c) => [c.path, c]));
@@ -1762,9 +1830,38 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     return Boolean(st?.layoutMode && (st.itemSpacing?.value ?? 0) < 0);
   });
   /** The negative margin that stands in for Figma's negative spacing (see "--ds-overlap" in the style generator). */
+  // Where the template reorders the children (order), each child sets its own margin (overlapItem in the style generator).
+  const ownOverlap = (path: string) => reordered.has(path) || interleaved.has(path);
+  const overlapItem = (parent: string) => ownOverlap(parent) && overlaps(parent || undefined);
+  // A layer placed absolutely is not in the flow Figma spaces: the margin would move it (Carbon's tag focus ring, 6px left).
+  const placedKids = (path: string) => [...new Set(all.filter((c) => c.part.parent === path && set!.variants.some((v) => partIn(v, c.path)?.style.absolute)).map((c) => `.${c.role}`))];
   function overlapRules(): string {
-    const sel = [...(overlaps(undefined) ? ['.root'] : []), ...all.filter((l) => overlaps(l.path)).map((l) => `.root .${l.role}`)];
-    return sel.map((x) => `\n${x} > * + * {\n  margin-left: var(--ds-overlap-x, 0px);\n  margin-top: var(--ds-overlap-y, 0px);\n}\n`).join('');
+    const sel: [string, string][] = [...(overlaps(undefined) && !ownOverlap('') ? [['.root', ''] as [string, string]] : []), ...all.filter((l) => overlaps(l.path) && !ownOverlap(l.path)).map((l): [string, string] => [`.root .${l.role}`, l.path])];
+    return sel.map(([x, path]) => { const placed = placedKids(path); return `\n${x} > * + *${placed.length ? `:where(:not(${placed.join(', ')}))` : ''} {\n  margin-left: var(--ds-overlap-x, 0px);\n  margin-top: var(--ds-overlap-y, 0px);\n}\n`; }).join('');
+  }
+  /**
+   * A frame that hugs only layers a property shows, all hidden in a variant (Carbon's inline select: its "Option" text,
+   * shown by "Field text"): Figma keeps the frame's size there (43px), CSS would hug nothing (the select 40px for 83px).
+   * The size holds only while the frame is empty, so what the property shows is hugged again. Where Figma keeps another
+   * size in another variant, nothing: no one size is right.
+   */
+  function emptyHold(): string {
+    const rules: string[] = [];
+    for (const l of all) {
+      if (l.part.type === 'INSTANCE' || !l.part.style.layoutMode) continue;
+      const kept = { width: new Set<number>(), height: new Set<number>() };
+      for (const v of set!.variants) {
+        const p = partIn(v, l.path);
+        if (!p || p.hidden) continue;
+        const kids = v.parts.filter((k) => k.parent === l.path && !k.style.absolute);
+        if (!kids.length || !kids.every((k) => k.hidden && k.refs?.visible && boolFor(k.refs.visible))) continue;
+        if (p.style.sizingH === 'HUG' && p.style.width !== undefined) kept.width.add(p.style.width);
+        if (p.style.sizingV === 'HUG' && p.style.height !== undefined) kept.height.add(p.style.height);
+      }
+      const decl = (['width', 'height'] as const).filter((a) => kept[a].size === 1).map((a) => `  ${a}: ${[...kept[a]][0]}px;`);
+      if (decl.length) rules.push(`\n.root .${l.role}:not(:has(> *)) {\n${decl.join('\n')}\n}\n`);
+    }
+    return rules.join('');
   }
   function overlayFill(): string {
     const over = all.filter((l) => l.part.type === 'INSTANCE' && !isIcon(l.part) && l.part.instanceComponentId && inst(l.part) && set!.variants.some((v) => {
@@ -1787,6 +1884,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
         role: name,
         kind: 'node',
         display,
+        ...(overlapItem(l.parent) ? { overlapItem: true } : {}),
         ...(nestedComponent ? { layoutOnly: true } : {}),
         ...(interleaved.has(l.parent) ? { order: (v: IRVariant) => nodeOrder(v, l.parent, renderedCopies(v, l.path)[i + 1]) } : {}),
         ...(l.parent ? { parent: byPath.get(l.parent)?.role } : {}),
@@ -1802,6 +1900,7 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
         kind: 'node',
         display,
         ...(overlaps(l.path) ? { overlap: true } : {}),
+        ...(overlapItem(l.parent) ? { overlapItem: true } : {}),
         ...(nestedComponent ? { layoutOnly: true } : {}),
         // An instance of a component that is not generated renders as an empty box: it keeps its Figma size, so the layout around it does.
         ...(l.part.type === 'INSTANCE' && !isIcon(l.part) && !nestedComponent && !l.slot ? { fixedSize: true } : {}),
@@ -1825,6 +1924,11 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
     ...innerRoles(),
   ];
   const focusNative = radio?.kind === 'control' ? ':has(> .input:focus-visible)' : radio || opts.behavior === 'input' ? ':focus-within' : ':focus-visible';
+  const textBound = (re: RegExp) => { const t = texts.find((x) => re.test(x.p.name)); return t ? { t, l: all.find((l) => l.part.type === 'TEXT' && l.part.refs?.characters === t.p.name) } : undefined; };
+  const visBound = (re: RegExp) => { const b = booleans.find((x) => re.test(x.p.name)); return b ? { b, l: all.find((l) => l.part.refs?.visible === b.p.name) } : undefined; };
+  // The Input pack puts a native <input> in the placeholder text's place (below): it fills its field, not its text's width.
+  const placeholderRole = opts.behavior === 'input' ? textBound(/placeholder/i)?.l?.role : undefined;
+  for (const r of roles) if (placeholderRole && r.role === placeholderRole) r.nativeInput = true;
   const model: StyleModel = {
     axes: axes.filter((a) => a.kind === 'variant' && a !== radio?.axis).map<VariantAxis>((a) => ({ figma: a.figma, attr: a.attr, values: Object.fromEntries(a.values.map((v) => [v.figma, v.value])) })),
     stateAxes: axes.filter((a) => a.kind === 'state').map<StateAxis>((a) => ({
@@ -1852,8 +1956,6 @@ export function genericTemplate(ctx: TemplateContext, name: string, opts: { titl
   const controlStates = controlAxes.find((a) => a.prop === 'state')?.options ?? [];
 
   // Input pack: layers found by the Figma properties bound to them.
-  const textBound = (re: RegExp) => { const t = texts.find((x) => re.test(x.p.name)); return t ? { t, l: all.find((l) => l.part.type === 'TEXT' && l.part.refs?.characters === t.p.name) } : undefined; };
-  const visBound = (re: RegExp) => { const b = booleans.find((x) => re.test(x.p.name)); return b ? { b, l: all.find((l) => l.part.refs?.visible === b.p.name) } : undefined; };
   const ph = opts.behavior === 'input' ? textBound(/placeholder/i) : undefined;
   if (opts.behavior === 'input' && !ph?.l) gaps.push('Input template: no text layer bound to a Placeholder property, so no native input was generated.');
   const lab = ph?.l ? textBound(/^label$/i) : undefined;
@@ -2141,7 +2243,7 @@ ${indent}/>`;
   const rootAttrs = rootTag === 'button' ? 'ButtonHTMLAttributes' : rootTag === 'a' ? 'AnchorHTMLAttributes' : 'HTMLAttributes';
   const rootElement = rootTag === 'button' ? 'HTMLButtonElement' : rootTag === 'a' ? 'HTMLAnchorElement' : 'HTMLDivElement';
   const radioTsx = radio ? radioComponent() : input ? inputComponent() : dialog ? dialogComponent() : undefined;
-  const tsx = radioTsx ?? (sw ? `// Generated by ds-sync (switch template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+  const tsx = radioTsx ?? (sw ? `// Generated by ds-sync (switch template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 // Visuals come from Figma. Behaviour: WAI-ARIA ${sw.role} pattern (native button, role="${sw.role}", aria-checked).
 import { useState, type ButtonHTMLAttributes${texts.length || exposedNode || slotList.length || repeatList.length ? ', type ReactNode' : ''} } from 'react';
 
@@ -2179,7 +2281,7 @@ ${body}
     </button>
   );
 }
-` : `// Generated by ds-sync (generic template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+` : `// Generated by ds-sync (generic template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 // Visuals come from Figma. ${behaviourLine(packName({ combo, collection, disclosure: Boolean(disclosure || trig), rootTag }))}
 ${disclosure || trig || combo ? `import { useId, useState, type ${rootAttrs}${combo ? ', type KeyboardEvent' : ''}${texts.length || exposedNode || slotList.length || repeatList.length ? ', type ReactNode' : ''} } from 'react';` : `import type { ${rootAttrs}${texts.length || exposedNode || slotList.length || repeatList.length ? ', ReactNode' : ''}${collection && (collection.selection !== 'none' || listy(collection)) ? ', KeyboardEvent' : ''} } from 'react';`}
 
@@ -2226,7 +2328,7 @@ ${nameToggle ? `      {!${nameToggle} && <span style={{ position: 'absolute', wi
       ...propLines.filter((x) => !x.includes('disabled?: boolean;')),
     ];
     const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${textInit(t)}`), 'open', 'defaultOpen = false', 'modal = true', 'onOpenChange', ...(d.body ? ['children'] : []), ...(d.footer ? ['footer'] : []), 'className', 'onClose', 'onKeyDown', '...rest'];
-    return `// Generated by ds-sync (dialog template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+    return `// Generated by ds-sync (dialog template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 // Visuals come from Figma. Behaviour: WAI-ARIA dialog pattern on a native <dialog> (showModal).
 import { useEffect, useId, useRef, useState, type DialogHTMLAttributes, type ReactNode } from 'react';
 
@@ -2297,7 +2399,7 @@ ${body}
       `  /** Renders a pseudo state statically for docs and visual tests: "hover", "pressed" or "focus". */\n  'data-force-state'?: string;`,
     ];
     const destructure = [...propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`)), 'disabled = false', ...booleans.map((b) => `${b.prop} = ${String(b.p.default) === 'true'}`), ...texts.map((t) => `${t.prop} = ${textInit(t)}`), 'invalid: invalidProp', ...(ip.clear ? ['onClear'] : []), 'id', 'className', 'style', 'value', 'defaultValue', 'maxLength', 'onChange', "'aria-describedby': ariaDescribedBy", "'data-force-state': forceState", '...rest'];
-    return `// Generated by ds-sync (input template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+    return `// Generated by ds-sync (input template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 // Visuals come from Figma. Behaviour: a native <input> with its <label>, description and validity.
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
@@ -2333,7 +2435,7 @@ ${body.replace(/\{\.\.\.rest\}/, '{...rest}\n' + '          value={value}\n     
   function radioComponent(): string {
     const r = radio!;
     const set = ctx.sets.main!;
-    const head = `// Generated by ds-sync (radio template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+    const head = `// Generated by ds-sync (radio template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 // Visuals come from Figma. Behaviour: WAI-ARIA radio group pattern with native radio inputs.`;
     const iconImports = `${usesIcon ? `import { Icon } from '../../icons/Icon';\n` : ''}${all.some((l) => l.iconByAxis) ? `import type { IconName } from '../../icons/icons';\n` : ''}${[...imports].join('\n')}${imports.size ? '\n' : ''}`;
     const axisProps = propAxes.map((a) => (responsive.has(a) ? a.prop : `${a.prop} = ${axisDefault(a, q)}`));
@@ -2484,7 +2586,7 @@ ${hasState('read-only') ? `        readOnly: ${stateProp!.prop} === 'read-only',
 `;
   }
 
-  let css = `/* Generated by ds-sync (generic template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand. */
+  let css = `/* Generated by ds-sync (generic template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync. */
 .root { box-sizing: border-box; position: relative; }
 ${all.map((l) => `.${l.role}`).join(', ')}${all.length ? ' { box-sizing: border-box; position: relative; margin: 0; min-width: 0; }' : ''}
 ${rootTag !== 'div' ? `
@@ -2518,7 +2620,7 @@ ${typeAxis?.options.includes('side-drawer') ? `.root:modal[data-${typeAxis.attr}
 ${input.clear ? `:where(.${input.clear}) { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; cursor: pointer; }\n` : ''}` : ''}${radio?.kind === 'field' && labelLayer ? `
 .root:not([data-disabled]) label { cursor: pointer; }
 ` : ''}
-${styles.css}${resizedFill()}${overlayFill()}${overlapRules()}`;
+${styles.css}${resizedFill()}${overlayFill()}${overlapRules()}${emptyHold()}`;
 
   // Stories
   // Internal Figma properties (a decision): kept at their Figma default, not shown as API in stories or controls.
@@ -3012,7 +3114,7 @@ ${[...shownBooleans.map((b) => `      <Labelled label=${q(`${b.p.name}: ${String
 };`);
   }
   stories.push(figmaVariantsStory);
-  const storiesFile = `// Generated by ds-sync (${sw ? (sw.role === 'checkbox' ? 'checkbox' : 'switch') : radio ? 'radio' : input ? 'input' : dialog ? 'dialog' : 'generic'} template) from Figma "${set.name}" (${set.nodeId}). Do not edit by hand.
+  const storiesFile = `// Generated by ds-sync (${sw ? (sw.role === 'checkbox' ? 'checkbox' : 'switch') : radio ? 'radio' : input ? 'input' : dialog ? 'dialog' : 'generic'} template) from Figma "${set.name}" (${set.nodeId}). Your edits are kept on every sync.
 import type { Meta, StoryObj } from '@storybook/react-vite';
 ${dialog ? "import { useState } from 'react';\nimport { expect, fn, userEvent, within } from 'storybook/test';\n" : ''}${sw || radio?.kind === 'control' || radio?.kind === 'field' || input || disclosure || rootTag !== 'div' || (collection && (collection.selection !== 'none' || listy(collection))) || trig || combo ? "import { expect, fn, userEvent, within } from 'storybook/test';\n" : radio ? "import { expect, userEvent, within } from 'storybook/test';\n" : ''}
 import { Labelled, Matrix, Row } from '../../storybook/layout';
@@ -3066,7 +3168,19 @@ ${stories.join('\n\n')}
     axes: [...model.axes.map((a) => a.figma), ...model.stateAxes.map((a) => a.figma)],
     unreachable: Object.fromEntries(model.stateAxes.map((a) => [a.figma, Object.entries(a.states).filter(([, x]) => x === 'skip').map(([k]) => k)] as const).filter(([, v]) => v.length)),
   });
-  const fixed = fixesCss(decidedFixes(set), { model, check, roleOf: (layer, type) => all.find((l) => l.path === layer && (!l.splitType || !type || l.splitType === type))?.role });
+  // A colour a fix restates is the variable's token when Figma binds one: the fix follows the theme like the rest.
+  const fixToken = (fix: StyleFix, paint: 'fill' | 'stroke', colour: string) => {
+    for (const v of set.variants) {
+      if (!Object.entries(fix.when).every(([k, x]) => v.values[k] === x)) continue;
+      const s = fix.layer === '' ? v.style : partIn(v, fix.layer, fix.type)?.style;
+      const p = (paint === 'stroke' ? s?.strokes : s?.fills) ?? [];
+      if (p.length !== 1 || !p[0]!.variableId || p[0]!.value.toLowerCase() !== colour) continue;
+      const css = ctx.resolver.exact(colour, p[0]!.variableId);
+      if (css) return css;
+    }
+    return undefined;
+  };
+  const fixed = fixesCss(decidedFixes(set), { model, check, roleOf: (layer, type) => all.find((l) => l.path === layer && (!l.splitType || !type || l.splitType === type))?.role, token: fixToken });
   if (fixed.css) css = `${css.trimEnd()}\n\n${fixed.css}`;
   if (fixed.applied.length) assumptions.push(`${fixed.applied.length === 1 ? 'One style fix' : `${fixed.applied.length} style fixes`} from ds-sync check restate${fixed.applied.length === 1 ? 's' : ''} Figma's values where the generated CSS differed (ds-sync.decisions.json).`);
   for (const d of fixed.dropped) gaps.push(`A style fix for ${d.fix.layer || 'the root'} (${d.fix.property}) is not applied: ${d.why}. Run ds-sync check again.`);

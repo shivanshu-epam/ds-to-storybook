@@ -43,7 +43,11 @@ export interface ExpectedLayer {
   nested?: true;
   /** Rotated in Figma, or inside a rotated layer: its box is not compared (Figma and the browser bound it differently). */
   rotated?: true;
+  /** Figma's auto-layout maximum width and height, when set: a layer that hugs grows up to it, then stops (in Figma too). */
+  max?: [number | null, number | null];
   styles: Partial<Record<CheckProperty, number | string>>;
+  /** The values Figma takes from a variable (of those in styles): the Tokens check expects each to follow its token. */
+  bound?: CheckProperty[];
 }
 
 export interface ExpectedVariant {
@@ -73,6 +77,9 @@ export interface CheckManifest {
   components: (ComponentCheck & { name: string; story: string })[];
   /** Every colour the file's variables take, in every mode (#rrggbb or #rrggbbaa). */
   palette?: string[];
+  /** The tokens' CSS custom properties (colours and numbers): the Tokens check gives each another value at once, and a
+   * value Figma binds to a variable must change with them. */
+  tokens?: string[];
   /** Components the style check cannot measure, and why. */
   notChecked: { name: string; reason: string }[];
 }
@@ -153,6 +160,30 @@ function boxStyles(s: IRStyle, type: string, visibleChildren: number): ExpectedL
   return out;
 }
 
+/** Of the values the check compares, those Figma takes from a variable. */
+function boundOf(s: IRStyle, styles: ExpectedLayer['styles'], text: boolean): CheckProperty[] {
+  const out: CheckProperty[] = [];
+  if (s.fills.length === 1 && s.fills[0]!.variableId) out.push(text ? 'color' : 'background-color');
+  if (!text) {
+    if ((s.strokes.length === 1 && s.strokes[0]!.variableId) || s.strokeWeight?.variableId) out.push('stroke');
+    const sides: [CheckProperty, IRStyle['paddingTop']][] = [['padding-top', s.paddingTop], ['padding-right', s.paddingRight], ['padding-bottom', s.paddingBottom], ['padding-left', s.paddingLeft]];
+    for (const [k, v] of sides) if (v?.variableId) out.push(k);
+    if (s.itemSpacing?.variableId) out.push(s.layoutMode === 'VERTICAL' ? 'row-gap' : 'column-gap');
+    if (s.cornerRadius?.variableId) out.push('border-radius');
+  }
+  return out.filter((k) => styles[k] !== undefined);
+}
+
+/** Figma's auto-layout maximum size, when the layer has one. */
+const maxOf = (st: IRStyle): { max?: [number | null, number | null] } =>
+  st.maxWidth || st.maxHeight ? { max: [st.maxWidth ?? null, st.maxHeight ?? null] } : {};
+
+/** styles, and bound when Figma takes any of them from a variable. */
+function withBound(s: IRStyle, styles: ExpectedLayer['styles'], text: boolean): Pick<ExpectedLayer, 'styles' | 'bound'> {
+  const bound = boundOf(s, styles, text);
+  return { styles, ...(bound.length ? { bound } : {}) };
+}
+
 function textStyles(s: IRStyle): ExpectedLayer['styles'] {
   const out: ExpectedLayer['styles'] = {};
   const fill = solid(s.fills);
@@ -189,7 +220,7 @@ export function buildCheck(set: IRComponentSet, layers: CheckLayerInfo[], o: { r
     const visibleChildren = (path: string) => v.parts.filter((c) => c.parent === path && !c.hidden).length;
     const root: ExpectedLayer = {
       role: 'root', layer: '', copy: 0, type: 'COMPONENT', box: [0, 0, r2(v.style.width ?? 0), r2(v.style.height ?? 0)],
-      sizing: [v.style.sizingH ?? '', v.style.sizingV ?? ''], parent: '', parentLayout: '', styles: boxStyles(v.style, 'COMPONENT', visibleChildren('')),
+      sizing: [v.style.sizingH ?? '', v.style.sizingV ?? ''], parent: '', parentLayout: '', ...maxOf(v.style), ...withBound(v.style, boxStyles(v.style, 'COMPONENT', visibleChildren('')), false),
     };
     const copies = new Map<string, number>();
     const out: ExpectedLayer[] = [root];
@@ -223,7 +254,8 @@ export function buildCheck(set: IRComponentSet, layers: CheckLayerInfo[], o: { r
         ...(p.style.absolute || !parentStyle?.layoutMode || parentStyle.layoutMode === 'NONE' ? { free: true as const } : {}),
         ...(nested ? { nested: true as const } : {}),
         ...(rotated ? { rotated: true as const } : {}),
-        styles: p.hidden || nested ? {} : p.type === 'TEXT' ? textStyles(p.style) : BOXES.has(p.type) ? boxStyles(p.style, p.type, visibleChildren(p.path)) : {},
+        ...maxOf(p.style),
+        ...(p.hidden || nested ? { styles: {} } : p.type === 'TEXT' ? withBound(p.style, textStyles(p.style), true) : BOXES.has(p.type) ? withBound(p.style, boxStyles(p.style, p.type, visibleChildren(p.path)), false) : { styles: {} }),
       });
     }
     return { nodeId: v.nodeId, name: v.name, values: v.values, layers: out };

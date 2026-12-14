@@ -1,5 +1,5 @@
 /** Scenario 2: Figma design system -> a fresh, tested Storybook project. */
-import { composition, designReviewPage, docsPage, isBuildingBlock, polishStories, templateSections } from './docs.ts';
+import { fillFromSource, composition, designReviewPage, docsPage, isBuildingBlock, polishStories, templateSections } from './docs.ts';
 import { activeDecisions, activeFixes, decidedCode, decidedDescription as decidedPropDescription, decidedInternal, decidedSetDescription, decidedUsage, decisionsReport, DECISIONS_FILE, loadDecisions, setActiveDecisions, setActiveFixes, validateDecisions, type ApplyLevel, type DecisionsFile } from '../decisions/decisions.ts';
 import { asHex, rgba } from '../check/compare.ts';
 import type { CheckManifest } from '../check/manifest.ts';
@@ -18,7 +18,7 @@ import { enhance } from '../enhance/enhance.ts';
 import { findStoryFiles, readStoriesFile } from '../enhance/existing.ts';
 import { BEHAVIOUR, buildCodeScorecard, buildScorecard, scorecardLines, scorecardReport, type Scorecard } from './scorecard.ts';
 import { leadSentence } from './templates/common.ts';
-import { fontFaceCss, fontsReport, httpFontSource, planFonts, usedFonts, type FontOverride, type FontPlan } from './fonts.ts';
+import { baseFont, fontFaceCss, fontsReport, httpFontSource, planFonts, usedFonts, type FontOverride, type FontPlan } from './fonts.ts';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
@@ -28,7 +28,10 @@ import type { FigmaIR, IRComponentSet } from '../ir/types.ts';
 import { expandHome, readJson, writeText } from '../util/core.ts';
 import { exportIcons, exportShapes, iconRefs, type IconAsset } from './icons.ts';
 import { addStyles, foundationPages, fromTokens, type StyleNodes } from './foundations.ts';
-import { modeAffected, projectFiles, tagStories, vitestConfig } from './project.ts';
+import { guideFiles } from './guides.ts';
+import { changelogMarkdown, HISTORY_FILE, release, tokenNames, type History } from './release.ts';
+import { handEditsMarkdown, INCOMING_DIR, writeOutput } from './handedits.ts';
+import { brandOf, modeAffected, projectFiles, tagStories, vitestConfig } from './project.ts';
 import { accordionTemplate } from './templates/accordion.ts';
 import { actionTemplate } from './templates/action.ts';
 import { checkboxTemplate } from './templates/checkbox.ts';
@@ -41,6 +44,7 @@ import { tagFor, wcAccordion, wcAction, wcCheckbox, wcGeneric, type WcResult } f
 import { wcProjectFiles } from './wc/project.ts';
 import type { ExportReader } from '../figma/export.ts';
 import { siteIntroFiles } from '../website/intro.ts';
+import { isWebsiteKey } from '../website/build.ts';
 import { websiteWording } from '../website/wording.ts';
 import type { AccordionCore } from './templates/accordion.ts';
 import type { ActionCore } from './templates/action.ts';
@@ -169,6 +173,9 @@ function knownIssueNotes(issue: string | Record<string, string>): string[] {
     : Object.entries(issue).map(([mode, why]) => `Known design issue in ${mode} (accessibility checks report instead of failing there): ${why}`);
 }
 
+/** The sidebar section for the parts other components are made of (Figma's "_" / "." / "Base" sets). */
+export const BUILDING_BLOCKS = 'Building blocks';
+
 /** Storybook's story id: "Components/Radio/RadioControl" + "FigmaVariants" -> "components-radio-radiocontrol--figma-variants". */
 export function storyId(title: string, exportName: string): string {
   const slug = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -209,12 +216,51 @@ function checkManifest(ir: FigmaIR, results: { c: PlannedComponent; result: Temp
       return check ? [{ name: c.name, story: storyId(c.title ?? `Components/${c.name}`, 'FigmaVariants'), ...check }] : [];
     }),
     palette: [...palette].sort(),
+    tokens: tokens.rows.filter((r) => r.type !== 'S').map((r) => r.cssVar),
     notChecked: results.filter(({ result }) => !(result.core as GenericCore | undefined)?.check).map(({ c }) => ({ name: c.name, reason: `the ${c.template} template draws its own markup, without data-layer hooks` })),
   };
 }
 
 /** Generated folders are replaced; files are only written under them, so the target stays clean between runs. */
 const OWNED = ['src', '.storybook', 'types', 'docspec'];
+
+/** This build's package version and changelog, from what the last build of the target wrote (contract.json, tokens.css,
+ * package.json and changelog.json, read before anything is rewritten). */
+function releaseFor(outDir: string, contract: Contract, tokensCssNow: string) {
+  const read = (f: string) => { try { return readFileSync(join(outDir, f), 'utf8'); } catch { return undefined; } };
+  const json = <T,>(f: string): T | undefined => { const x = read(f); try { return x ? (JSON.parse(x) as T) : undefined; } catch { return undefined; } };
+  const before = read('src/tokens/tokens.css');
+  const prevContract = json<Contract>('contract.json');
+  const pkg = json<Record<string, unknown>>('package.json');
+  const version = typeof pkg?.version === 'string' ? pkg.version : undefined;
+  const history = json<History>(HISTORY_FILE);
+  return Object.assign(release({
+    contract, tokens: tokenNames(tokensCssNow), date: new Date().toISOString().slice(0, 10),
+    previous: { ...(prevContract ? { contract: prevContract } : {}), ...(before ? { tokens: tokenNames(before) } : {}), ...(version ? { version } : {}), ...(history ? { history } : {}) },
+  }), { packageJson: pkg });
+}
+
+/** What a team sets in the package's package.json to publish it, which no sync writes: kept as they left it. */
+const TEAM_FIELDS = ['publishConfig', 'repository', 'homepage', 'bugs', 'license', 'author', 'contributors', 'maintainers', 'keywords', 'funding', 'engines'];
+
+/** The generated package.json with the team's own choices from the last one: "private" as they set it (false, or
+ * removed, once they publish) and the publishing fields. Everything else is the generator's, as before. */
+export function keepTeamFields(generated: string, previous: Record<string, unknown> | undefined): string {
+  if (!previous) return generated;
+  let pkg: Record<string, unknown>;
+  try { pkg = JSON.parse(generated) as Record<string, unknown>; } catch { return generated; }
+  if (!('private' in previous)) delete pkg.private;
+  else pkg.private = previous.private;
+  for (const k of TEAM_FIELDS) if (k in previous && !(k in pkg)) pkg[k] = previous[k];
+  return JSON.stringify(pkg, null, 2) + '\n';
+}
+
+/** The release's files: the version in package.json, changelog.json (the history) and CHANGELOG.md (in the package). */
+function withRelease(files: GeneratedFile[], name: string, rel: ReturnType<typeof releaseFor>): void {
+  const pkg = files.find((f) => f.path === 'package.json');
+  if (pkg && typeof pkg.content === 'string') pkg.content = keepTeamFields(pkg.content.replace(/"version": "[^"]*"/, `"version": "${rel.version}"`), rel.packageJson);
+  files.push({ path: HISTORY_FILE, content: JSON.stringify(rel.history, null, 2) + '\n' }, { path: 'CHANGELOG.md', content: changelogMarkdown(name, rel.history) });
+}
 
 /** Descriptions by code prop, and the component description, from the applied decisions. */
 function decisionDocs(sets: IRComponentSet[]): { descriptions?: Record<string, string>; decidedDescription?: string; usage?: UsageDecision } {
@@ -342,10 +388,16 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
   if (missing.length) throw new Error(`Component sets missing from the IR: ${missing.join(', ')}. Run "extract" first.`);
 
   // Fonts: loaded from npm packages; system and missing families are reported.
-  const fonts = await planFonts(usedFonts(ir), gen.fonts === false ? undefined : httpFontSource(join(config.baseDir, '.ds-sync', 'fonts.json')), gen.fonts || {}, config.baseDir);
-  setFontStacks(Object.fromEntries(fonts.filter((f) => f.family !== 'Inter').map((f) => [f.family, f.stack])));
+  // A Figma file's fonts are the builds Figma draws with (Inter 3.19); a website's are the ones it loads.
+  const figmaFonts = !isWebsiteKey(ir.fileKey);
+  const fonts = await planFonts(usedFonts(ir), gen.fonts === false ? undefined : httpFontSource(join(config.baseDir, '.ds-sync', 'fonts.json')), gen.fonts || {}, config.baseDir, { figma: figmaFonts });
+  const baseFontFiles = baseFont(figmaFonts);
+  // Inter is also the Storybook's own font: unless the configuration sets it, its stack is the base font's.
+  setFontStacks(Object.fromEntries(fonts.map((f) => [f.family, f.family === 'Inter' && f.status !== 'configured' ? baseFontFiles.stack : f.stack])));
+  // Storybook's frame takes the design's main font (the first one it uses), when the viewer's machine has it.
+  const brandFont = fonts[0] ? (fonts[0].family === 'Inter' && fonts[0].status !== 'configured' ? baseFontFiles.stack : fonts[0].stack) : baseFontFiles.stack;
   setBreakpoints(gen.breakpoints);
-  const fontPackages = fonts.filter((f) => f.package && f.package !== '@fontsource-variable/inter');
+  const fontPackages = fonts.filter((f) => f.package);
   const fontDeps = Object.fromEntries(fontPackages.filter((f) => f.version).map((f) => [f.package!, f.version!]));
   // The team's own font files: copied into src/fonts/ and declared there; base.css imports them with the packages.
   const fontFaces = fontFaceCss(fonts);
@@ -410,6 +462,10 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
   }
   const titleOf = (c: PlannedComponent) => c.title ?? `Components/${c.name}`;
   const blockOf = (c: PlannedComponent) => !gen.publicComponents?.includes(c.name) && (Boolean(gen.internalComponents?.includes(c.name)) || isBuildingBlock(setsById.get(c.sets.main ?? '')?.name ?? c.name));
+  // Building blocks get their own section after Components, so a developer's list holds only what they use. They stay in
+  // Storybook: the checks render them, and a designer reviews them there. A category set in configuration wins.
+  const categorised = new Set(Object.values(gen.categories ?? {}).flat());
+  for (const c of plan) if (blockOf(c) && !categorised.has(c.name)) c.title = `${BUILDING_BLOCKS}/${c.name}`;
 
   const files: GeneratedFile[] = [];
   const reports: ComponentReport[] = [];
@@ -532,6 +588,8 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
     for (const { c, ctx, result } of results) {
       const dir = `src/components/${c.name}/`;
       const page = list.find((f) => f.path.startsWith(dir) && f.path.endsWith('.mdx'));
+      const source = framework === 'react' ? list.find((f) => f.path === `${dir}${c.name}.tsx`) : undefined;
+      if (source && typeof source.content === 'string') fillFromSource(result.report, c.name, source.content);
       const stories = list.find((f) => f.path.startsWith(dir) && /\.stories\.tsx?$/.test(f.path));
       const block = blockOf(c);
       const title = titleOf(c);
@@ -622,7 +680,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       const from = gen.code.from;
       // The team's own components: one copy of each Figma component found in code, rendered by the code component.
       // No Figma mode toolbars: the team's components are themed by their own CSS, not by the Figma variables.
-      const project = projectFiles({ name: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, modes: {}, modeAttributes: {}, testCollections: [], components: [], icons, foundations: foundationPagesList, page, fonts: { deps: fontDeps, imports: fontImports } });
+      const project = projectFiles({ name: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, modes: {}, modeAttributes: {}, testCollections: [], components: [], icons, foundations: foundationPagesList, page, fonts: { deps: fontDeps, imports: fontImports, base: baseFontFiles }, library: false });
       for (const f of project) {
         if (f.path === 'package.json' && codeVersion) {
           const pkg = JSON.parse(f.content) as { dependencies: Record<string, string>; description: string };
@@ -732,14 +790,23 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
         }),
       };
       outFiles.push(...agentFiles(contract));
+      // The package's version and changelog: a new release when the API, the tokens or the Figma version changed.
+      const rel = releaseFor(resolve(config.baseDir, t.outDir), contract, String(tokenFiles[0]!.content));
+      if (rel.released && rel.history.releases.length > 1) log(`${t.target}: version ${rel.version} (${rel.released.changes.length} change${rel.released.changes.length === 1 ? '' : 's'}${rel.released.changes.some((c) => c.breaking) ? ', breaking' : ''}; CHANGELOG.md)`);
+      // Guides: Introduction, Installation, How to use, Theming, For AI agents, Changelog (a website keeps its own Introduction › About).
+      outFiles.push(...guideFiles({
+        contract, tokens: tokens.rows, modes: tokens.modes, modeAttributes, website: !!site, version: rel.version, history: rel.history,
+        figmaNames: new Map(results.map(({ c, ctx }) => [c.name, [...new Set(Object.values(ctx.sets).map((x) => x.name))]])),
+      }));
       const done = specs.filter((s) => s.coverage.complete).length;
       log(`Docs coverage: ${done}/${specs.length} components have every Figma item in Storybook (DOCS-COVERAGE.md)`);
       outFiles.push(
         ...files,
-        ...projectFiles({ name: packageName, figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, modes: tokens.modes, modeAttributes, testCollections, components: plan.map((c) => c.name), icons, foundations: foundationPagesList, page, fonts: { deps: fontDeps, imports: fontImports } }),
+        ...projectFiles({ name: packageName, brand: brandOf(ir.fileName, tokens.rows, brandFont), figma: { fileKey: ir.fileKey, fileName: ir.fileName, version: ir.version }, modes: tokens.modes, modeAttributes, testCollections, components: plan.map((c) => c.name), icons, foundations: foundationPagesList, page, fonts: { deps: fontDeps, imports: fontImports, base: baseFontFiles } }),
         { path: 'README.md', content: readme(ir, plan, 'react') },
         { path: 'visual-manifest.json', content: JSON.stringify(visualManifest(ir, results), null, 2) + '\n' },
       );
+      withRelease(outFiles, ir.fileName, rel);
       // Large (every variant's layers): kept with the project's working files, not in the Storybook.
       check = checkManifest(ir, results, tokens);
       writeText(join(config.baseDir, '.ds-sync', 'check', 'manifest.json'), JSON.stringify(check) + '\n');
@@ -798,6 +865,12 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
           };
         }),
       };
+      const wcRel = releaseFor(resolve(config.baseDir, t.outDir), wcContract, String(tokenFiles[0]!.content));
+      outFiles.push(...guideFiles({
+        contract: wcContract, tokens: tokens.rows, modes: tokens.modes, modeAttributes, website: !!site, framework: 'wc', version: wcRel.version, history: wcRel.history,
+        labelled: new Set(results.filter(({ result }) => result.report.props.some((p) => p.prop === 'children')).map(({ c }) => c.name)),
+        figmaNames: new Map(results.map(({ c, ctx }) => [c.name, [...new Set(Object.values(ctx.sets).map((x) => x.name))]])),
+      }));
       outFiles.push(...agentFiles(wcContract), {
         path: 'custom-elements.json',
         content: customElementsManifest({ components: wc.map((x) => {
@@ -812,6 +885,7 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       outFiles.push(
         ...wcProjectFiles({
           name: packageName,
+          brand: brandOf(ir.fileName, tokens.rows, brandFont),
           figma: { fileKey: ir.fileKey, fileName: ir.fileName },
           modes: tokens.modes,
           modeAttributes,
@@ -820,11 +894,12 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
           icons,
           foundations: foundationPagesList,
           page,
-          fonts: { deps: fontDeps, imports: fontImports },
+          fonts: { deps: fontDeps, imports: fontImports, base: baseFontFiles },
           typings: wc.flatMap((x) => x.r.typings),
         }),
         { path: 'README.md', content: readme(ir, plan, 'web-components', prefix) },
       );
+      withRelease(outFiles, ir.fileName, wcRel);
     }
     if (site) {
       const reader = renderer as unknown as ExportReader;
@@ -851,46 +926,13 @@ export async function generateStorybook(config: LoadedConfig, gen: GenerateConfi
       }
     }
     const outDir = resolve(config.baseDir, t.outDir);
-    if (options.incremental) {
-      // Delete only the generated files no longer made; the rest are rewritten below when they changed.
-      const made = new Set(outFiles.map((f) => f.path.replace(/\\/g, '/')));
-      for (const dir of OWNED) {
-        const abs = join(outDir, dir);
-        if (!existsSync(abs)) continue;
-        for (const rel of readdirSync(abs, { recursive: true }) as string[]) {
-          const path = `${dir}/${rel.replace(/\\/g, '/')}`;
-          if (!made.has(path) && statSync(join(abs, rel)).isFile()) rmSync(join(abs, rel), { force: true });
-        }
-      }
-    } else {
-      // Replace generated folders, keep anything else (node_modules, user files) in place.
-      for (const dir of OWNED) {
-        const abs = join(outDir, dir);
-        if (existsSync(abs)) rmSync(abs, { recursive: true, force: true });
-      }
-    }
-    let changed = 0;
-    for (const f of outFiles) {
-      const target = join(outDir, f.path);
-      // Figma text can carry U+2028/U+2029 (invisible line separators): they break JavaScript parsers in generated code.
-      if (f.binary) {
-        if (options.incremental && existsSync(target) && statSync(target).size === f.binary.length) continue;
-        mkdirSync(dirname(target), { recursive: true });
-        writeFileSync(target, f.binary);
-        changed++;
-        continue;
-      }
-      if (!f.copyFrom) {
-        const content = f.content.replace(/[\u2028\u2029]/g, ' ');
-        if (options.incremental && existsSync(target) && readFileSync(target, 'utf8') === content) continue;
-        writeText(target, content);
-        changed++;
-        continue;
-      }
-      if (options.incremental && existsSync(target) && statSync(target).size === statSync(f.copyFrom).size) continue;
-      mkdirSync(dirname(target), { recursive: true });
-      copyFileSync(f.copyFrom, target);
-      changed++;
+    // Written with the hand edits kept (handedits.ts): a developer's change to a generated file survives the sync.
+    const { changed, edits } = writeOutput(outDir, outFiles, OWNED, { ...(options.incremental ? { incremental: true } : {}) });
+    if (edits.length) {
+      const reportFile = join(outDir, 'GENERATION-REPORT.md');
+      if (existsSync(reportFile)) writeFileSync(reportFile, readFileSync(reportFile, 'utf8').replace(/\n## Your edits\n[\s\S]*$/, '\n') + handEditsMarkdown(edits));
+      const n = (k: string) => edits.filter((e) => e.kind === k).length;
+      log(`${t.target}: your edits kept: ${[n('kept') + n('merged') + n('orphan') ? `${n('kept') + n('merged') + n('orphan')} changed file(s)${n('merged') ? `, ${n('merged')} merged with the design's changes` : ''}` : '', n('added') ? `${n('added')} added file(s)` : '', n('conflict') ? `${n('conflict')} changed in the design on the same lines (the new version is in ${INCOMING_DIR}/ to merge by hand)` : ''].filter(Boolean).join('; ')}`);
     }
     if (options.incremental) log(`${t.target}: ${changed} of ${outFiles.length} files changed`);
     written.push({ target: t.target, outDir, files: outFiles.map((f) => f.path) });

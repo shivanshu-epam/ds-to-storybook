@@ -18,15 +18,37 @@ export function iconExportName(figmaName: string): string {
 
 /** Monochrome icons: every solid colour becomes currentColor so CSS `color` drives them. Scripts and handlers are removed. */
 export function normalizeSvg(svg: string): string {
-  return svg
+  const current = svg
     .replace(/<\?xml[^>]*>/g, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/(fill|stroke)="(?!none)(#[0-9a-fA-F]{3,8}|black|white|rgb[^"]*)"/g, '$1="currentColor"')
+    .replace(/(fill|stroke)="(?!none)(#[0-9a-fA-F]{3,8}|black|white|rgb[^"]*)"/g, '$1="currentColor"');
+  return relativeOpacity(current)
     .replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1')
     .replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1')
     .replace(/<svg/, '<svg width="100%" height="100%" aria-hidden="true" focusable="false"')
     .trim();
+}
+
+/**
+ * The icon's own opacity, relative to its most opaque shape. Figma's SVG of an icon component writes its paint's alpha
+ * as fill-opacity (Ant's icons: black at 0.45), but an instance's colour replaces the whole paint, alpha included, and
+ * the generated CSS sets that colour with its own alpha (#00000073, or white for an Avatar's icon). Kept as it was, the
+ * master's 0.45 applied again: every icon drew lighter than in Figma (white on grey came out #dcdcdc). A two-tone icon
+ * keeps its tones: only the most opaque shape becomes fully opaque, the others stay relative to it.
+ */
+export function relativeOpacity(svg: string): string {
+  const attr = /\s(fill|stroke)-opacity="([\d.]+)"/g;
+  const values = [...svg.matchAll(attr)].map((m) => Number(m[2]));
+  if (!values.length) return svg;
+  // A shape painted with no opacity of its own is fully opaque: then the others are relative to 1, as they are.
+  const painted = (svg.match(/(?:fill|stroke)="currentColor"/g) ?? []).length;
+  const most = painted > values.length ? 1 : Math.max(...values);
+  if (!(most > 0) || most >= 1) return svg;
+  return svg.replace(attr, (_, kind: string, v: string) => {
+    const r = Math.round((Number(v) / most) * 1000) / 1000;
+    return r >= 1 ? '' : ` ${kind}-opacity="${r}"`;
+  });
 }
 
 /** Every icon instance referenced by the given component sets (hidden optional parts included). */

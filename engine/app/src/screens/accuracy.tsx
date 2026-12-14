@@ -5,22 +5,25 @@
 import { Text } from '@wix/design-system';
 import { useMemo, useState } from 'react';
 
-import { post, type Finding, type FindingsInfo, type StyleFixRow } from '../api.ts';
+import { post, type Finding, type FindingsInfo, type StyleFixRow, type Verdict } from '../api.ts';
 import { useApi, useApp } from '../store.tsx';
 import { Banner, Button, copyText, Dialog, Empty, Icon, type IconName, Loading, Segmented, Select, Status, TextField, type Tone, when } from '../ui.tsx';
 import { Compare } from '../viz.tsx';
-import { confirmRebuild } from './run.tsx';
+import { withAi } from './ai-setup.tsx';
+import { confirmRebuild, runJob } from './run.tsx';
 
 const STATUS: Record<Finding['status'], { label: string; tone: Tone; icon: IconName }> = {
   open: { label: 'Open', tone: 'error', icon: 'error' },
   fixed: { label: 'Fixed', tone: 'success', icon: 'check_circle' },
   explained: { label: 'Explained', tone: 'info', icon: 'info' },
   accepted: { label: 'Accepted', tone: 'neutral', icon: 'done_all' },
+  unmeasured: { label: 'Not measured here', tone: 'neutral', icon: 'schedule' },
 };
 const CLASS: Record<Finding['class'], { label: string; help: string }> = {
   generator: { label: 'ds-sync', help: 'The generated code differs: ds-sync fixes it, or it goes to the ds-sync team.' },
   design: { label: 'Design', help: 'Figma itself: the design\'s own colours or values cause it.' },
-  renderer: { label: 'Renderer', help: 'Figma and the browser draw the same thing differently (a missing font, anti-aliasing).' },
+  renderer: { label: 'Renderer', help: 'Figma and the browser draw the same thing differently (anti-aliasing, sub-pixel text).' },
+  setup: { label: 'A font', help: 'The browser does not have a font the design uses, so its text has other sizes. A font that can be loaded: load it, then check again. A system font no Storybook may ship (Apple\'s SF Pro): not measured on this computer until you install it.' },
   'needs-decision': { label: 'Needs your eye', help: 'Look at it: accept it as it is, or fix it in Figma.' },
 };
 
@@ -29,10 +32,20 @@ const QUICK_REASONS = ['It looks the same to me', 'The browser draws it slightly
 
 const PAGE = 12;
 
+/** The AI's suggestion, in plain words. */
+const VERDICT: Record<Verdict['verdict'], { label: string; short: string; icon: IconName }> = {
+  accept: { label: 'AI: looks right, accept it', short: 'Accept', icon: 'thumb_up' },
+  'fix-code': { label: 'AI: the code should change', short: 'Fix the code', icon: 'code' },
+  'fix-figma': { label: 'AI: the design should change', short: 'Fix the design', icon: 'figma_file' },
+};
+const sure = (v: Verdict) => `${Math.round(v.confidence * 100)}% sure`;
+/** The scores count accepted differences once recomputed: refresh them quietly (a few seconds; skipped if a job runs). */
+const refreshScores = (id: string) => void post(`/api/projects/${id}/run`, { job: 'quality', options: {} }).catch(() => undefined);
+
 /** A YYYY-MM-DD date as the reader's own date (no time: the check records the day). */
 const day = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' }) : when(d));
 const whenText = (w: Record<string, string>) => (Object.keys(w).length ? Object.entries(w).map(([k, v]) => `${k}=${v}`).join(', ') : 'every variant');
-const layerName = (f: Finding) => (f.layer ? `${f.layer.split('/').pop()}${f.copy ? ` (copy ${f.copy + 1})` : ''}` : f.dimension === 'structure' || f.dimension === 'layout' || f.dimension === 'style' ? 'the component itself' : '');
+const layerName = (f: Finding) => (f.layer ? `${f.layer.split('/').pop()}${f.copy ? ` (copy ${f.copy + 1})` : ''}` : ['structure', 'layout', 'style', 'tokens', 'flexible'].includes(f.dimension) ? 'the component itself' : '');
 const figmaLink = (fileKey: string | undefined, nodeId: string | undefined) => (fileKey && nodeId && !fileKey.startsWith('website-') ? `https://www.figma.com/design/${fileKey}/?node-id=${encodeURIComponent(nodeId.replace(/:/g, '-'))}` : undefined);
 
 // ---- one difference as icon + words + values --------------------------------------------------------------------------
@@ -45,6 +58,8 @@ const PROP: Record<string, [IconName, string]> = {
   'story test': ['fact_check', 'Story test'], 'color-contrast': ['contrast', 'Contrast'],
 };
 function describe(f: Finding): [IconName, string] {
+  if (f.dimension === 'flexible') return ['width', f.property === 'content-height' ? 'Grows taller with its text' : 'Grows wider with its text'];
+  if (f.dimension === 'tokens') return ['palette', `${(PROP[f.property]?.[1] ?? f.property.replace(/-/g, ' '))} from its token`];
   const p = PROP[f.property];
   if (p) return p;
   if (f.property.startsWith('padding')) return ['padding', `Padding ${f.property.replace('padding-', '')}`];
@@ -72,6 +87,8 @@ function Values({ f }: { f: Finding }) {
       <span className={`delta ${Math.abs(d) < 1 ? 'small' : ''}`}>{d > 0 ? '+' : '−'}{num(Math.abs(d))}</span>{pe[2]?.trim() && <span className="muted">{pe[2].trim().replace(/[()]/g, '')}</span>}</span>;
   }
   if (f.property === 'present') return <span className="vals muted">In Figma, not in Storybook</span>;
+  if (f.dimension === 'tokens') return <span className="vals"><span className="muted">A token in Figma</span><Icon name="arrow_forward" size={14} /><span className="muted">a fixed value</span>{a.match(COLOUR)?.[0] ? <Colour c={a.match(COLOUR)![0]!} /> : <code>{/\(([^)]*)\)/.exec(a)?.[1] ?? a}</code>}</span>;
+  if (f.dimension === 'flexible') return <span className="vals muted ellipsis" title={a}>{a.replace(/^stays /, 'Stays ')}</span>;
   if (f.property === 'pixels') {
     const pct = /^([\d.]+)% of pixels differ/.exec(a)?.[1];
     const cause = /\((\w+): (.*)\)$/.exec(a);
@@ -133,8 +150,8 @@ function reportText(g: Group, link: string | undefined): string {
 
 // ---- a variant to review: Figma and Storybook side by side, what differs, and the decision ------------------------------
 
-function ReviewCard({ g, render, fileKey, onCompare, onAccept, onReopen, busy }: {
-  g: Group; render?: { figma?: string; code?: string; diff?: string; pct?: number }; fileKey?: string;
+function ReviewCard({ g, render, fileKey, verdict, onCompare, onAccept, onReopen, busy }: {
+  g: Group; render?: { figma?: string; code?: string; diff?: string; pct?: number }; fileKey?: string; verdict?: Verdict;
   onCompare: () => void; onAccept: (fs: Finding[]) => void; onReopen: (fs: Finding[]) => void; busy: boolean;
 }) {
   const { toast } = useApp();
@@ -169,6 +186,12 @@ function ReviewCard({ g, render, fileKey, onCompare, onAccept, onReopen, busy }:
       ) : (
         <div className="rv-none"><Icon name="image" size={20} /><Text size="small" secondary>{g.nodeId ? 'No pictures: export from Figma with "Include variant renders".' : 'A story, not a Figma variant: no picture to compare.'}</Text></div>
       )}
+      {verdict && open.length > 0 && (
+        <p className={`rv-ai ${verdict.verdict}`} title={`Suggested by ${verdict.by.replace(/^ai:/, '')} from the pictures and the measured differences. You decide.`}>
+          <Icon name={VERDICT[verdict.verdict].icon} size={16} />
+          <span><b>{VERDICT[verdict.verdict].label}</b> <span className="muted">· {sure(verdict)}</span><br />{verdict.reason}</span>
+        </p>
+      )}
       <ul className="diffs">{shown.map((f) => <DiffRow key={f.id} f={f} />)}</ul>
       {g.findings.length > 4 && <button type="button" className="link-button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${g.findings.length} differences`}</button>}
       <footer className="rv-act">
@@ -182,11 +205,12 @@ function ReviewCard({ g, render, fileKey, onCompare, onAccept, onReopen, busy }:
   );
 }
 
-type Show = 'review' | 'accepted' | 'fixed';
+type Show = 'review' | 'accepted' | 'fixed' | 'unmeasured';
 const KINDS: { id: string; label: string; dims: string[] }[] = [
   { id: 'all', label: 'Every kind', dims: [] },
   { id: 'layout', label: 'Size and position', dims: ['structure', 'layout'] },
   { id: 'style', label: 'Colour, spacing and type', dims: ['style'] },
+  { id: 'robust', label: 'Tokens and flexibility', dims: ['tokens', 'flexible'] },
   { id: 'visual', label: 'Pixels', dims: ['visual'] },
   { id: 'tests', label: 'Behaviour and accessibility', dims: ['behaviour', 'a11y'] },
 ];
@@ -203,13 +227,21 @@ export function ReviewSection({ id, running, canRun }: { id: string; running: bo
   const [comparing, setComparing] = useState<Group | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ai, setAi] = useState('all');
+  const [picking, setPicking] = useState(false);
   const a = data?.accuracy ?? null;
+  const verdicts = data?.verdicts ?? {};
   const dims = KINDS.find((k) => k.id === kind)!.dims;
-  const inShow = (f: Finding) => (show === 'review' ? f.status === 'open' : show === 'accepted' ? f.status === 'accepted' : f.status === 'fixed' || f.status === 'explained');
+  const shows = (st: Show, f: Finding) => (st === 'review' ? f.status === 'open' : st === 'accepted' || st === 'unmeasured' ? f.status === st : f.status === 'fixed' || f.status === 'explained');
+  const inShow = (f: Finding) => shows(show, f);
   const list = useMemo(() => (a?.findings ?? []).filter((f) => inShow(f) && (!dims.length || dims.includes(f.dimension))
     && (!q.trim() || f.component.toLowerCase().includes(q.trim().toLowerCase()))), [a, show, kind, q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = useMemo(() => groupOf(list), [list]);
-  const count = (st: Show) => groupOf((a?.findings ?? []).filter((f) => (st === 'review' ? f.status === 'open' : st === 'accepted' ? f.status === 'accepted' : f.status === 'fixed' || f.status === 'explained'))).length;
+  const groups = useMemo(() => groupOf(list).filter((g) => ai === 'all' || (ai === 'none' ? !verdicts[g.key] : verdicts[g.key]?.verdict === ai)), [list, ai, verdicts]);
+  // Every variant to review, with the AI's verdict where it has one: "Accept the AI's picks" takes those it would accept.
+  const open = useMemo(() => groupOf((a?.findings ?? []).filter((f) => f.status === 'open')), [a]);
+  const picks = open.filter((g) => verdicts[g.key]?.verdict === 'accept');
+  const unjudged = open.filter((g) => !verdicts[g.key]).length;
+  const count = (st: Show) => groupOf((a?.findings ?? []).filter((f) => shows(st, f))).length;
 
   const accept = async () => {
     if (!accepting?.length || !reason.trim()) return;
@@ -218,14 +250,29 @@ export function ReviewSection({ id, running, canRun }: { id: string; running: bo
     try {
       await post(`/api/projects/${id}/findings/accept`, { findings: accepting.map((f) => f.id), reason: reason.trim() });
       toast(n === 1 ? 'Accepted: it counts as matching.' : `${n} differences accepted: they count as matching.`);
-      setAccepting(null); setReason(''); reload();
+      setAccepting(null); setReason(''); reload(); refreshScores(id);
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+  const acceptPicks = async () => {
+    setBusy(true);
+    let n = 0;
+    try {
+      for (const g of picks) {
+        const v = verdicts[g.key]!;
+        await post(`/api/projects/${id}/findings/accept`, { findings: g.findings.filter((f) => f.status === 'open').map((f) => f.id), reason: `AI suggested, ${sure(v)}: ${v.reason}` });
+        n++;
+      }
+      toast(`${n} variant${n === 1 ? '' : 's'} accepted, with the AI's reason and your name.`);
+      setPicking(false);
+      refreshScores(id);
+    } catch (e) { toast(`${n} accepted, then: ${(e as Error).message}`); } finally { setBusy(false); reload(); }
   };
   const reopen = async (fs: Finding[]) => {
     setBusy(true);
     try {
       for (const f of fs) await post(`/api/projects/${id}/findings/reopen`, { finding: f.id });
       toast(fs.length === 1 ? 'Back to review.' : `${fs.length} back to review.`);
+      refreshScores(id);
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); reload(); }
   };
 
@@ -248,11 +295,24 @@ export function ReviewSection({ id, running, canRun }: { id: string; running: bo
       <div className="list-toolbar">
         <Segmented<Show> label="Which variants" value={show} onChange={(v) => { setShow(v); setShown(PAGE); }} options={[
           { value: 'review', label: `To review (${count('review')})` }, { value: 'accepted', label: `Accepted (${count('accepted')})` }, { value: 'fixed', label: `Fixed (${count('fixed')})` },
+          // Text in a font this computer cannot draw (Apple's SF Pro): its own place, neither to review nor matching.
+          ...(count('unmeasured') ? [{ value: 'unmeasured' as const, label: `Not measured here (${count('unmeasured')})` }] : []),
         ]} />
         <span className="grow" />
+        {show === 'review' && picks.length > 0 && <Button kind="tonal" icon="ai" onClick={() => setPicking(true)} disabled={running || busy} title="Accept every variant the AI says looks right. You see the list first.">Accept the AI's picks ({picks.length})</Button>}
+        {show === 'review' && unjudged > 0 && (
+          <Button kind="text" icon="ai" onClick={() => void withAi(id, 'check the differences the scripts could not decide', () => void runJob(id, 'judge', {}, toast))} disabled={running || !canRun}
+            title={`Claude looks at the ${unjudged} variant${unjudged === 1 ? '' : 's'} it has not seen: it accepts the small differences it judges right, and leaves the rest here with its reason. Within your AI spending cap (Settings).`}>Check with AI ({unjudged})</Button>
+        )}
+        {show === 'review' && Object.keys(verdicts).length > 0 && (
+          <Select className="toolbar-filter" value={ai} onValue={(v) => { setAi(v); setShown(PAGE); }} options={[
+            { value: 'all', label: 'Any AI verdict' }, { value: 'accept', label: 'AI: accept' }, { value: 'fix-code', label: 'AI: fix the code' }, { value: 'fix-figma', label: 'AI: fix the design' }, { value: 'none', label: 'Not judged yet' },
+          ]} />
+        )}
         <Select className="toolbar-filter" value={kind} onValue={(v) => { setKind(v); setShown(PAGE); }} options={KINDS.map((k) => ({ value: k.id, label: k.label }))} />
         <TextField className="toolbar-search" value={q} onValue={(v) => { setQ(v); setShown(PAGE); }} placeholder="Component…" icon="search" />
       </div>
+      {show === 'review' && data.ai?.problem && <div className="list-banner"><Banner tone="warning" title="The AI could not judge the differences">{data.ai.problem}</Banner></div>}
       {show === 'review' && groups.length > 0 && (
         <p className="list-hint"><Icon name="info" size={16} /> Compare the design with Storybook. If it looks right, accept it. If the design is what should change, fix it in Figma and send it again.</p>
       )}
@@ -260,15 +320,15 @@ export function ReviewSection({ id, running, canRun }: { id: string; running: bo
         <>
           <ul className="rv-grid" aria-label="Variants">
             {groups.slice(0, shown).map((g) => (
-              <ReviewCard key={g.key} g={g} render={g.nodeId ? renders[g.nodeId] : undefined} fileKey={a.figma.fileKey} busy={running || busy}
+              <ReviewCard key={g.key} g={g} render={g.nodeId ? renders[g.nodeId] : undefined} fileKey={a.figma.fileKey} verdict={verdicts[g.key]} busy={running || busy}
                 onCompare={() => setComparing(g)} onAccept={(fs) => { setAccepting(fs); setReason(''); }} onReopen={(fs) => void reopen(fs)} />
             ))}
           </ul>
           {groups.length > shown && <div className="list-more"><Button kind="tonal" icon="expand_more" onClick={() => setShown(shown + PAGE)}>Show more ({(groups.length - shown).toLocaleString()} left)</Button></div>}
         </>
       ) : (
-        <Empty icon="check_circle" title={show === 'review' ? 'Nothing to review' : show === 'accepted' ? 'Nothing accepted yet' : 'Nothing fixed yet'}>
-          {show === 'review' ? 'Every variant matches its design, or its differences are accepted.' : show === 'accepted' ? 'Differences you accept show here; you can reopen them.' : 'What ds-sync fixed with the design\'s own values shows here.'}
+        <Empty icon="check_circle" title={show === 'review' ? 'Nothing to review' : show === 'accepted' ? 'Nothing accepted yet' : show === 'unmeasured' ? 'Everything was measured' : 'Nothing fixed yet'}>
+          {show === 'review' ? 'Every variant matches its design, or its differences are accepted.' : show === 'accepted' ? 'Differences you accept show here; you can reopen them.' : show === 'unmeasured' ? 'Text in a font this computer does not have shows here.' : 'What ds-sync fixed with the design\'s own values shows here.'}
         </Empty>
       )}
 
@@ -283,6 +343,18 @@ export function ReviewSection({ id, running, canRun }: { id: string; running: bo
           <Compare before={cmp?.figma ?? null} after={cmp?.code ?? null} label="Design and Storybook" labels={['Design', 'Storybook']} only={['Design', 'Storybook']} height={400} />
           <ul className="diffs">{comparing.findings.map((f) => <DiffRow key={f.id} f={f} />)}</ul>
         </div>}
+      </Dialog>
+
+      <Dialog open={picking} onClose={() => setPicking(false)}
+        headline={`Accept the AI's ${picks.length} pick${picks.length === 1 ? '' : 's'}?`}
+        subtitle="Each is accepted with the AI's reason and your name. They count as matching; you can reopen any of them."
+        primary={{ label: `Accept ${picks.length}`, onClick: () => void acceptPicks(), disabled: busy || !picks.length }}>
+        <ul className="pick-list">
+          {picks.slice(0, 8).map((g) => (
+            <li key={g.key}><Text size="small" weight="bold">{g.component}{g.variant ? ` · ${g.variant}` : ''}</Text><Text size="small" secondary>{sure(verdicts[g.key]!)} · {verdicts[g.key]!.reason}</Text></li>
+          ))}
+        </ul>
+        {picks.length > 8 && <Text size="small" secondary>and {picks.length - 8} more</Text>}
       </Dialog>
 
       <Dialog open={!!accepting} onClose={() => setAccepting(null)}

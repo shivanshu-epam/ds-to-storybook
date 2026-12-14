@@ -77,6 +77,10 @@ const TYPES: Record<string, string> = {
 /** The built app (engine/app → studio/app); the earlier one-page studio when the app is not built. */
 const appDir = () => fileURLToPath(new URL('../../studio/app/', import.meta.url));
 const classicPage = () => fileURLToPath(new URL('../../studio/index.html', import.meta.url));
+/** The app build this server started with (its main script's hashed name). The server reads the app's files on every
+ * request, so a rebuild reaches a running server's pages while the server code stays as it started: the app compares
+ * this with its own build and asks for a restart when they differ. */
+const appBuildAtStart = (() => { try { return /\/assets\/(index-[\w-]+\.js)/.exec(readFileSync(join(appDir(), 'index.html'), 'utf8'))?.[1] ?? null; } catch { return null; } })();
 
 /** This ds-sync, run again as a child: the same node, flags (tsx in development) and script. */
 const selfCli = () => ({ cmd: process.execPath, args: [...process.execArgv, process.argv[1]!] });
@@ -200,6 +204,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (m === 'GET' && sub === '/pairing') return send(res, 200, { connections: store.pluginConnections(c.id) });
     if (m === 'GET' && sub === '/findings') return send(res, 200, c.findings());
     if (m === 'GET' && sub === '/brain') return send(res, 200, c.brain());
+    if (m === 'GET' && sub === '/visual') return send(res, 200, c.visualReport());
     if (m === 'GET' && sub === '/drupal') return send(res, 200, c.drupal());
     if (m === 'GET' && sub === '/agents') return send(res, 200, c.agents());
     if (m === 'GET' && sub === '/changesets') {
@@ -299,6 +304,11 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     }
     switch (sub) {
       case '/keys': return send(res, 200, c.keys(b));
+      case '/ai/test': {
+        const r = await c.testAi(me());
+        if (r.ok) await checkClaude();
+        return send(res, 200, r);
+      }
       case '/setup': {
         const r = await c.setup(b);
         store.event(c.id, me(), 'project.setup', `Project set up from the Figma file "${r.fileName}".`);
@@ -491,7 +501,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, await pickFolder({ start: str(b.start, 'start', 1000), prompt: str(b.prompt, 'prompt', 120) }));
       }
       if (req.method === 'GET' && path === '/api/folders') return send(res, 200, listFolders(url.searchParams.get('dir') ?? undefined));
-      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: googleSeed(store), theme: store.setting('theme') ?? 'system', version: VERSION });
+      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: googleSeed(store), theme: store.setting('theme') ?? 'system', version: VERSION, app: appBuildAtStart });
       if (req.method === 'GET' && path === '/api/launcher') return send(res, 200, { file: launcherFile(desktop), exists: launcherExists(desktop), os: process.platform, folder: cwd });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);

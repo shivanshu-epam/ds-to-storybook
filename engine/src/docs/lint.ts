@@ -21,7 +21,11 @@ export interface LintResult {
 
 /** What each rule checks, for the report. */
 export const RULES: Record<string, string> = {
-  'required-section': 'Every public page has Overview, Preview, Accessibility and Code, and a Design reference (on its Design review page); Properties when the component has props; Behaviour and keyboard when its stories test interaction (STANDARD 3).',
+  'required-section': 'Every public page has Overview, Import (React) or Code (Web Components), Playground and Accessibility, and a Design reference (on its Design review page); Properties when the component has props; Behaviour and keyboard when its stories test interaction (STANDARD 3, PRODUCTION-READY 3.2).',
+  'duplicate-section': 'No section appears twice on a page (PRODUCTION-READY 3.2).',
+  'story-name': 'Story names say what the example shows ("With icons"), not Figma\'s property syntax ("Size=Large") (PRODUCTION-READY 3.3).',
+  'sidebar-internal': 'Building blocks are listed under Building blocks, not Components (PRODUCTION-READY 3.1).',
+  'guides': 'The Storybook has the Installation and How to use guides (PRODUCTION-READY 3.1).',
   'empty-section': 'A section with nothing to say is omitted, not left empty (STANDARD 3).',
   'no-description': 'The Overview says what the component is for (STANDARD 3.1, Overview).',
   'plain-label': 'Property labels are plain language, not code or CSS selectors (STANDARD 3.2).',
@@ -83,6 +87,15 @@ export function lintDocs(projectDir: string): LintResult {
     const rt = existsSync(review) ? /<Meta title=("[^"]+")/.exec(readFileSync(review, 'utf8')) : null;
     if (rt) titles.add(slug(JSON.parse(rt[1]!) as string));
   }
+  // The guides and other pages (Guides › Installation, a website's About), which component pages link to.
+  for (const d of ['guides', 'storybook', 'site']) {
+    const abs = join(projectDir, 'src', d);
+    if (!existsSync(abs)) continue;
+    for (const f of readdirSync(abs).filter((x) => x.endsWith('.mdx'))) {
+      const t = /<Meta title="([^"]+)"/.exec(readFileSync(join(abs, f), 'utf8'));
+      if (t) titles.add(slug(t[1]!));
+    }
+  }
   let pages = 0;
   for (const name of names) {
     const dir = join(root, name);
@@ -100,8 +113,18 @@ export function lintDocs(projectDir: string): LintResult {
     const stories = storiesFile ? readFileSync(join(dir, storiesFile), 'utf8') : '';
 
     // Structure (building blocks are documented more briefly: only the Overview and Design reference are required).
-    const required = buildingBlock ? ['Overview', 'Design reference'] : ['Overview', 'Preview', 'Accessibility', 'Code', 'Design reference', ...(props.length ? ['Properties'] : []), ...(/play: async/.test(stories) ? ['Behaviour and keyboard'] : [])];
-    for (const h of required) if (!has(h)) add('required-section', buildingBlock ? 'warning' : 'error', `No "${h}" section.`);
+    // Pages written before the page standard (Preview, a Code section on React) still pass: they are rewritten on the next build.
+    const react = storiesFile?.endsWith('.tsx') ?? true;
+    const alias: Record<string, string[]> = { Playground: ['Playground', 'Preview'], Import: ['Import', 'Code'] };
+    const hasAny = (h: string) => (alias[h] ?? [h]).some(has);
+    const required = buildingBlock ? ['Overview', 'Design reference'] : ['Overview', react ? 'Import' : 'Code', 'Playground', 'Accessibility', 'Design reference', ...(props.length ? ['Properties'] : []), ...(/play: async/.test(stories) ? ['Behaviour and keyboard'] : [])];
+    for (const h of required) if (!hasAny(h)) add('required-section', buildingBlock ? 'warning' : 'error', `No "${h}" section.`);
+    const twice = [...new Set(secs.filter((x) => x.level === 2).map((x) => x.heading).filter((h, i, all) => all.indexOf(h) !== i))];
+    if (twice.length) add('duplicate-section', 'error', `Sections that appear twice: ${twice.join(', ')}.`);
+    const figmaNames = [...stories.matchAll(/^\s+name: ['"]([^'"]+)['"]/gm)].map((m) => m[1]!).filter((n) => /=|\((variant|boolean|text|instance swap)\)/i.test(n));
+    if (figmaNames.length) add('story-name', 'warning', `Story names in Figma's syntax: ${figmaNames.slice(0, 3).join('; ')}${figmaNames.length > 3 ? ` and ${figmaNames.length - 3} more` : ''}.`);
+    const storyTitle = /title: "([^"]+)"|title: '([^']+)'/.exec(stories);
+    if (buildingBlock && /^Components\//.test(storyTitle?.[1] ?? storyTitle?.[2] ?? '')) add('sidebar-internal', 'warning', 'A building block listed under Components.');
     secs.forEach((s, i) => {
       const next = secs.slice(i + 1).find((x) => x.level <= s.level);
       const children = secs.slice(i + 1, next ? secs.indexOf(next) : undefined).some((x) => x.level > s.level && x.body.length);
@@ -150,6 +173,12 @@ export function lintDocs(projectDir: string): LintResult {
 
     // Links between pages
     for (const m of mdx.matchAll(/\?path=\/docs\/([a-z0-9-]+)--docs/g)) if (!titles.has(m[1]!)) add('broken-link', 'error', `Link to a page that does not exist: ${m[1]}.`);
+  }
+  // The guides a developer starts from (a Storybook of a team's own code components has none: it has no package to install).
+  const guides = join(projectDir, 'src', 'guides');
+  if (pages && existsSync(join(projectDir, 'contract.json')) && /"mode": "generate"/.test(readFileSync(join(projectDir, 'contract.json'), 'utf8'))) {
+    const missing = ['Installation', 'HowToUse'].filter((g) => !existsSync(join(guides, `${g}.mdx`)));
+    if (missing.length) findings.push({ component: '(guides)', rule: 'guides', severity: 'error', message: `No ${missing.map((g) => (g === 'HowToUse' ? 'How to use' : g)).join(' or ')} guide: run ds-sync generate.` });
   }
   return { dir: projectDir, pages, findings };
 }

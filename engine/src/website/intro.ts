@@ -52,7 +52,7 @@ ${o.picture ? `
 ` : ''}
 ## Components
 
-<p>${s(o.components.length ? `${o.components.join(', ')}. Each has a docs page with its variants, its properties and what the site uses it for; the visual check compares every variant with its screenshot on the site (Introduction › Quality report).` : 'No components were found on these pages.')}</p>
+<p>${s(o.components.length ? `${o.components.join(', ')}. Each has a docs page with its variants, its properties and what the site uses it for; the visual check compares every variant with its screenshot on the site (Guides › Component status).` : 'No components were found on these pages.')}</p>
 
 ${(site.sections ?? []).length ? `## Patterns
 

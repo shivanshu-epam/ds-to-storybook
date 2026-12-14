@@ -24,10 +24,20 @@ export const STILL_PAGE = 'html, body { overflow-x: clip !important; } html, bod
  * Storybook started); throws when Storybook cannot be reached. */
 export async function openVariants(page: Page, url: string, story: string, dir: string): Promise<boolean> {
   const storyUrl = `${url.replace(/\/$/, '')}/iframe.html?id=${story}&viewMode=story`;
-  try {
-    await page.goto(storyUrl, { waitUntil: 'networkidle' });
-  } catch {
-    throw new Error(`Cannot open ${storyUrl}. Start the Storybook first (npm run storybook in ${dir}) or pass --url.`);
+  // A large Storybook's first story compiles every dependency in the dev server (Carbon: well over the browser's 30s
+  // on a cold start), so a slow first load is waited for; only a Storybook that does not answer asks to be started.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.goto(storyUrl, { waitUntil: 'networkidle', timeout: attempt ? 240_000 : 90_000 });
+      break;
+    } catch (e) {
+      const why = String((e as Error)?.message ?? e).split('\n')[0]!;
+      if (!/timeout/i.test(why) || attempt >= 1) {
+        throw new Error(/timeout/i.test(why)
+          ? `Storybook at ${url} answers, but ${story} did not finish loading in 5 minutes. Open it once in a browser, then check again.`
+          : `Cannot open ${storyUrl}. Start the Storybook first (npm run storybook in ${dir}) or pass --url.`);
+      }
+    }
   }
   try {
     // "attached", not "visible": a divider or a line is a Figma frame with no height, and still a rendered variant.
@@ -36,6 +46,15 @@ export async function openVariants(page: Page, url: string, story: string, dir: 
     return false;
   }
   await page.evaluate('document.fonts.ready');
+  // A browser downloads a font only for text it draws: when every text in a family is hidden (a layer Figma keeps
+  // hidden), the family never loads and would read as missing. Load each family the variants name, then measure.
+  await page.evaluate(`(async () => {
+    const fams = new Set();
+    for (const el of document.querySelectorAll('[data-figma-variant], [data-figma-variant] *'))
+      for (const f of getComputedStyle(el).fontFamily.split(',')) { const n = f.trim().replace(/^["']|["']$/g, ''); if (n) fams.add(n); }
+    await Promise.all([...fams].map((f) => document.fonts.load('16px "' + f + '"').catch(() => [])));
+    await document.fonts.ready;
+  })()`);
   await page.addStyleTag({ content: STILL_PAGE });
   return true;
 }

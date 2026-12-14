@@ -10,6 +10,7 @@ import {
   Banner, Button, Card, Empty, Icon, Inline, ITEM_STATUS, Loading, plural, Segmented, Select, Status, Tabs, Tag, TextField, type Tone, when,
 } from '../ui.tsx';
 import { ChangeLine, KindChip, renderUrl, StackBar, Thumb } from '../viz.tsx';
+import { AiSuggestions, ComponentSuggestions } from './suggestions.tsx';
 
 const STATUS: Record<RegistryRow['status'], { label: string; tone: Tone; icon: 'check_circle' | 'pending' | 'warning' | 'check' }> = {
   synced: { label: 'In sync', tone: 'success', icon: 'check_circle' },
@@ -17,7 +18,7 @@ const STATUS: Record<RegistryRow['status'], { label: string; tone: Tone; icon: '
   approved: { label: 'Approved, not applied', tone: 'info', icon: 'check' },
   drift: { label: 'Rejected change', tone: 'neutral', icon: 'warning' },
 };
-type Filter = 'all' | 'attention' | 'issues' | 'blocks';
+type Filter = 'all' | 'attention' | 'issues' | 'blocks' | 'ai';
 const VIEW_KEY = 'ds-sync-components-view';
 
 function Registry({ id }: { id: string }) {
@@ -28,20 +29,24 @@ function Registry({ id }: { id: string }) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'grid' | 'table'>(() => (localStorage.getItem(VIEW_KEY) as 'grid' | 'table' | null) ?? 'grid');
-  const match = (r: RegistryRow, f: Filter) => (f === 'attention' ? r.status !== 'synced' : f === 'issues' ? r.open > 0 || r.knownIssues > 0 : f === 'blocks' ? r.buildingBlock : true);
-  const rows = useMemo(() => (data ?? []).filter((r) => match(r, filter) && (!q || `${r.name} ${r.title ?? ''} ${r.figma.map((f) => f.name).join(' ')}`.toLowerCase().includes(q.toLowerCase()))), [data, q, filter]);
+  // A component with a suggestion from Claude waiting (its Figma sets name the proposals).
+  const suggested = new Set((s?.proposals ?? []).map((p) => p.set));
+  const hasAi = (r: RegistryRow) => r.figma.some((f) => f.name && suggested.has(f.name));
+  const match = (r: RegistryRow, f: Filter) => (f === 'attention' ? r.status !== 'synced' : f === 'issues' ? r.open > 0 || r.knownIssues > 0 : f === 'blocks' ? r.buildingBlock : f === 'ai' ? hasAi(r) : true);
+  const rows = useMemo(() => (data ?? []).filter((r) => match(r, filter) && (!q || `${r.name} ${r.title ?? ''} ${r.figma.map((f) => f.name).join(' ')}`.toLowerCase().includes(q.toLowerCase()))), [data, q, filter, s]); // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <Banner tone="error">{error}</Banner>;
   if (!data) return <Loading />;
   const by = (s: RegistryRow['status']) => data.filter((r) => r.status === s).length;
   const setV = (v: 'grid' | 'table') => { setView(v); localStorage.setItem(VIEW_KEY, v); };
   return (
     <>
+      {s?.generated && data.length > 0 && <AiSuggestions id={id} s={s} />}
       {data.length === 0 ? <section className="list-card"><Empty icon="components" title="Nothing generated yet">Build the Storybook (from Home) and its components are listed here.</Empty></section> : (
         <section className="list-card" aria-label="Components">
           <div className="list-toolbar toolbar">
             <div className="search"><TextField label="" placeholder={`Search ${plural(data.length, 'component')}`} value={q} onValue={setQ} icon="search" /></div>
             <Select className="filter" value={filter} onValue={(v) => setFilter(v as Filter)}
-              options={([['all', 'All'], ['attention', 'Not in sync'], ['issues', 'With open items'], ['blocks', 'Building blocks']] as const).map(([f, label]) => ({ value: f, label: `${label} · ${data.filter((r) => match(r, f)).length}` }))} />
+              options={([['all', 'All'], ['attention', 'Not in sync'], ['issues', 'With open items'], ['blocks', 'Building blocks'], ...(suggested.size ? [['ai', 'AI suggestion waiting']] as const : [])] as const).map(([f, label]) => ({ value: f, label: `${label} · ${data.filter((r) => match(r, f)).length}` }))} />
             <span className="grow" />
             <StackBar label="Sync status" legend={false} height={8} parts={(Object.keys(STATUS) as RegistryRow['status'][]).map((s) => ({ value: by(s), label: STATUS[s].label, tone: STATUS[s].tone }))} />
             <Text size="tiny" secondary>{by('synced')} of {data.length} in sync</Text>
@@ -56,6 +61,7 @@ function Registry({ id }: { id: string }) {
                   <a key={r.name} className="comp-tile" href={href(id, 'components', r.name)}>
                     <Thumb src={thumb(r)} alt="" size="lg" />
                     {issues > 0 && <span className="comp-flag"><Status tone="warning" icon="warning">{issues}</Status></span>}
+                    {hasAi(r) && <span className="comp-ai ai-chip" title="Claude suggested something: open it to accept or reject">AI</span>}
                     <span className="comp-tile-body">
                       <Text size="small" weight="bold" ellipsis>{r.name}</Text>
                       <span className="comp-tile-meta">
@@ -82,6 +88,7 @@ function Registry({ id }: { id: string }) {
                         <td>
                           <a className="row-link" href={href(id, 'components', r.name)}><b>{r.name}</b></a>
                           {r.buildingBlock && <> <Tag>Building block</Tag></>}
+                          {hasAi(r) && <> <span className="ai-chip" title="Claude suggested something">AI</span></>}
                           {r.title && <div className="body-small muted">{r.title}</div>}
                         </td>
                         <td className="body-small">{r.figma.map((f) => f.name ?? f.id).join(', ') || '—'}{r.figma[0]?.page ? <div className="muted">{r.figma[0].page}</div> : null}</td>
@@ -158,6 +165,7 @@ function Detail({ id, name }: { id: string; name: string }) {
         </div>
         <Text size="small" secondary tagName="p">{[c.title, plural(c.props?.length ?? 0, 'prop'), variants ? plural(variants, 'variant') : '', c.sets[0]?.page].filter(Boolean).join(' · ')}</Text>
       </div>
+      {s && <ComponentSuggestions id={id} s={s} sets={c.sets.map((x) => x.name)} />}
       <Tabs active={tab} onChange={setTab} tabs={[
         { id: 'overview', label: 'Overview' }, { id: 'api', label: 'Props' },
         { id: 'quality', label: 'Open items', badge: issues || undefined }, { id: 'history', label: 'History' },

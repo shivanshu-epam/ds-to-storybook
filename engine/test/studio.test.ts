@@ -397,7 +397,7 @@ describe('ds-sync studio: Drupal, agents, sharing', () => {
     expect(((await again).at(-1)!.data as { steps: { title: string }[] }).steps[2]!.title).toBe('Read the design system of https://acme.test/docs (up to 10 pages anywhere on the site; Claude names it, at most $2.00)');
     const { s: figma } = await studio(withConfig);
     expect((await post(figma, `/api/projects/${figma.projectId}/run`, { job: 'from-website', options: { url: 'https://acme.test' } })).status).toBe(409);
-  });
+  }, 20_000); // Runs several jobs end to end: well under 2s alone, longer on a busy machine.
 
   it('starts a project from one Figma screen: needs a link with node-id and a source; never over a Figma project', async () => {
     const { s } = await studio();

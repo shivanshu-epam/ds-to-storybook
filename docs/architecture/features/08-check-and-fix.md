@@ -16,7 +16,8 @@ flowchart LR
   CMP --> FN[findings]
   FN --> CL{class}
   CL -->|generator| FX[fixable: a style fix<br/>with Figma's value]
-  CL -->|renderer| EX[explained<br/>missing font, anti-aliasing]
+  CL -->|renderer| EX[explained<br/>anti-aliasing, sub-pixel text]
+  CL -->|setup| SU[open: not measured yet<br/>a font the browser lacks<br/>a system font no Storybook may ship:<br/>unmeasured, counted neither way]
   CL -->|design| EX2[explained<br/>Figma breaks a rule, e.g. contrast]
   CL -->|needs-decision| PER[a person accepts or fixes]
   FX --> LOOP[fix loop, 09]
@@ -35,7 +36,7 @@ sequenceDiagram
   CL->>SB: measure all components
   SB-->>CL: findings (open: N)
   CL->>Brain: an arm for each finding group
-  Brain-->>CL: restate / exact / grow / stretch / pin / important / ask
+  Brain-->>CL: restate / exact / grow / stretch / important / ask (pin: no longer offered)
   CL->>Dec: write style fixes (by: brain, arm)
   CL->>Gen: regenerate
   CL->>SB: measure again
@@ -60,7 +61,10 @@ ds-sync check            # measure only
 ds-sync check --fix      # measure, fix, regenerate, measure again (3 rounds by default)
 ```
 
-In the app: **Run everything** (Overview or Quality) runs `check --fix` with the rest. The Accuracy section shows what is left as one card per variant (Figma, Storybook and the difference, with one row per finding); every fix ds-sync made can be reverted under *Fixes ds-sync made*.
+In the app, **⋯ → Rebuild & check** on a project's Home runs `check --fix` with the rest of the checks.
+- **Quality → To decide** shows what is left, one card per variant: Figma, Storybook and the difference, with one row per finding.
+- Every fix ds-sync made can be reverted under *Fixes ds-sync made*.
+- *What the fixer learned* shows the brain's counts.
 
 ## Code
 

@@ -13,7 +13,7 @@ import { axisOf, sizingOf } from '../brain/signature.ts';
 import type { FixProperty, StyleFix } from '../decisions/decisions.ts';
 import { ruleSelector, type StyleModel } from '../generate/styles.ts';
 import { fontStack } from '../generate/tokens.ts';
-import type { Finding } from './findings.ts';
+import { styleFixReaches, type Finding } from './findings.ts';
 import type { ComponentCheck, ExpectedLayer, ExpectedVariant } from './manifest.ts';
 
 /** A fix's id in the app: its set, layer, property and the variants it reaches. */
@@ -108,7 +108,7 @@ export function deriveFixes(comp: ComponentCheck & { name: string }, findings: F
   const unfixable = new Map<string, string>();
   /** Finding id → the arm chosen for it (whether a fix could be written or not). */
   const chosen = new Map<string, ArmId>();
-  const candidates = findings.filter((f) => f.component === comp.name && f.status === 'open' && f.class === 'generator' && !skip.has(f.id));
+  const candidates = findings.filter((f) => f.component === comp.name && f.status === 'open' && f.class === 'generator' && styleFixReaches(f) && !skip.has(f.id));
   const groups = new Map<string, Finding[]>();
   for (const f of candidates) {
     const k = `${f.layer}\u0000${f.type}\u0000${f.copy ?? 0}\u0000${fixProperty(f.property)}`;
@@ -166,6 +166,21 @@ export interface FixContext {
   check: ComponentCheck;
   /** The CSS role of a Figma layer path ("root" for ""), or undefined when the layer is not rendered. */
   roleOf: (layer: string, type?: string) => string | undefined;
+  /** The token for a colour the fix's layer takes from a variable (its fill, or its stroke for an edge), in the variants
+   * the fix reaches: var(--x), or undefined when Figma draws that colour without one. */
+  token?: (fix: StyleFix, paint: 'fill' | 'stroke', colour: string) => string | undefined;
+}
+
+/**
+ * A fix's value with each colour Figma takes from a variable restated as its token, so the fix follows the theme like the
+ * rest of the CSS (the Tokens check counts a fixed colour where Figma binds a variable as a miss). Fixes saved before the
+ * generator drew each variant in its own mode of a variable (Carbon's tags) hold the colour itself.
+ */
+function withTokens(fix: StyleFix, l: ExpectedLayer, o: FixContext): string {
+  const paint = fix.property === 'box-shadow' ? 'stroke' : fix.property === 'background-color' || fix.property === 'color' ? 'fill' : undefined;
+  const bound: string[] = l.bound ?? [];
+  if (!paint || !o.token || !bound.includes(paint === 'stroke' ? 'stroke' : fix.property)) return fix.value;
+  return fix.value.replace(/#[0-9a-f]{6}(?:[0-9a-f]{2})?\b/gi, (c) => o.token!(fix, paint, c.toLowerCase()) ?? c);
 }
 
 /**
@@ -204,7 +219,7 @@ export function fixesCss(fixes: StyleFix[], o: FixContext): { css: string; appli
     const rootClass = `.${o.model.rootClass ?? 'root'}`;
     const selector = `${rootClass}${rootClass}${exclude.length ? `:where(${[...new Set(exclude)].join('')})` : ''}${base.slice(rootClass.length)}${fix.copy ? `[data-copy="${fix.copy}"]` : ''}`;
     const first = targets[0]!;
-    const { decls, inner } = armDeclarations(fix.arm, fix.property, fix.value, first);
+    const { decls, inner } = armDeclarations(fix.arm, fix.property, withTokens(fix, first, o), first);
     const figma = fix.figma === 'FILL' ? 'fill' : typeof fix.figma === 'number' && fix.property !== 'opacity' && fix.property !== 'font-weight' ? `${fix.figma}px` : fix.figma;
     rules.push({ weight, text: `${selector} { ${decls.join(' ')} } /* Figma ${figma}${fix.was ? `, was ${fix.was}` : ''}${fix.arm && fix.arm !== 'restate' ? ` (${fix.arm})` : ''} */` });
     // A nested component sits in a wrapper the size goes on: the component fills it.

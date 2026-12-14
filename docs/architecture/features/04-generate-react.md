@@ -52,6 +52,8 @@ sequenceDiagram
 - Values bound to Figma variables use `var(--token)`; other values are Figma's raw values.
 - **Figma Variants** story: every designed variant, rendered side by side. The visual and layer checks open this story.
 - **Interactions** come from the behaviour pack (WAI-ARIA patterns): keyboard, focus, `aria-*`.
+- **Hand edits survive** (`handedits.ts`): a file a developer changed under `src/`, `.storybook/`, `types/` or `docspec/` is kept; when the build changes it too, the two are merged like git does; when both changed the same lines, the developer's file stays and the build's version goes to `.ds-sync/incoming/`. Files a person added are never deleted. Each build records what it wrote in `.ds-sync/written.json` and `.ds-sync/base/` (commit them, so teammates and CI see the same).
+- **`package.json`** is regenerated, but keeps the team's `"private"` and publishing fields.
 
 ## Run it
 
@@ -62,7 +64,7 @@ cd storybook && npm install && npm run storybook
 
 ## Code
 
-`engine/src/generate/index.ts`, `templates/*`, `styles.ts`, `tokens.ts`, `fonts.ts`, `icons.ts`, `docs.ts`, `foundations.ts`, `project.ts`.
+`engine/src/generate/index.ts`, `templates/*`, `styles.ts`, `tokens.ts`, `fonts.ts`, `icons.ts`, `docs.ts`, `foundations.ts`, `project.ts`, `handedits.ts`.
 
 ## Limits
 

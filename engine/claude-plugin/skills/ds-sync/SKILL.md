@@ -81,7 +81,7 @@ With the React Storybook running, `ds-sync visual` compares every Figma variant 
 
 Report "matched or explained" and the causes. Look at the "other" and "size" variants first: a different size, or a missing or misplaced layer, is a generator issue.
 
-Then `ds-sync quality` writes the four accuracy gates as the Storybook's first page (Introduction/Quality report), and as `QUALITY.md`:
+Then `ds-sync quality` writes the accuracy gates as `QUALITY.md`, and a Guides › Component status page in the Storybook (one row per component):
 - **complete:** every Figma item is in Storybook;
 - **works:** the story tests pass, with axe;
 - **looks right:** every variant is matched or explained;

@@ -28,7 +28,10 @@ import { readBaseline, type ProjectRef } from './changesets.ts';
 import { HttpError, receiveFile, str } from './http.ts';
 import { isWebsiteKey } from '../website/build.ts';
 import { installed, testTally, type JobRunner, type Step, type StorybookServer } from './jobs.ts';
+import { HAND_EDITS_FILE, type HandEdit, type HandEditsFile } from '../generate/handedits.ts';
 import { readProfile } from './profile.ts';
+import { currentVerdicts, readVerdicts } from '../ai/verdicts.ts';
+import { testClaude } from '../ai/connect.ts';
 import { studioHome, type Store } from './store.ts';
 
 export const CONFIG = 'ds-sync.config.json';
@@ -66,6 +69,44 @@ export function wcDir(config: Config): string | undefined {
   if (!g) return undefined;
   const t = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
   return t.find((x) => x.target === 'web-components')?.outDir;
+}
+
+/** A generated package, as Home shows it: its name and version, whether npm would publish it ("private" left at
+ * true stops that), whether it is built, and the last release (changelog.json): its date and what it changed. */
+export interface PackageInfo {
+  target: string; name: string; version: string; private: boolean; built: boolean;
+  release: { version: string; date: string; changes: { kind: string; text: string; breaking?: boolean }[] } | null;
+}
+
+export function packagesOf(config: Config, baseDir: string): PackageInfo[] {
+  const g = config.generate;
+  if (!g) return [];
+  const targets = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return targets.flatMap((t) => {
+    if (!t.outDir) return [];
+    const dir = join(baseDir, t.outDir);
+    const pkg = readJson<{ name?: string; version?: string; private?: boolean; main?: string }>(join(dir, 'package.json'));
+    if (!pkg?.name) return [];
+    const last = readJson<{ releases?: { version: string; date: string; changes?: { kind: string; text: string; breaking?: boolean }[] }[] }>(join(dir, 'changelog.json'))?.releases?.[0];
+    return [{
+      target: t.target ?? 'react', name: pkg.name, version: pkg.version ?? '0.0.0', private: pkg.private === true,
+      // Built once its entry exists (npm run build; npm pack and npm publish build it first).
+      built: !!pkg.main && !/^\.?\/?src\//.test(pkg.main) && existsSync(join(dir, pkg.main)),
+      release: last ? { version: last.version, date: last.date, changes: (last.changes ?? []).slice(0, 5) } : null,
+    }];
+  });
+}
+
+/** The hand edits each target's last build kept (handedits.ts), for the app's list. */
+export function handEditsOf(config: Config, baseDir: string): { target: string; outDir: string; date: string; edits: HandEdit[] }[] {
+  const g = config.generate;
+  if (!g) return [];
+  const targets = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return targets.flatMap((t) => {
+    if (!t.outDir) return [];
+    const f = readJson<HandEditsFile>(join(baseDir, t.outDir, HAND_EDITS_FILE));
+    return f?.edits.length ? [{ target: t.target ?? 'react', outDir: t.outDir, date: f.date, edits: f.edits }] : [];
+  });
 }
 
 /** Every file under dir, as paths relative to it (for the Drupal theme's .zip). */
@@ -217,8 +258,12 @@ export class ProjectContext {
       figma: { source: exportInfo && !exportInfo.error ? 'export' : c ? 'api' : 'none', export: exportInfo ?? null },
       keys: { figma: this.keySet('FIGMA_TOKEN'), anthropic: this.keySet('ANTHROPIC_API_KEY') },
       claude: this.s.claude() ?? null,
+      // Why the last AI run stopped (signed out, no credit), so an AI button can ask to connect Claude first.
+      ...(() => { const v = this.lastVerdictRun(); return { aiProblem: v.problem ?? null, aiReady: !!v.ok && !v.problem }; })(),
       generated: contract ? { name: contract.designSystem?.name, components: contract.components?.length ?? 0, version: /version (\d+)/.exec(report)?.[1] ?? /version (export-[0-9a-f]+)/.exec(report)?.[1] } : null,
       quality: sb ? readJson(join(sb, 'quality.json')) ?? null : null,
+      packages: c ? packagesOf(c, this.dir) : [],
+      handEdits: c ? handEditsOf(c, this.dir) : [],
       tests: sb ? testTally(join(sb, 'test-results.json')) ?? null : null,
       visual: existsSync(join(this.out, 'visual', 'report.html')),
       changes: changes ? { from: changes.from, to: changes.to, components: changes.components.slice(0, 200).map((x) => ({ component: x.component, kinds: x.kinds, lines: x.lines.slice(0, 20) })) } : null,
@@ -387,16 +432,26 @@ export class ProjectContext {
     // The URL is known only once Storybook runs: filled in when the step starts.
     const withUrl = (s: Step): Step => ('args' in s ? { ...s, get args() { return (s as { args: string[] }).args.map((a) => (a === 'URL' ? storybook.url ?? 'http://127.0.0.1:6006' : a)); } } as Step : s);
     const quality = (): Step => this.ds('Quality report', ['quality', ...(rel ? ['--dir', rel] : [])], { skip: generated });
+    // After each check: the AI suggests what to do with the differences it has not seen yet (the profile's switch, only
+    // with Claude Code, within the run's cap). A suggestion: a person still accepts.
+    const profileNow = readProfile(this.s.store);
+    // With the profile's aiAutoAccept, the AI also accepts alone what it judged right whose differences are all small
+    // (src/ai/autoaccept.ts), and the scores are counted again after it.
+    const verdicts = (force = false): Step[] => (force || (profileNow.aiVerdicts && claude === true) ? [this.ds(
+      profileNow.aiAutoAccept ? `AI check: accepts small differences, the rest for you (at most $${profileNow.aiBudgetRun.toFixed(2)})` : `AI verdicts on the new differences (at most $${profileNow.aiBudgetRun.toFixed(2)})`,
+      ['judge', '--budget', String(Math.min(0.15, profileNow.aiBudgetCall)), '--budget-total', String(profileNow.aiBudgetRun), ...(profileNow.aiAutoAccept ? ['--auto-accept'] : [])],
+      { allowFail: true, skip: () => (existsSync(join(checkDir(this.dir), 'findings.json')) ? undefined : 'nothing checked yet'), env: this.aiEnv() },
+    ), ...(profileNow.aiAutoAccept ? [quality()] : [])] : []);
 
     switch (name) {
       case 'build':
-        return [this.ds(gen, ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality()];
+        return [this.ds(gen, ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality(), ...verdicts()];
       case 'generate':
         return [this.ds(gen, ['generate'])];
       case 'tests':
         return [install(), ...tests(), quality()];
       case 'visual':
-        return [install(), startSb(false), withUrl(visual()), quality()];
+        return [install(), startSb(false), withUrl(visual()), quality(), ...verdicts()];
       case 'quality':
         return [quality()];
       case 'check': {
@@ -410,7 +465,7 @@ export class ProjectContext {
         return [
           this.ds(gen, ['generate']), install(), startSb(true),
           withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : `Check & fix: every layer against ${site ? 'the website' : 'Figma'}; the brain picks a fix for each difference and keeps what the measurement confirms`, ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
-          ...tests(), withUrl(visual()), quality(),
+          ...tests(), withUrl(visual()), quality(), ...verdicts(),
         ];
       }
       case 'storybook':
@@ -459,6 +514,16 @@ export class ProjectContext {
         return [this.ds('Check Figma for changes', ['changes'])];
       case 'review':
         return [this.ds('Write the review files', ['review'])];
+      case 'judge':
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        return verdicts(true);
+      case 'usage': {
+        // Usage docs: Claude drafts each component's usage guidance from its evidence, as proposals a person accepts.
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        const budget = budgetOf(opts.budget, 0.5);
+        const only = str(opts.only, 'only', 2000);
+        return [this.ds(`Draft usage guidance with Claude (at most $${budget.toFixed(2)} per component)`, ['usage', '--budget', String(budget), ...(only ? ['--only', only] : [])], { skip: generated, env: this.aiEnv() })];
+      }
       case 'interpret': {
         const budget = budgetOf(opts.budget, 0.5);
         if (claude === false) throw new HttpError(409, NO_CLAUDE);
@@ -543,6 +608,14 @@ export class ProjectContext {
     }
     this.writeConfig({ fileKey, fileName }, b);
     return { ok: true, fileName, fileKey };
+  }
+
+  /** One short call to Claude, as the AI steps make it: is it installed and signed in? A pass is recorded ("ai.connected"),
+   * so AI problems from before it count as solved. */
+  async testAi(by: string) {
+    const r = await testClaude({ cwd: this.dir, apiKey: this.env().ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || undefined });
+    if (r.ok) this.s.store.event(this.id, by, 'ai.connected', `Claude is connected: ${r.message}`);
+    return r;
   }
 
   keys(b: Record<string, unknown>) {
@@ -736,12 +809,31 @@ export class ProjectContext {
       components: contract?.components?.length ?? 0,
       accurate: contract?.components?.filter((x) => x.accuracy?.accurate).length ?? 0,
       storybook: this.s.storybook.running ? this.s.storybook.url ?? null : null,
+      // The apps this design system was added to ("Add to my app"), from the jobs that did it.
+      apps: [...new Set(this.s.store.jobs(this.id, 200).filter((j) => j.name === 'agents-init' && j.status === 'done')
+        .flatMap((j) => (j.steps as { title: string }[]).map((st) => /^Point the AI agents in (.+) to this design system$/.exec(st.title)?.[1]).filter((x): x is string => !!x)))],
     };
   }
 
   // ---- accuracy (ds-sync check) --------------------------------------------------------------------------------
 
   /** The last accuracy account, the fixes in the decisions file (with their ids), and the last check run. */
+  /** What went wrong the last time the AI was asked for verdicts (signed out, no credit…), shown where a person asks again. */
+  /** How Claude did last: a connection test that passed, or the latest AI step (ok when it finished, its problem when not). */
+  private lastVerdictRun(): { problem?: string; ok?: boolean } {
+    const tested = this.s.store.events(this.id, 200).find((e) => e.type === 'ai.connected')?.at ?? 0;
+    for (const j of this.s.store.jobs(this.id, 30)) {
+      // A connection test that passed since then: that problem is solved.
+      if (tested && (j.ended ?? j.started) < tested) return { ok: true };
+      const st = (j.steps as { title: string; status: string; note?: string }[]).find((x) => /^AI (verdicts|check)\b/.test(x.title));
+      if (!st) continue;
+      if (st.status === 'done') return { ok: true };
+      if (st.status !== 'warning' && st.status !== 'failed') continue;
+      return { problem: (st.note ?? 'The last run failed: see Activity.').replace(/^[·\s]+/, '').replace(/\s*\(exit code \d+\)$/, '') };
+    }
+    return { ok: tested > 0 };
+  }
+
   findings() {
     const c = this.config();
     const a = readAccuracy(this.dir);
@@ -755,6 +847,9 @@ export class ProjectContext {
       // Font families the browser did not have in the last layer check: their text is set aside, not counted as wrong.
       fonts: [...new Set((style?.components ?? []).flatMap((x) => x.fontsMissing ?? []))].sort(),
       renders: this.findingRenders(a),
+      // The AI's suggestion per variant (component|nodeId), only those whose differences are still the ones it judged.
+      verdicts: a ? currentVerdicts(readVerdicts(checkDir(this.dir)), a) : {},
+      ai: { verdicts: readProfile(this.s.store).aiVerdicts, claude: this.s.claude(), ...this.lastVerdictRun() },
       fixes, accepted,
       run: style ? { date: style.date ?? null, rounds: style.rounds ?? [], stopped: style.stopped ?? null, added: style.added ?? 0, removed: style.failed?.length ?? 0 } : null,
       report: existsSync(join(checkDir(this.dir), 'engine-report.json')),
@@ -777,6 +872,36 @@ export class ProjectContext {
       out[r.nodeId] = { figma: url('figma'), code: url('code'), diff: url('diff'), ...(typeof r.diff === 'number' ? { pct: r.diff } : {}) };
     }
     return out;
+  }
+
+  /**
+   * The visual check, every variant: the design, Storybook and the difference picture, its result and cause, and
+   * whether it counts as matching (matched, explained by the renderers, or accepted by a person). For Quality's
+   * Visual report tab. Paths are served under /files/p/<id>/.
+   */
+  visualReport() {
+    const dir = join(this.out, 'visual');
+    const s = readJson<{ fileKey?: string; version?: string; results?: { component: string; nodeId?: string; name: string; diff: number; cause?: string; detail?: string; verdict?: string; explained?: boolean; error?: string; figmaSize?: [number, number]; codeSize?: [number, number] }[] }>(join(dir, 'summary.json'));
+    const a = readAccuracy(this.dir);
+    const accepted = new Set((a?.findings ?? []).filter((f) => f.dimension === 'visual' && f.status === 'accepted' && f.nodeId).map((f) => f.nodeId!));
+    const base = `/files/p/${encodeURIComponent(this.id)}/visual`;
+    const results = (s?.results ?? []).map((r) => {
+      const file = r.nodeId?.replace(/[^\w-]/g, '_');
+      const url = (kind: string) => (file && existsSync(join(dir, r.component, `${file}-${kind}.png`)) ? `${base}/${encodeURIComponent(r.component)}/${file}-${kind}.png` : undefined);
+      const isAccepted = !!r.nodeId && accepted.has(r.nodeId);
+      const ok = !r.error && (r.verdict === 'match' || r.explained === true || isAccepted);
+      return {
+        component: r.component, nodeId: r.nodeId ?? null, name: r.name, diff: r.diff, cause: r.cause ?? null, detail: r.detail ?? null,
+        result: r.error ? 'error' : r.verdict === 'match' ? 'match' : isAccepted ? 'accepted' : r.explained ? 'explained' : 'differs',
+        ok, error: r.error ?? null, figmaSize: r.figmaSize ?? null, codeSize: r.codeSize ?? null,
+        figma: url('figma') ?? null, code: url('code') ?? null, diffImage: url('diff') ?? null,
+      };
+    });
+    const current = a?.figma.version;
+    return {
+      version: s?.version ?? null, outOfDate: !!(s?.version && current && s.version !== current), results,
+      report: existsSync(join(dir, 'report.html')) ? `${base}/report.html` : null,
+    };
   }
 
   /** What the fix loop's brain learned (.ds-sync/brain), and the last run's rounds. */
@@ -815,8 +940,13 @@ export class ProjectContext {
     const file = this.decisionsPath();
     const d = readJson<DecisionsFile>(file) ?? emptyDecisions();
     const sets = this.componentOfSet();
+    // A pixels or test finding can be for a component the layer check does not measure (so not in its manifest): its
+    // Figma set then comes from the component registry.
+    let registry: ReturnType<ProjectContext['registry']> | undefined;
+    const setOf = (f: { set?: string; component: string }) => f.set ?? [...sets].find(([, name]) => name === f.component)?.[0]
+      ?? (registry ??= this.registry()).find((r) => r.name === f.component)?.figma.find((x) => x.name)?.name ?? undefined;
     for (const f of open as NonNullable<(typeof found)[number]>[]) {
-      const set = f.set ?? [...sets].find(([, name]) => name === f.component)?.[0];
+      const set = setOf(f);
       if (!set) throw new HttpError(409, `The component "${f.component}" is not in the check manifest: run everything again.`);
       const sf = ((d.fixes ??= {})[set] ??= {});
       (sf.accepted ??= []).push({ finding: f.id, reason, summary: `${f.component}${f.variant ? ` › ${f.variant}` : ''}${f.layer ? ` › ${f.layer}` : ''}: ${f.property}${f.expected ? ` ${f.expected}` : ''}${f.actual ? ` → ${f.actual}` : ''}`, by, date: new Date().toISOString().slice(0, 10) });

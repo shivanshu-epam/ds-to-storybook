@@ -76,6 +76,11 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 | 2.8 | **⋯** on Home | Rebuild & check, then single steps: Rebuild code only, Story tests, Visual check, Refresh scores; and Project settings. Each runs on its own |
 | 2.9 | **Components** (sidebar) | Every component as a card with its render (or a table), with props, variants and history |
 | 2.10 | **Changes** (sidebar) | What changed in Figma since the last build (**Compare**), the change sets to review, and names suggested by AI |
+| 2.11 | **Home**, after a build | Not the Quality list again: **Match with the design** (one %, how many checks are at 100%, the one furthest away, and ↑/↓ points since the scores last moved), **Waiting for you** (a failed job, Figma changes to review, variants to decide, Claude's suggestions, files to merge, each a link; or "Nothing waits for you"), **The package(s)** (name, version, `npm install` to copy, Private or ready to publish), **Latest release** (version, date and what changed) and **Recent activity** (the last 5 jobs and reviews) |
+| 2.12 | **Quality** | The five checks with what is left and their buttons, each with ↑/↓ points since the scores last moved ("Arrows: … since <date>") |
+| 2.13 | Hand edits: in `storybook/src/components/<Any>/<Any>.module.css` change a value; add a file `<Any>.mine.stories.tsx` next to it; then **⋯ → Rebuild code only** | Both survive. The log says "your edits kept: 1 changed file(s); 1 added file(s)"; `GENERATION-REPORT.md` ends with **Your edits** (the stylesheet edit read by rule: "<selector>: gap 2px → 13px"); **Changes** ends with **Your edits to the code** listing both |
+| 2.14 | Hand edits, merged: after 2.13, change a different value of the same component in Figma, export, apply it, rebuild | The file has both your edit and the design's change (**Merged**). Change the same line in Figma as you did by hand: your file stays, the design's version is in `storybook/.ds-sync/incoming/…`, Home's **Waiting for you** says a file needs merging by hand |
+| 2.15 | Publishing: set `"private": false` in `storybook/package.json`, rebuild | Still `false` after the build (and any `license`, `repository`, `publishConfig` you added); the version still moves on each release. Home's package tile says **Ready to publish** |
 
 ---
 
@@ -86,7 +91,7 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 | 3.1 | Home's main action **Start Storybook** (or the foot of the sidebar) | Storybook at the port shown; the button becomes **Open Storybook** |
 | 3.2 | Open **Button** → Docs | Props table with each value's Figma source, usage, a story per variant |
 | 3.3 | Use the **mode** toolbar (light, dark, …) | Colours change per Figma mode |
-| 3.4 | Open the **Quality report** page in the Storybook's sidebar | The four gates: complete, works, looks right, sourced (in the app: Coverage, Story tests, Visual match, Usage docs). On a fresh project, **Complete fails on the documentation gate**: components with no usage section or description (Carbon: 224 gaps), although every Figma property is there. Close the gaps with `ds-sync usage` 💲 and accepted decisions, or record them as reviewed: `ds-sync docs check --update-baseline` |
+| 3.4 | Open **Guides › Component status** in the Storybook's sidebar | The four gates: complete, works, looks right, sourced (in the app: Coverage, Story tests, Visual match, Usage docs). On a fresh project, **Complete fails on the documentation gate**: components with no usage section or description (Carbon: 224 gaps), although every Figma property is there. Close the gaps with `ds-sync usage` 💲 and accepted decisions, or record them as reviewed: `ds-sync docs check --update-baseline` |
 | 3.5 | Web Components: `cd storybook-web-components && npm install && npm run storybook` | The same components as `ds-*` custom elements |
 | 3.6 | Story tests from the terminal: `cd storybook && npm run test:report` ⏳ | A compact summary: passed, failed by cause, slowest files |
 
@@ -100,7 +105,7 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 4.1 | **Quality** (sidebar; if you skipped step 2.6: **⋯ → Rebuild & check** on Home ⏳) | Five score tiles: Coverage, Story tests, Visual match, Usage docs, **Layer match**, each with %, "n of m" and *Passed* or *n open*. Then **To review**: one card per variant that differs from its design. Carbon's run takes about 20–25 minutes |
+| 4.1 | **Quality** (sidebar; if you skipped step 2.6: **⋯ → Rebuild & check** on Home ⏳) | The five checks as one list: Coverage, Story tests, Visual match, Usage docs (optional), **Layer match**, each with a bar, %, what is left in one sentence and the button that closes it. Then two tabs: **To decide** (one card per variant that differs) and **Visual report**. Carbon's run takes about 20–25 minutes |
 | 4.2 | Read a card | The component and its variant; **the design and Storybook side by side**, large; what differs, one row each with an icon (width, height, padding, radius, fill, stroke, shadow, text, missing layer…) and the values as `333.3 → 329.8 px`, colours as swatches; the first four, then **Show all** |
 | 4.3 | Click the pictures | **Compare**: side by side, **Swipe** or **Difference**; **Looks right: accept** and **Fix in Figma** right there |
 | 4.4 | On a card: **Fix in Figma** | Figma opens at that variant (needs the Figma file open in the desktop app or the browser) |
@@ -114,8 +119,21 @@ mkdir -p ~/ds-test/carbon-e2e && cd ~/ds-test/carbon-e2e
 | 4.12 | What the fixer learned → **Save learning to share** | A link to `.ds-sync/brain/share.json`: counts only, no names or values. Nothing is sent |
 | 4.13 | Terminal (optional): `ds-sync brain status`, `storybook/ACCURACY.md` | The same learning and account, as text |
 | 4.14 | Quality, above the details | Three columns by cause: **Your setup** (fonts the browser does not have, **How to load a font** with the config to add), **The design** (differences yours to decide; contrast in the design's palette), **The code** (what the fixer left, **Fix with AI** with its cap) |
+| 4.15 | **Rebuild & check** on a project, then Quality → Details → **Layer match** | Two more checks listed: **Tokens** ("n/m values follow their token") and **Flexibility** ("n/m layers hold longer text") |
+| 4.16 | The filter → **Tokens and flexibility** | Rows such as *Fill from its token: A token in Figma → a fixed value #ffffff*, and *Grows wider with its text: Stays 64px: with longer text, "Label" sticks out by 27px*. Both are open, with no Fix button: they are the generator's to fix |
+| 4.17 | A project whose decisions file has old **Freeze a hug size** fixes (Carbon e2e) | Those fixes are no longer applied. A pin a person accepted stays, and its finding is open, saying it *matches only because a fix pins* the size. **The code** cause counts them under *Also for ds-sync's generator* |
+| 4.18 | A design whose font is not loaded | **Your setup** says its differences are *not measured yet* and count as open (they used to be *explained*). A font loaded under another name (Fontsource's "IBM Plex Sans Variable") counts as loaded |
+| 4.18b | A design in Apple's SF Pro, on a computer without it (Blade, Ant Design) | Layer match and Visual match say how many are *not measured here*, with the font; Quality's list has a **Not measured here** tab; **Why not measured** explains it and how to install SF Pro to measure them. ACCURACY.md has a "Not measured here" section and leaves them out of Checked and Open |
+| 4.19 | **Fix with AI** after 4.15 | AI gets neither token nor flexibility rows, and a fix that would write a px width or height on a layer that hugs or fills is dropped (*would pin a size Figma works out*) |
+| 4.20 | Any check on the list that is not at 100% | Its sentence says what is left and who can fix it, and its button closes it: **Decide** opens To decide, **Fix with AI** asks for the cost first, **Draft with AI** (Usage docs) drafts guidance to accept in Components, **Load the fonts** says how. Coverage is never 100% while it has open items; a component with one design needs no Variants section |
+| 4.21 | 💲 Settings → **Claude**: *After each check, Claude suggests…* on, then **Rebuild & check** (or **Ask AI** in To decide) | A step *AI verdicts on the new differences (at most $…)*. Cards then show **AI: looks right, accept it** / **the code should change** / **the design should change**, how sure, and why. A filter by AI verdict. Run it again: only variants with new differences are judged |
+| 4.22 | **Accept the AI's picks (n)** in To decide | A dialog lists each pick with its reason before anything changes. **Accept n**: they move to Accepted with the AI's reason and your name, and Visual match / Layer match go up after the scores refresh |
+| 4.23 | Quality → **Visual report** | A summary (n of m look like the design, a bar by result), **Differ / Look right / All**, a cause filter and a search; each card shows the design, Storybook and the difference picture side by side, with % and cause. Click a card: compare closely. **Decide the n that differ** opens To decide |
+| 4.24 | **Home** of a built project | One ring, **Matches the design** (Layer match), the five checks as small meters, and **To reach 100%** with only the checks not at 100%, each with its button. No activity card: **Last built** is in the facts strip |
+| 4.25 | **Changes** with a Figma token set (Settings) | **Check Figma** next to Upload; its result on top: *Figma changed since the last build: n components* with what changed. Without a token there is no button. No *Suggested by AI* card here: Components has **Suggest names** / **Draft usage**, an **AI** mark on components with a suggestion, and the suggestion on the component's page |
+| 4.26 | **Integrations** | Three goals: *Keep it in step with Figma*, *Use it in your app*, *Use it in Drupal* (optional), each with *Step n of m*, the current step open with its button, done steps checked. Connecting the plugin checks off its first three steps |
 
-Strokes and shadows are part of the style dimension: a Tag or a field shows "stroke" or "shadow" rows.
+Strokes and shadows are part of the style dimension: a Tag or a field shows "stroke" or "shadow" rows. What "accurate" means since 13 Dec 2026 (pins count as open, values follow tokens, layers hold longer text, fonts first): [PRODUCTION-READY.md](PRODUCTION-READY.md) §2.1.
 
 ---
 
@@ -209,7 +227,7 @@ Against the stand-in page on 8 Dec: 233 of 283 states the same, 38 close, 0 diff
 | 9.3 | `ds-sync triage --checks success` | `.ds-sync/triage.md`: auto, review or breaking, with reasons |
 | 9.4 | `ds-sync docs lint` and `ds-sync docs check` | Docs gaps per page |
 | 9.5 | `ds-sync audit --tests storybook/test-results.json` | Scorecards per fidelity measure |
-| 9.6 | `ds-sync quality --tests storybook/test-results.json` | The Quality report page is updated |
+| 9.6 | `ds-sync quality --tests storybook/test-results.json` | The Component status page is updated |
 
 ---
 

@@ -28,7 +28,7 @@ import type { DecisionsFile, StyleFix } from '../decisions/decisions.ts';
 import { VERSION } from '../version.ts';
 import { comparedKey } from './compare.ts';
 import { deriveFixes, fixId, type ChooseArm } from './fixes.ts';
-import { mergeRuns, type Finding, type StyleRun } from './findings.ts';
+import { mergeRuns, styleFixReaches, type Finding, type StyleRun } from './findings.ts';
 import type { CheckManifest } from './manifest.ts';
 
 export interface LoopDeps {
@@ -260,7 +260,7 @@ export async function checkLoop(o: { fix: boolean; rounds: number; only?: string
   let ai: LoopResult['ai'];
   if (o.fix && o.ai) {
     const todo = manifest.components.filter((c) => !o.only?.length || o.only.includes(c.name)).map((comp) => ({
-      comp, findings: openOf(run).filter((f) => f.component === comp.name && f.class === 'generator' && !rejected.has(f.id) && !tried.get(f.id)?.has('ai') && (!armsLeft(f).length || decide([f]).choice.arm === 'ask') && layerOf(f)),
+      comp, findings: openOf(run).filter((f) => f.component === comp.name && f.class === 'generator' && styleFixReaches(f) && !rejected.has(f.id) && !tried.get(f.id)?.has('ai') && (!armsLeft(f).length || decide([f]).choice.arm === 'ask') && layerOf(f)),
     })).filter((x) => x.findings.length);
     d.log(`AI: ${todo.reduce((t, x) => t + x.findings.length, 0)} finding(s) in ${todo.length} component(s) the other strategies could not close; up to $${o.ai.total.toFixed(2)}, $${o.ai.budget.toFixed(2)} a call`);
     const pass = await aiPass(todo, { ...o.ai, spent: 0, tried, layerOf, brain, date: d.date, log: d.log });

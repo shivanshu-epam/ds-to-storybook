@@ -237,6 +237,6 @@ describe('website understanding (Claude): one capped call, kept for the same rea
     const schema = JSON.parse(args[args.indexOf('--json-schema') + 1]!);
     expect(schema.$schema).toBeUndefined();
     expect(schema.required).toEqual(['summary', 'components']);
-    expect(args.slice(-3)).toEqual(['--model', 'sonnet', '--bare']);
+    expect(args.slice(-4)).toEqual(['--model', 'sonnet', '--strict-mcp-config', '--bare']); // none of the user's MCP servers
   });
 });

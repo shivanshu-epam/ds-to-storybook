@@ -6,7 +6,7 @@ import { tagFor, wcGeneric } from '../src/generate/wc/components.ts';
 import { buildComponentSet } from '../src/ir/build.ts';
 import type { FigmaNode } from '../src/figma/types.ts';
 
-const text = (id: string, name: string, characters: string, refs: Record<string, string>): FigmaNode => ({ id, name, type: 'TEXT', characters, componentPropertyReferences: refs, absoluteBoundingBox: { x: 0, y: 0, width: 50, height: 16 } }) as FigmaNode;
+const text = (id: string, name: string, characters: string, refs: Record<string, string>): FigmaNode => ({ id, name, type: 'TEXT', characters, componentPropertyReferences: refs, layoutSizingHorizontal: 'HUG', absoluteBoundingBox: { x: 0, y: 0, width: 50, height: 16 } }) as FigmaNode;
 const variant = (id: string, name: string, color: number): FigmaNode => ({
   id,
   name,
@@ -55,6 +55,14 @@ describe('input template', () => {
     expect(tsx).toContain('data-type={appearance}');
     expect(file(react.files, 'Input.module.css')).toContain('.root .value:not(:placeholder-shown) { color: var(--text-primary); }');
     expect(file(react.files, 'Input.stories.tsx')).toContain("toHaveAccessibleDescription('We reply within a day.')");
+  });
+
+  it('rounds the label to Figma\'s whole-pixel box, but lets the native input fill its field', () => {
+    const css = file(react.files, 'Input.module.css');
+    const blocks = (cls: string) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => new RegExp(`\\.${cls}(?![\\w-])`).test(m[1]!) && !/^\s*:where/.test(m[1]!)).map((m) => m[2]!);
+    expect(blocks('label').some((b) => /width: calc-size\(fit-content, round\(up/.test(b))).toBe(true);
+    expect(blocks('value').length).toBeGreaterThan(0);
+    expect(blocks('value').some((b) => /calc-size/.test(b))).toBe(false);
   });
 
   it('Web Component: form-associated, with the input and label in one shadow root', () => {

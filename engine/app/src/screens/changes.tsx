@@ -1,16 +1,16 @@
 // Changes: updates from the design as change sets, reviewed per component. Each change shows Figma's render before and
 // after and what changed, drawn. Only approved items reach code when applied; the rest stays as in the last sync.
-// Also here: what changed in Figma since the last build, whether an update can merge on its own, and names Claude
-// suggests for unclear properties (accepted or rejected by a person).
+// Also here, with a Figma token: "Check Figma" reads the file again and says what changed since the last build (Claude's
+// name suggestions are on each component, in Components).
 import { Box, Heading, Loader, Text } from '@wix/design-system';
 import { useEffect, useMemo, useState } from 'react';
 
-import { post, type Approval, type ChangeSet, type Counts, type Item, type ItemStatus, type ProjectState, type Proposal, type SyncInfo, uploadZip } from '../api.ts';
+import { post, type Approval, type ChangeSet, type Counts, type HandEdit, type Item, type ItemStatus, type ProjectState, type SyncInfo, uploadZip } from '../api.ts';
 import { FigmaLogo } from '../art.tsx';
 import { go, href, useRoute } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import {
-  ago, Banner, Button, Card, CS_STATUS, Dialog, Empty, Icon, ITEM_STATUS, Loading, plural, Segmented, Status, Switch, TextField, when,
+  ago, Banner, Button, Card, CS_STATUS, Dialog, Empty, Icon, type IconName, ITEM_STATUS, Loading, plural, Segmented, Status, Switch, TextField, type Tone, when,
 } from '../ui.tsx';
 import { ChangeLine, Compare, KindChip, renderUrl, StackBar, Thumb, variantOf } from '../viz.tsx';
 import { DropZone } from './new-project.tsx';
@@ -39,95 +39,32 @@ export const ReviewBar = ({ c, legend = false, height = 8 }: { c: Counts; legend
   ]} />
 );
 
-function ProposalCard({ id, p, by }: { id: string; p: Proposal; by: string }) {
-  const { toast, job } = useApp();
-  const [names, setNames] = useState<Record<string, string>>(() => Object.fromEntries(p.props.map((x) => [x.figma, x.name ?? ''])));
-  const save = async (prop: string) => {
-    try { await post(`/api/projects/${id}/proposal`, { set: p.set, prop, name: names[prop]!.trim() }); toast('Saved. Accept to apply it.'); } catch (e) { toast((e as Error).message); }
-  };
-  const decide = (action: 'accept' | 'reject') => void runJob(id, 'decisions', { action, sets: [p.set], by: by || undefined }, toast);
-  const running = job?.status === 'running';
-  return (
-    <div className="proposal">
-      <div className="row">
-        <div className="grow min0">
-          <Text weight="bold">{p.set}</Text>
-          {p.description && <Text size="small" secondary tagName="p">{p.description}</Text>}
-        </div>
-        {p.confidence != null && <Status tone={p.confidence >= 0.8 ? 'success' : p.confidence >= 0.5 ? 'warning' : 'error'} size="tiny">{Math.round(p.confidence * 100)}% sure</Status>}
-        <Button kind="text" onClick={() => decide('reject')} disabled={running}>Reject</Button>
-        <Button kind="tonal" onClick={() => decide('accept')} disabled={running}>Accept</Button>
-      </div>
-      {p.props.length > 0 && (
-        <table className="table">
-          <thead><tr><th>Figma property</th><th>Name in code</th><th>Description</th></tr></thead>
-          <tbody>
-            {p.props.map((x) => (
-              <tr key={x.figma}>
-                <td>{x.figma}{x.revision && <> <span className="tag">revision</span></>}</td>
-                <td>
-                  <input className="inline-input mono" value={names[x.figma] ?? ''} spellCheck={false} aria-label={`Name in code for ${x.figma}`}
-                    onChange={(e) => setNames((n) => ({ ...n, [x.figma]: e.target.value }))} onBlur={() => names[x.figma] !== (x.name ?? '') && void save(x.figma)} />
-                  {x.ai?.name && x.ai.name !== names[x.figma] && <Text size="tiny" secondary tagName="p">Claude: {x.ai.name}</Text>}
-                </td>
-                <td><Text size="small">{x.description ?? ''}</Text></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {p.questions.length > 0 && <Banner tone="warning" title="Questions for you"><ul className="plain-list">{p.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></Banner>}
-      {p.usage && <Text size="tiny" secondary tagName="p">Also: usage guidance suggested.</Text>}
-    </div>
-  );
-}
-
-/** Names and descriptions Claude suggests for properties Figma left unclear; a person accepts, edits or rejects them. */
-function Suggestions({ id, s }: { id: string; s: ProjectState }) {
-  const { toast, job, settings } = useApp();
-  // The cap per component is the one in Settings, AI & spending: no price field here.
-  const budget = (settings?.aiBudgetCall ?? 0.5).toFixed(2);
-  const claudeOk = s.keys.anthropic || s.claude;
-  const running = job?.status === 'running';
-  return (
-    <Card title="Suggested by AI" subtitle="Claude suggests clearer names and descriptions for properties Figma left unclear. Nothing changes until you accept; your edits guide later suggestions." icon="ai"
-      actions={<Button kind="tonal" icon="ai" onClick={() => void runJob(id, 'interpret', { budget: Number(budget) }, toast)} disabled={running || !s.generated || !claudeOk}
-        title={`Uses Claude: up to $${budget} per component (Settings, AI & spending)`}>Suggest · up to ${budget} each</Button>}>
-      {claudeOk === false ? <Text size="small" secondary tagName="p">Needs Claude Code (installed and logged in) or an Anthropic API key in this project's Settings.</Text>
-        : !s.proposals.length ? <Text size="small" secondary tagName="p">No suggestions waiting.{s.lessons ? ` ${plural(s.lessons, 'correction')} remembered for later suggestions.` : ''} "Suggest" asks Claude, up to ${budget} per component; change the cap in <a href="#/settings/ai">Settings</a>.</Text>
-        : <div className="stack">{s.proposals.map((p) => <ProposalCard key={p.set} id={id} p={p} by={settings?.name ?? ''} />)}</div>}
-    </Card>
-  );
-}
-
-/** What the engine found changed in Figma since the code was generated, and whether it may merge on its own. */
-function SinceBuild({ id, s }: { id: string; s: ProjectState }) {
-  const { toast, job } = useApp();
+/** What "Check Figma" found: the design read again (with the Figma token) and compared with what was built. */
+function FigmaCheck({ s }: { s: ProjectState }) {
+  const c = s.changes;
   const t = s.triage;
+  if (!c) return null;
+  if (!c.components.length) return <Banner tone="success" title="Figma matches the last build">Nothing changed in Figma since the code was generated.</Banner>;
+  const names = c.components.slice(0, 4).map((x) => x.component).join(', ');
   return (
-    <Card title="Check Figma for changes" icon="changes" subtitle="Reads the design again and lists what differs from the code, without changing anything."
-      actions={<Button kind="outline" icon="refresh" onClick={() => void runJob(id, 'changes', {}, toast)} disabled={job?.status === 'running' || !s.generated}>Check</Button>}>
-      <div className="stack">
-        {s.changes ? (
-          s.changes.components.length === 0 ? <Text size="small" secondary tagName="p">No changes since the code was generated.</Text> : (
-            <div className="stack tight">
-              {s.changes.components.slice(0, 20).map((c) => (
-                <details key={c.component} className="more">
-                  <summary><b>{c.component}</b> {c.kinds.map((k) => <KindChip key={k} kind={k} />)}</summary>
-                  <ul className="change-lines">{c.lines.slice(0, 8).map((l, i) => <li key={i}><ChangeLine text={l} /></li>)}</ul>
-                </details>
-              ))}
-              {s.changes.components.length > 20 && <Text size="tiny" secondary>and {s.changes.components.length - 20} more.</Text>}
-            </div>
-          )
-        ) : <Text size="small" secondary tagName="p">Not checked yet.</Text>}
-        {t && (
-          <Banner tone={t.level === 'auto' ? 'success' : t.level === 'breaking' ? 'error' : 'warning'} title={t.level === 'auto' ? 'This update can merge on its own' : t.level === 'breaking' ? 'A breaking change: a person has to review it' : 'A person has to review it'}>
-            <ul className="plain-list">{t.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
-          </Banner>
-        )}
+    <Banner tone={t?.level === 'breaking' ? 'error' : 'warning'} title={`Figma changed since the last build: ${plural(c.components.length, 'component')}`}>
+      <div className="stack tight">
+        <Text size="small" tagName="p">{names}{c.components.length > 4 ? ` and ${c.components.length - 4} more` : ''}. {t?.level === 'auto' ? 'It can merge on its own: ' : t?.level === 'breaking' ? 'A breaking change, so a person reviews it: ' : 'A person reviews it: '}send it from the Figma plugin (or upload the export) to review it here.</Text>
+        <details className="more">
+          <summary>What changed</summary>
+          <div className="stack tight">
+            {c.components.slice(0, 20).map((x) => (
+              <details key={x.component} className="more">
+                <summary><b>{x.component}</b> {x.kinds.map((k) => <KindChip key={k} kind={k} />)}</summary>
+                <ul className="change-lines">{x.lines.slice(0, 8).map((l, i) => <li key={i}><ChangeLine text={l} /></li>)}</ul>
+              </details>
+            ))}
+            {c.components.length > 20 && <Text size="tiny" secondary>and {c.components.length - 20} more.</Text>}
+            {t && t.reasons.length > 0 && <ul className="plain-list">{t.reasons.map((r, i) => <li key={i}><Text size="small">{r}</Text></li>)}</ul>}
+          </div>
+        </details>
       </div>
-    </Card>
+    </Banner>
   );
 }
 
@@ -177,7 +114,7 @@ function List({ id }: { id: string }) {
   const { data: s } = useApi<ProjectState>(`/api/projects/${id}/state`);
   const { data: sets, error } = useApi<ChangeSet[]>(`/api/projects/${id}/changesets`);
   const { data: sync } = useApi<SyncInfo>(`/api/projects/${id}/sync`);
-  const { job } = useApp();
+  const { job, toast: toastFn } = useApp();
   const [uploading, setUploading] = useState(route.query.get('upload') === '1');
   const [show, setShow] = useState<'review' | 'all'>('all');
   useEffect(() => { if (route.query.get('upload') === '1') setUploading(true); }, [route]);
@@ -190,6 +127,10 @@ function List({ id }: { id: string }) {
   const items = new Map((sync?.changeSets ?? []).map((c) => [c.id, c.items]));
   const empty = (c: ChangeSet) => c.status === 'open' && c.counts?.total === 0;
   const toReview = sets.filter((c) => (c.status === 'open' && !empty(c)) || c.status === 'analysing' || c.status === 'applying' || c.status === 'failed');
+  // Needs the Figma REST API: shown only with a Figma token (Settings), and never for a website or a screen.
+  const checkFigma = s.keys.figma && s.generated
+    ? <Button icon="refresh" kind="outline" onClick={() => void runJob(id, 'changes', {}, toastFn)} disabled={running} title="Reads the file in Figma again (with your token) and lists what changed since the last build. Changes nothing.">Check Figma</Button>
+    : null;
   const shown = show === 'review' ? toReview : sets;
   if (readFrom) {
     return (
@@ -203,17 +144,20 @@ function List({ id }: { id: string }) {
   return (
     <div className="stack">
       <Flow id={id} s={s} sets={sets} />
+      <FigmaCheck s={s} />
       <section className="list-card" aria-label="Changes sent from Figma">
         {sets.length > 0 ? (
           <div className="list-toolbar">
             <Segmented<'review' | 'all'> label="Show" value={show} onChange={setShow} options={[{ value: 'review', label: `To review · ${toReview.length}` }, { value: 'all', label: `All · ${sets.length}` }]} />
             <span className="grow" />
+            {checkFigma}
             <Button icon="upload" kind="outline" onClick={() => setUploading((u) => !u)}>Upload an export</Button>
           </div>
         ) : (
           <div className="card-pad card-head">
             <Text weight="bold" tagName="p">No changes yet</Text>
             <Text size="small" secondary tagName="p">When a designer sends an update from the Figma plugin, it appears here to review. Or drop a newer export.</Text>
+            {checkFigma && <div className="row">{checkFigma}</div>}
           </div>
         )}
         {(uploading || !sets.length) && <div className="card-pad"><Upload id={id} onDone={(cs) => go(href(id, 'changes', cs))} /></div>}
@@ -242,13 +186,53 @@ function List({ id }: { id: string }) {
           </div>
         )}
       </section>
-      {s.generated && (
-        <div className="columns even">
-          <SinceBuild id={id} s={s} />
-          <Suggestions id={id} s={s} />
-        </div>
-      )}
+      <YourEdits s={s} />
     </div>
+  );
+}
+
+const EDIT_KIND: Record<HandEdit['kind'], { label: string; tone: Tone; icon: IconName; text: string }> = {
+  conflict: { label: 'Merge by hand', tone: 'warning', icon: 'merge', text: 'You and the design changed the same lines. Your file is kept; the new version is next to it in' },
+  orphan: { label: 'Kept', tone: 'neutral', icon: 'history', text: 'Its component left the design, but you had changed this file: it stays until you delete it.' },
+  merged: { label: 'Merged', tone: 'success', icon: 'merge', text: 'Your change, together with the design\'s latest change to this file.' },
+  kept: { label: 'Kept', tone: 'success', icon: 'check_circle', text: '' },
+  added: { label: 'Added', tone: 'info', icon: 'add_circle', text: '' },
+};
+
+/** What developers changed or added in the generated code: each sync keeps it (and merges it with the design's own
+ * changes), so the list says what was kept and, when both changed the same lines, what to merge by hand. */
+export function YourEdits({ s }: { s: ProjectState }) {
+  const [all, setAll] = useState(false);
+  const groups = s.handEdits ?? [];
+  const edits = groups.flatMap((g) => g.edits.map((e) => ({ ...e, outDir: g.outDir, target: g.target })));
+  if (!edits.length) return null;
+  const shown = all ? edits : edits.slice(0, 8);
+  const conflicts = edits.filter((e) => e.kind === 'conflict').length;
+  return (
+    <section className="list-card card-pad stack tight" aria-label="Your edits to the code" id="your-edits">
+      <div className="home-card-head">
+        <Text weight="bold" tagName="h2">Your edits to the code</Text>
+        <span className="grow" />
+        {conflicts > 0 && <Status tone="warning" icon="merge" size="tiny">{plural(conflicts, 'file')} to merge</Status>}
+      </div>
+      <Text size="small" secondary tagName="p">Files changed or added by hand in the generated code. Every sync keeps them, and merges them with the design's own changes. Last build {ago(groups[0]!.date)}.</Text>
+      <ul className="edits">
+        {shown.map((e) => {
+          const k = EDIT_KIND[e.kind];
+          return (
+            <li key={`${e.target}:${e.path}`}>
+              <span className={`history-icon ${k.tone}`}><Icon name={k.icon} size={16} /></span>
+              <div className="grow min0">
+                <div className="edit-top"><code className="clamp" title={`${e.outDir}/${e.path}`}>{e.path}</code><Status tone={k.tone} size="tiny">{k.label}</Status></div>
+                {k.text && <Text size="tiny" secondary tagName="p">{k.text}{e.kind === 'conflict' ? <> <code>{`${e.outDir}/.ds-sync/incoming/${e.path}`}</code>: take what you want from it into your file, and the next sync stops asking.</> : null}</Text>}
+                {e.what.length > 0 && <ul className="edit-what">{e.what.map((w, i) => <li key={i}><Text size="tiny">{w}</Text></li>)}</ul>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {edits.length > shown.length && <div><Button kind="text" onClick={() => setAll(true)}>Show all {edits.length}</Button></div>}
+    </section>
   );
 }
 

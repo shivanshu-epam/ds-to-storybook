@@ -7,6 +7,7 @@ import { coverUrl, post, type ProjectState, setCover, uploadZip } from '../api.t
 import { go, href } from '../router.ts';
 import { useApi, useApp } from '../store.tsx';
 import { Banner, Button, Card, Dialog, fmtSize, Loading, Segmented, Status, Switch, TextField, when } from '../ui.tsx';
+import { aiBlocked, openAiSetup } from './ai-setup.tsx';
 import { DropZone, PictureField, siteHost, type Source, SourceCards, TargetTiles } from './new-project.tsx';
 import { refreshAction, runJob, targetsOf, type Targets } from './run.tsx';
 
@@ -206,12 +207,29 @@ function Key({ id, field, label, set, placeholder, help, reload }: { id: string;
   );
 }
 
+/** Claude for this project: where it stands, and the guided setup. */
+function ClaudeCard({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
+  const blocked = aiBlocked(s.aiProblem);
+  const ready = s.claude === true && !blocked && !!s.aiReady;
+  const how = s.keys.anthropic ? 'with this project\'s API key' : 'with your Claude account';
+  const state = ready ? 'Ready' : blocked ? 'Needs signing in again' : s.claude ? 'Installed, not tested yet' : 'Not set up';
+  return (
+    <Card title="Claude" icon="ai"
+      subtitle={ready ? `Connected, ${how}. It checks what the scripts can't decide, within your spending caps.` : 'Claude checks what the scripts can\'t decide, and accepts the small differences. About two minutes to set up.'}
+      actions={<Button kind={ready ? 'outline' : 'filled'} icon={ready ? 'play' : 'ai'} onClick={() => openAiSetup(id, reload)}>{ready ? 'Test or change' : 'Set up Claude'}</Button>}>
+      <div className="stack">
+        <div className="row"><Status tone={ready ? 'success' : blocked ? 'warning' : 'neutral'} icon={ready ? 'check' : blocked ? 'warning' : 'schedule'}>{state}</Status></div>
+        {blocked && <Text size="small" secondary tagName="p">{s.aiProblem}</Text>}
+      </div>
+    </Card>
+  );
+}
+
 function Keys({ id, s, reload }: { id: string; s: ProjectState; reload: () => void }) {
   return (
-    <Card title="Keys" subtitle="Kept in the project's .env on this computer, never shown again." icon="key">
+    <Card title="Figma token" subtitle="Kept in the project's .env on this computer, never shown again." icon="key">
       <div className="stack">
-        <Key id={id} field="anthropicKey" label="Anthropic API key" set={s.keys.anthropic} placeholder="sk-ant-…" help={s.keys.anthropic ? 'AI steps use this key, with a spending cap on every call.' : s.claude ? 'Optional: AI steps use your Claude Code login now, with a spending cap on every call.' : 'For AI steps (suggestions, naming new parts, the agent test). Or install Claude Code and log in.'} reload={reload} />
-        <Key id={id} field="figmaToken" label="Figma token" set={s.keys.figma} placeholder="figd_…" help="Optional, to read Figma through its API (CI). Not needed with the plugin or its export." reload={reload} />
+        <Key id={id} field="figmaToken" label="Figma API token" set={s.keys.figma} placeholder="figd_…" help="Optional, to read Figma through its API (CI). Not needed with the plugin or its export." reload={reload} />
       </div>
     </Card>
   );
@@ -262,6 +280,7 @@ export function SetupScreen({ id }: { id: string }) {
       </div>
       <div className="stack">
         <ProjectCard id={id} s={s} onChange={reload} />
+        <ClaudeCard id={id} s={s} reload={reload} />
         <Keys id={id} s={s} reload={reload} />
       </div>
     </div>

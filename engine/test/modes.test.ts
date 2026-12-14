@@ -57,8 +57,13 @@ describe('story tests per Figma mode', () => {
     const plain = "import x from 'y';\n\nconst meta = {\n  title: 'Components/Button',\n  component: Button,\n} satisfies Meta<typeof Button>;\n\nexport const A: Story = {\n  tags: ['!test'],\n};\n";
     const tagged = tagStories(plain, 'Button');
     expect(tagged).toContain("const meta = {\n  tags: ['ds-c-Button'],\n  title: 'Components/Button',");
-    expect(tagged).toContain("export const A: Story = {\n  tags: ['!test'],"); // a story's own tags are left alone
+    expect(tagged).toContain("export const A: Story = {\n  tags: ['!ds-c-Button', '!test'],"); // out of the tests: out of the mode runs too
     expect(tagStories(tagged, 'Button')).toBe(tagged);
+    // A story out of the tests stays out of the mode runs (they include by the tag).
+    const variants = `${plain}\nexport const FigmaVariants: Story = {\n  name: "Figma variants",\n  tags: ['!dev', '!test', '!autodocs'],\n};\n`;
+    const out = tagStories(variants, 'Button');
+    expect(out).toContain("  tags: ['!ds-c-Button', '!dev', '!test', '!autodocs'],");
+    expect(out.match(/'ds-c-Button'/g)).toHaveLength(1);
     const withTags = "const meta = {\n  title: 'Components/Icon',\n  tags: ['!dev', '!manifest'],\n} satisfies Meta;\n";
     expect(tagStories(withTags, 'Icon')).toContain("  tags: ['ds-c-Icon', '!dev', '!manifest'],");
   });
