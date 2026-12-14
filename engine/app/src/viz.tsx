@@ -1,9 +1,9 @@
 // Visual building blocks: rings, stacked bars, sparklines, KPI stats, the sync pipeline, change-kind chips, Figma's
 // renders (thumbnails, galleries, before/after) and change lines drawn as before → after. Colours come from the calm
-// palette (src/theme/scheme.ts): --ds-viz-*, --ds-kind-*, the status colours.
+// palette (src/theme/tokens.css): --ds-viz-*, --ds-kind-*, and Wix's status colours.
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
-import { Icon, type IconName, Inline, type Tone } from './ui.tsx';
+import { Icon, type IconName, Inline, Segmented, type Tone } from './ui.tsx';
 
 const pct = (v: number, total: number) => (total > 0 ? Math.max(0, Math.min(1, v / total)) : 0);
 
@@ -22,7 +22,7 @@ export function Ring({ value, total, size = 56, tone = 'primary', center, label 
         {p > 0 && <circle className="ring-bar" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={`${Math.max(0.001, p * c - (p < 1 ? stroke * 0.6 : 0))} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
-      <span className="ring-center" style={{ fontSize: Math.max(11, Math.round(size / 4.2)) }}>{center ?? `${Math.round(p * 100)}%`}</span>
+      <span className="ring-center" style={{ fontSize: Math.max(11, Math.round(size / 4.2)) }}>{center ?? `${Math.floor(p * 100)}%`}</span>
     </span>
   );
 }
@@ -75,7 +75,7 @@ export function Stat({ icon, value, label, hint, tone = 'neutral', href }: { ico
       </span>
     </>
   );
-  return href ? <a className="stat link" href={href}><md-ripple />{body}</a> : <div className="stat">{body}</div>;
+  return href ? <a className="stat link" href={href}>{body}</a> : <div className="stat">{body}</div>;
 }
 
 export interface Stage { icon: IconName; label: string; value: ReactNode; hint?: ReactNode; state: 'done' | 'attention' | 'idle' | 'error' | 'working'; href?: string }
@@ -203,12 +203,9 @@ export function Compare({ before, after, label, labels = ['Last sync', 'From Fig
   }
   return (
     <figure className="compare" aria-label={label} ref={ref}>
-      <div className="compare-modes" role="radiogroup" aria-label="Compare">
-        {([['side', 'Side by side', 'compare'], ['swipe', 'Swipe', 'swap_horiz'], ['diff', 'Difference', 'contrast']] as const).map(([m, l, i]) => (
-          <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} title={l}>
-            <Icon name={i} size={16} /><span>{l}</span>
-          </button>
-        ))}
+      <div className="compare-modes">
+        <Segmented<CompareMode> label="Compare" size="tiny" value={mode} onChange={setMode}
+          options={[{ value: 'side', label: 'Side by side', icon: 'compare' }, { value: 'swipe', label: 'Swipe', icon: 'swap_horiz' }, { value: 'diff', label: 'Difference', icon: 'contrast' }]} />
       </div>
       {mode === 'side' && (
         <div className="compare-side">
@@ -302,12 +299,19 @@ export const ratio = (v: string | undefined) => {
   const m = /^(\d+)\s*\/\s*(\d+)\s*(.*)$/.exec(v ?? '');
   return m ? { n: Number(m[1]), of: Number(m[2]), rest: m[3] ?? '' } : null;
 };
-export const gateTone = (status: string): Tone => (status === 'pass' ? 'success' : status === 'not run' ? 'neutral' : 'error');
-
-/** A quality gate as a ring: how many of its items pass. */
-export function GateRing({ status, value, label, size = 56 }: { status: string; value: string; label: string; size?: number }) {
+/** Red only for what actually failed (story tests); other checks with items still open are amber. */
+export const gateTone = (status: string, id?: string): Tone => (status === 'pass' ? 'success' : status === 'not run' ? 'neutral' : id === 'works' ? 'error' : 'warning');
+/** A gate's share done, 0–100, when its value counts items ("45/52 components"). */
+export const gatePct = (value: string | undefined, status?: string): number | null => {
   const r = ratio(value);
-  const tone = gateTone(status);
-  if (!r) return <Ring value={status === 'pass' ? 1 : 0} total={1} size={size} tone={tone} label={label} center={<Icon name={status === 'pass' ? 'check' : status === 'not run' ? 'schedule' : 'close'} size={Math.round(size / 2.6)} />} />;
-  return <Ring value={r.n} total={r.of} size={size} tone={tone} label={label} center={size < 48 ? undefined : `${r.n}`} />;
+  if (r) return r.of ? Math.floor((r.n / r.of) * 100) : 100;
+  return status === 'pass' ? 100 : null;
+};
+
+/** A quality check as a ring: the share of its items done, as a percentage. */
+export function GateRing({ status, value, label, size = 56, id }: { status: string; value: string; label: string; size?: number; id?: string }) {
+  const r = ratio(value);
+  const tone = gateTone(status, id);
+  if (!r) return <Ring value={status === 'pass' ? 1 : 0} total={1} size={size} tone={tone} label={label} center={<Icon name={status === 'pass' ? 'check' : status === 'not run' ? 'schedule' : 'pending'} size={Math.round(size / 2.6)} />} />;
+  return <Ring value={r.n} total={r.of} size={size} tone={tone} label={label} center={`${gatePct(value)}%`} />;
 }

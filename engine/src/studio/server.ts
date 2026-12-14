@@ -15,7 +15,7 @@
 import { readProfile, ROLES, saveProfile } from './profile.ts';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { spawn as nodeSpawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { userInfo } from 'node:os';
@@ -24,13 +24,14 @@ import { fileURLToPath } from 'node:url';
 
 import { claudeAvailable } from '../ai/interpret.ts';
 import { VERSION } from '../version.ts';
-import { analyse, decide, exportFor, finishApply, ingest, prepareApply } from './changesets.ts';
+import { analyse, decide, exportFor, finishApply, ingest, prepareApply, recoverApplying } from './changesets.ts';
 import { body, HttpError, send, str } from './http.ts';
 import { Busy, JobRunner, StorybookServer, type JobSnapshot, type Spawner, type Step } from './jobs.ts';
 import { CORS, pluginRoute } from './plugin-api.ts';
-import { ProjectContext, type Shared } from './project.ts';
+import { CONFIG, ProjectContext, type Shared } from './project.ts';
 import { launcherExists, launcherFile, writeLauncher } from './launcher.ts';
-import { renderOf } from './renders.ts';
+import { listFolders, pickFolder } from './folders.ts';
+import { coverOf, renderOf } from './renders.ts';
 import { Store, studioHome } from './store.ts';
 
 export { pluginManifest, reactDir } from './project.ts';
@@ -51,6 +52,9 @@ export interface StudioOptions {
   home?: string;
   /** Where "Create on Desktop" writes the launcher (tests); default ~/Desktop. */
   desktop?: string;
+  /** List the folder it started in as a project: always (tests, the default), or only when it already has a
+   *  ds-sync.config.json and was not removed from the list (the app: a first run starts on the Welcome page). */
+  registerCwd?: 'always' | 'if-configured';
 }
 
 export interface Studio {
@@ -59,8 +63,8 @@ export interface Studio {
   token: string;
   runner: JobRunner;
   store: Store;
-  /** The project of the folder the studio was started in. */
-  projectId: string;
+  /** The project of the folder the studio was started in, when it is listed. */
+  projectId: string | null;
   close: () => Promise<void>;
 }
 
@@ -73,11 +77,23 @@ const TYPES: Record<string, string> = {
 /** The built app (engine/app → studio/app); the earlier one-page studio when the app is not built. */
 const appDir = () => fileURLToPath(new URL('../../studio/app/', import.meta.url));
 const classicPage = () => fileURLToPath(new URL('../../studio/index.html', import.meta.url));
+/** The app build this server started with (its main script's hashed name). The server reads the app's files on every
+ * request, so a rebuild reaches a running server's pages while the server code stays as it started: the app compares
+ * this with its own build and asks for a restart when they differ. */
+const appBuildAtStart = (() => { try { return /\/assets\/(index-[\w-]+\.js)/.exec(readFileSync(join(appDir(), 'index.html'), 'utf8'))?.[1] ?? null; } catch { return null; } })();
 
 /** This ds-sync, run again as a child: the same node, flags (tsx in development) and script. */
 const selfCli = () => ({ cmd: process.execPath, args: [...process.execArgv, process.argv[1]!] });
 
 const sameToken = (a: string | undefined, b: string) => !!a && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** The type of an image, from its first bytes (never from what the client says). */
+function imageType(b: Buffer): string | undefined {
+  if (b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (b.length > 6 && b.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+  return undefined;
+}
 const cookie = (req: IncomingMessage, name: string) => (req.headers.cookie ?? '').split(';').map((x) => x.trim().split('=')).find(([k]) => k === name)?.[1];
 const LEGACY = new Set(['/api/state', '/api/export', '/api/keys', '/api/setup', '/api/proposal', '/api/run', '/api/storybook/stop']);
 const DECISIONS = new Set(['approved', 'rejected', 'pending']);
@@ -90,6 +106,9 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   const runner = new JobRunner(spawn);
   const storybook = new StorybookServer(spawn);
   const store = await Store.open(join(o.home ?? studioHome(), 'studio.db'));
+  // Each project's picture (chosen in the app), kept beside studio.db: covers/<project id>.
+  const covers = join(o.home ?? studioHome(), 'covers');
+  const coverFile = (id: string) => join(covers, id.replace(/[^\w-]/g, ''));
 
   let claude: boolean | undefined;
   const checkClaude = async () => {
@@ -107,8 +126,17 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (!c) { c = new ProjectContext(p.id, p.dir, shared); contexts.set(id, c); }
     return c;
   };
-  const home = store.addProject(cwd, basename(cwd));
-  const def = project(home.id);
+  // Folders taken off the list stay off when the app starts again (until added again by hand).
+  const hidden = (): string[] => { try { return JSON.parse(store.setting('hidden-dirs') ?? '[]') as string[]; } catch { return []; } };
+  const setHidden = (dirs: string[]) => store.setSetting('hidden-dirs', JSON.stringify([...new Set(dirs)]));
+  const listCwd = (o.registerCwd ?? 'always') === 'always'
+    || (existsSync(join(cwd, CONFIG)) && !hidden().includes(cwd))
+    || store.projects().some((p) => p.dir === cwd);
+  let def: ProjectContext | null = listCwd ? project(store.addProject(cwd, basename(cwd)).id) : null;
+  // Nothing runs yet: repair change sets left "applying" by a run that was cut off.
+  for (const p of store.projects()) {
+    try { if (existsSync(p.dir)) recoverApplying(store, { id: p.id, dir: p.dir }); } catch { /* shown as before; the next apply reports it */ }
+  }
   const me = () => store.setting('name') || userInfo().username || 'you';
 
   // ---- jobs: one at a time; the analysis of a change set waits for a running job --------------------------------
@@ -164,7 +192,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       if (url.searchParams.get('refresh') === 'claude') await checkClaude();
       // A cookie for the report links (opened in new tabs, so they cannot send the header).
       res.setHeader('set-cookie', `ds_sync_studio=${token}; HttpOnly; SameSite=Strict; Path=/`);
-      return send(res, 200, { ...c.state(), queued: queue.length, jobProject });
+      return send(res, 200, { ...c.state(), queued: queue.length, jobProject, picture: existsSync(coverFile(c.id)) });
     }
     if (m === 'GET' && sub === '/summary') return send(res, 200, c.summary());
     if (m === 'GET' && sub === '/registry') return send(res, 200, c.registry());
@@ -176,6 +204,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     if (m === 'GET' && sub === '/pairing') return send(res, 200, { connections: store.pluginConnections(c.id) });
     if (m === 'GET' && sub === '/findings') return send(res, 200, c.findings());
     if (m === 'GET' && sub === '/brain') return send(res, 200, c.brain());
+    if (m === 'GET' && sub === '/visual') return send(res, 200, c.visualReport());
     if (m === 'GET' && sub === '/drupal') return send(res, 200, c.drupal());
     if (m === 'GET' && sub === '/agents') return send(res, 200, c.agents());
     if (m === 'GET' && sub === '/changesets') {
@@ -198,6 +227,23 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         store.event(c.id, me(), 'project.export', `Figma export "${r.fileName}" installed.`);
         return send(res, 200, r);
       } finally { rmSync(tmp, { force: true }); }
+    }
+    if (m === 'POST' && sub === '/cover') {
+      // The project's picture: a PNG, JPEG, WebP or GIF, at most 4 MB. An empty body removes it.
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const ch of req) { size += (ch as Buffer).length; if (size > 4e6) throw new HttpError(413, 'The picture is larger than 4 MB.'); chunks.push(ch as Buffer); }
+      const img = Buffer.concat(chunks);
+      if (!img.length) { rmSync(coverFile(c.id), { force: true }); return send(res, 200, { ok: true, cover: false }); }
+      if (!imageType(img)) throw new HttpError(400, 'Choose a PNG, JPEG, WebP or GIF picture.');
+      mkdirSync(covers, { recursive: true });
+      writeFileSync(coverFile(c.id), img);
+      return send(res, 200, { ok: true, cover: true });
+    }
+    if (m === 'POST' && sub === '/screen-source') {
+      if (runner.running) throw new HttpError(409, 'Wait for the running job to finish.');
+      const { tmp, reader } = await c.receiveExport(req);
+      try { return send(res, 200, c.keepScreenSource(tmp, reader)); } finally { rmSync(tmp, { force: true }); }
     }
     if (m === 'POST' && sub === '/changesets') {
       if (!c.config()) throw new HttpError(409, 'Set the project up first (upload its first export).');
@@ -258,6 +304,11 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
     }
     switch (sub) {
       case '/keys': return send(res, 200, c.keys(b));
+      case '/ai/test': {
+        const r = await c.testAi(me());
+        if (r.ok) await checkClaude();
+        return send(res, 200, r);
+      }
       case '/setup': {
         const r = await c.setup(b);
         store.event(c.id, me(), 'project.setup', `Project set up from the Figma file "${r.fileName}".`);
@@ -266,9 +317,14 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       case '/proposal': return send(res, 200, c.editProposal(b));
       case '/run': {
         const name = str(b.job, 'job', 40) ?? '';
-        const steps = c.plan(name, (b.options as Record<string, unknown> | undefined) ?? {});
+        const opts = (b.options as Record<string, unknown> | undefined) ?? {};
+        const steps = c.plan(name, opts);
+        // A screen or website read from the Screens section goes on to Run everything once the project is set up.
+        const then = (name === 'from-screen' || name === 'from-website') && opts.everything === true
+          ? (job: JobSnapshot) => { if (job.status === 'done') enqueue('check', c.plan('check', {}), c.id); }
+          : undefined;
         try {
-          return send(res, 202, { id: startJob(name, steps, c.id) });
+          return send(res, 202, { id: startJob(name, steps, c.id, then) });
         } catch (err) {
           if (err instanceof Busy) throw new HttpError(409, err.message);
           throw err;
@@ -318,9 +374,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         return send(res, 200, { ok: true });
       }
       case '/remove': {
-        if (c.id === def.id) throw new HttpError(409, 'The folder the app was started in stays in the list.');
+        // Only off the list: the folder and its files stay.
         store.removeProject(c.id);
+        rmSync(coverFile(c.id), { force: true });
         contexts.delete(c.id);
+        setHidden([...hidden(), c.dir]);
+        if (def?.id === c.id) def = null;
         return send(res, 200, { ok: true });
       }
       default: throw new HttpError(404, 'Not found.');
@@ -337,6 +396,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       if (!dir.startsWith(userInfo().homedir + sep)) throw new HttpError(400, 'New folders are created inside your home folder only.');
       mkdirSync(dir, { recursive: true });
     } else if (!statSync(dir).isDirectory()) throw new HttpError(400, 'This is a file, not a folder.');
+    setHidden(hidden().filter((d) => d !== dir));
     const p = store.addProject(dir, str(b.name, 'name', 120)?.trim() || basename(dir));
     store.event(p.id, me(), 'project.added', `Project "${p.name}" added (${dir}).`);
     return project(p.id).summary();
@@ -370,11 +430,27 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
         if (!sameToken(cookie(req, 'ds_sync_studio') ?? url.searchParams.get('t') ?? undefined, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
         const pm = /^\/files\/p\/([^/]+)\/(.+)$/.exec(path);
         if (pm) return serveFile(res, decodeURIComponent(pm[2]!), project(pm[1]!).out, REPORT_CSP);
+        if (!def) throw new HttpError(404, 'Not found.');
         return serveFile(res, decodeURIComponent(path.slice('/files/'.length)), def.out, REPORT_CSP);
       }
       // Figma's renders of a component, for <img> tags (which send the cookie, not the header).
       if (req.method === 'GET' && path.startsWith('/render/')) {
         if (!sameToken(cookie(req, 'ds_sync_studio') ?? url.searchParams.get('t') ?? undefined, token)) throw new HttpError(401, 'Open the studio from the link ds-sync printed.');
+        // A project's picture: the one chosen in the app, else the design's largest render.
+        const cm = /^\/render\/p\/([^/]+)\/cover$/.exec(path);
+        if (cm) {
+          const c = project(cm[1]!);
+          const own = existsSync(coverFile(c.id)) ? readFileSync(coverFile(c.id)) : undefined;
+          const file = own ? undefined : exportFor(store, c.ref, 'current');
+          const img = own ?? (file && existsSync(file) ? coverOf(file) : undefined);
+          if (!img) throw new HttpError(404, 'No picture for this project.');
+          const etag = `"${createHash('sha1').update(img).digest('base64url')}"`;
+          const headers = { etag, 'cache-control': 'private, no-cache', 'x-content-type-options': 'nosniff' };
+          if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+          res.writeHead(200, { ...headers, 'content-type': imageType(img) ?? 'image/png', 'content-length': String(img.length) });
+          res.end(img);
+          return;
+        }
         const rm = /^\/render\/p\/([^/]+)$/.exec(path);
         const set = url.searchParams.get('set');
         if (!rm || !set) throw new HttpError(404, 'Not found.');
@@ -408,15 +484,24 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
       }
       const pm = /^\/api\/projects\/([^/]+)(\/.*)$/.exec(path);
       if (pm) return await projectRoute(project(pm[1]!), pm[2]!, req, res, url);
-      if (LEGACY.has(path)) return await projectRoute(def, path.slice('/api'.length), req, res, url);
+      if (LEGACY.has(path)) {
+        if (!def) throw new HttpError(404, 'No project for the folder the app was started in. Use /api/projects/<id>/….');
+        return await projectRoute(def, path.slice('/api'.length), req, res, url);
+      }
 
-      if (req.method === 'GET' && path === '/api/projects') return send(res, 200, { home: def.id, projects: store.projects().map((p) => project(p.id).summary()) });
+      if (req.method === 'GET' && path === '/api/projects') return send(res, 200, { home: def?.id ?? null, projects: store.projects().map((p) => project(p.id).summary()) });
       if (req.method === 'GET' && path === '/api/activity') {
         const names = new Map(store.projects().map((p) => [p.id, project(p.id).name()]));
         return send(res, 200, store.events(undefined, 60).map((e) => ({ ...e, project: e.projectId ? names.get(e.projectId) ?? null : null })));
       }
       if (req.method === 'GET' && path === '/api/jobs') return send(res, 200, { current: runner.job ?? null, jobProject, queued: queue.length, history: store.jobs(undefined, 50) });
-      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: store.setting('seed') ?? '#5A6596', theme: store.setting('theme') ?? 'system', version: VERSION });
+      // Choosing a folder: the system's dialog (Finder on a Mac), or the folders inside one for the app's own browser.
+      if (req.method === 'POST' && path === '/api/pick-folder') {
+        const b = await body(req);
+        return send(res, 200, await pickFolder({ start: str(b.start, 'start', 1000), prompt: str(b.prompt, 'prompt', 120) }));
+      }
+      if (req.method === 'GET' && path === '/api/folders') return send(res, 200, listFolders(url.searchParams.get('dir') ?? undefined));
+      if (req.method === 'GET' && path === '/api/settings') return send(res, 200, { ...readProfile(store), name: me(), roles: ROLES, seed: googleSeed(store), theme: store.setting('theme') ?? 'system', version: VERSION, app: appBuildAtStart });
       if (req.method === 'GET' && path === '/api/launcher') return send(res, 200, { file: launcherFile(desktop), exists: launcherExists(desktop), os: process.platform, folder: cwd });
       if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       const b = await body(req);
@@ -439,7 +524,7 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
           const name = str(b.name, 'name', 80);
           const seed = str(b.seed, 'seed', 7);
           const theme = str(b.theme, 'theme', 10);
-          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #5A6596.');
+          if (seed && !/^#[0-9a-fA-F]{6}$/.test(seed)) throw new HttpError(400, 'The theme colour is a hex colour like #174EA6.');
           if (theme && !['light', 'dark', 'system'].includes(theme)) throw new HttpError(400, 'theme must be light, dark or system.');
           try { saveProfile(store, b); } catch (err) { throw new HttpError(400, err instanceof Error ? err.message : String(err)); }
           if (name !== undefined) store.setSetting('name', name.trim());
@@ -465,9 +550,12 @@ export async function startStudio(o: StudioOptions): Promise<Studio> {
   const url = `http://127.0.0.1:${port}/#t=${token}`;
   if (o.open) openBrowser(url);
 
+  let closed = false;
   return {
-    url, port, token, runner, store, projectId: def.id,
+    url, port, token, runner, store, projectId: def?.id ?? null,
     close: async () => {
+      if (closed) return; // a second close (tests, Ctrl-C twice) does nothing
+      closed = true;
       runner.stop();
       storybook.stop();
       server.closeAllConnections();
@@ -488,4 +576,13 @@ export function openBrowser(url: string) {
   try {
     nodeSpawn(cmd as string, args as string[], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
   } catch { /* the URL is printed too */ }
+}
+
+/** Google blue is the default since 10 Dec: a seed still at the old default (indigo) moves to it once. */
+function googleSeed(store: Store): string {
+  if (store.setting('seedGoogle') !== '2') {
+    if (['#5A6596', '#0B57D0'].includes((store.setting('seed') ?? '').toUpperCase())) store.setSetting('seed', '#174EA6');
+    store.setSetting('seedGoogle', '2');
+  }
+  return store.setting('seed') ?? '#174EA6';
 }

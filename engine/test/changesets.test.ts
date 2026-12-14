@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ExportReader, EXPORT_FORMAT_2, readZip } from '../src/figma/export.ts';
 import { buildConfig } from '../src/init.ts';
-import { analyse, compose, decide, finishApply, ingest, loadExport, fingerprintsOf, prepareApply, readBaseline, type ProjectRef } from '../src/studio/changesets.ts';
+import { analyse, compose, decide, finishApply, ingest, loadExport, fingerprintsOf, prepareApply, readBaseline, recoverApplying, type ProjectRef } from '../src/studio/changesets.ts';
 import { Store } from '../src/studio/store.ts';
 import { designZip, type DesignOptions } from './fixtures/design-export.ts';
 
@@ -127,6 +127,34 @@ describe('change sets: applying only what was approved', () => {
     expect(readFileSync(join(dir, 'figma-export.zip')).equals(before)).toBe(true);
     expect(store.changeSetById(changeSet.id)).toMatchObject({ status: 'open', note: expect.stringMatching(/exit code 1/) });
     expect(readBaseline(p)!.adopted).toBe(true);
+  });
+
+  it('never leaves a change set "applying": a cut-off apply is finished at start, as applied or reopened', async () => {
+    // Cut off after the composed export was put in place (the job ran, recording the result did not): applied.
+    const a = await decided();
+    prepareApply(a.store, a.p, a.changeSet.id, log);
+    expect(a.store.changeSetById(a.changeSet.id)!.status).toBe('applying');
+    expect(recoverApplying(a.store, a.p)).toBe(1);
+    expect(a.store.changeSetById(a.changeSet.id)!.status).toBe('applied');
+    expect(readBaseline(a.p)).toMatchObject({ changeSet: a.changeSet.id });
+    // Cut off before: the export is the old one again and the change set is open, with the reason.
+    const b = await decided();
+    const before = readFileSync(join(b.dir, 'figma-export.zip'));
+    prepareApply(b.store, b.p, b.changeSet.id, log);
+    writeFileSync(join(b.dir, 'figma-export.zip'), before);
+    expect(recoverApplying(b.store, b.p)).toBe(1);
+    expect(b.store.changeSetById(b.changeSet.id)).toMatchObject({ status: 'open', note: expect.stringMatching(/cut off/) });
+    expect(recoverApplying(b.store, b.p)).toBe(0);
+  });
+
+  it('reopens the change set when recording a successful apply fails, instead of leaving it applying', async () => {
+    const { store, p, changeSet, dir } = await decided();
+    const before = readFileSync(join(dir, 'figma-export.zip'));
+    prepareApply(store, p, changeSet.id, log);
+    writeFileSync(join(dir, '.ds-sync', 'exports', `apply-${changeSet.id}.zip`), 'not a zip');
+    finishApply(store, p, changeSet.id, true, 'Dana');
+    expect(store.changeSetById(changeSet.id)).toMatchObject({ status: 'open', note: expect.stringMatching(/Apply failed/) });
+    expect(readFileSync(join(dir, 'figma-export.zip')).equals(before)).toBe(true);
   });
 
   it('refuses decisions on a change set that is no longer open, and an apply with nothing approved', async () => {

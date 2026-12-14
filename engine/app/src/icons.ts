@@ -97,6 +97,9 @@ import i_extra from '@material-symbols/svg-400/outlined/add_box.svg?raw';
 import i_agent from '@material-symbols/svg-400/outlined/smart_toy.svg?raw';
 import i_drupal from '@material-symbols/svg-400/outlined/deployed_code.svg?raw';
 import i_desktop from '@material-symbols/svg-400/outlined/desktop_mac.svg?raw';
+import i_language from '@material-symbols/svg-400/outlined/language.svg?raw';
+import i_web from '@material-symbols/svg-400/outlined/web.svg?raw';
+import i_arrow_upward from '@material-symbols/svg-400/outlined/arrow_upward.svg?raw';
 import i_fill from '@material-symbols/svg-400/outlined/format_color_fill.svg?raw';
 import i_swipe from '@material-symbols/svg-400/outlined/swipe.svg?raw';
 import i_text_style from '@material-symbols/svg-400/outlined/text_format.svg?raw';
@@ -107,6 +110,25 @@ import i_report from '@material-symbols/svg-400/outlined/bug_report.svg?raw';
 import i_thumb_up from '@material-symbols/svg-400/outlined/thumb_up.svg?raw';
 import i_flip from '@material-symbols/svg-400/outlined/flip.svg?raw';
 
+import i_extension from '@material-symbols/svg-400/outlined/extension.svg?raw';
+import i_checklist from '@material-symbols/svg-400/outlined/checklist.svg?raw';
+import i_more_horiz from '@material-symbols/svg-400/outlined/more_horiz.svg?raw';
+import i_radio_button_unchecked from '@material-symbols/svg-400/outlined/radio_button_unchecked.svg?raw';
+import i_lightbulb from '@material-symbols/svg-400/outlined/lightbulb.svg?raw';
+import i_add_photo from '@material-symbols/svg-400/outlined/add_photo_alternate.svg?raw';
+import i_difference from '@material-symbols/svg-400/outlined/difference.svg?raw';
+import i_help from '@material-symbols/svg-400/outlined/help.svg?raw';
+import i_arrow_downward from '@material-symbols/svg-400/outlined/arrow_downward.svg?raw';
+import i_view_quilt from '@material-symbols/svg-400/outlined/view_quilt.svg?raw';
+import i_travel_explore from '@material-symbols/svg-400/outlined/travel_explore.svg?raw';
+import i_left_panel_close from '@material-symbols/svg-400/outlined/left_panel_close.svg?raw';
+import i_left_panel_open from '@material-symbols/svg-400/outlined/left_panel_open.svg?raw';
+import i_folder_zip from '@material-symbols/svg-400/outlined/folder_zip.svg?raw';
+import i_timer from '@material-symbols/svg-400/outlined/timer.svg?raw';
+import i_stop_circle from '@material-symbols/svg-400/outlined/stop_circle.svg?raw';
+import i_label from '@material-symbols/svg-400/outlined/label.svg?raw';
+import i_money_off from '@material-symbols/svg-400/outlined/money_off.svg?raw';
+import i_payments from '@material-symbols/svg-400/outlined/payments.svg?raw';
 const RAW = {
   home: i_home,
   overview: i_overview,
@@ -204,6 +226,9 @@ const RAW = {
   agent: i_agent,
   drupal: i_drupal,
   desktop: i_desktop,
+  language: i_language,
+  web: i_web,
+  arrow_upward: i_arrow_upward,
   fill: i_fill,
   swipe: i_swipe,
   text_style: i_text_style,
@@ -213,6 +238,25 @@ const RAW = {
   report: i_report,
   thumb_up: i_thumb_up,
   flip: i_flip,
+  extension: i_extension,
+  checklist: i_checklist,
+  more_horiz: i_more_horiz,
+  radio_button_unchecked: i_radio_button_unchecked,
+  lightbulb: i_lightbulb,
+  add_photo: i_add_photo,
+  difference: i_difference,
+  help: i_help,
+  arrow_downward: i_arrow_downward,
+  view_quilt: i_view_quilt,
+  travel_explore: i_travel_explore,
+  left_panel_close: i_left_panel_close,
+  left_panel_open: i_left_panel_open,
+  folder_zip: i_folder_zip,
+  timer: i_timer,
+  stop_circle: i_stop_circle,
+  label: i_label,
+  money_off: i_money_off,
+  payments: i_payments,
 };
 
 export type IconName = keyof typeof RAW;

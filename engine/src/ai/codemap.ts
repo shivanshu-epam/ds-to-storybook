@@ -10,7 +10,7 @@ import type { ApiProp, ComponentApi } from '../code/api.ts';
 import type { CodeMapEntry } from '../code/map.ts';
 import { CODE_SHAPES, emptyDecisions, loadDecisions, mergeCode, validateDecisions, type CodeDecision, type CodePropDecision, type CodeValueTarget, type DecisionsFile } from '../decisions/decisions.ts';
 import type { FigmaIR, IRComponentSet } from '../ir/types.ts';
-import { spawnClaude, PLUGIN_DIR, type ClaudeRunner } from './interpret.ts';
+import { aiArgs, spawnClaude, PLUGIN_DIR, type ClaudeRunner } from './interpret.ts';
 
 export interface EvidenceProp {
   name: string;
@@ -187,7 +187,7 @@ export function codeMapArgs(file: string, o: { model?: string; budget?: number; 
     '--allowedTools', 'Read',
     '--permission-mode', 'dontAsk',
     '--max-turns', '6',
-    ...(o.model ? ['--model', o.model] : []),
+    ...aiArgs(o.model),
     ...(o.budget ? ['--max-budget-usd', String(o.budget)] : []),
     ...(o.extraArgs ?? []),
   ];

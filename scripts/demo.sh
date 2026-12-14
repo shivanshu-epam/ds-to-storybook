@@ -84,7 +84,7 @@ ds quality --dir "$STORYBOOK" | sed 's/^· /  /'
 cat <<EOF
 
 $(printf '\033[1m')Ready.$(printf '\033[0m')
-  Quality report  http://localhost:$PORT/?path=/docs/introduction-quality-report--docs
+  Component status http://localhost:$PORT/?path=/docs/guides-component-status--docs
   Storybook       http://localhost:$PORT
   MCP for agents  http://localhost:$PORT/mcp   (claude mcp add --transport http ds-storybook http://localhost:$PORT/mcp)
   Agent guide     $STORYBOOK/AGENTS.md   Contract: $STORYBOOK/contract.json

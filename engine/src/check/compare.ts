@@ -2,7 +2,7 @@
  * Compares what the browser measured for one Figma variant with what the check manifest expects, layer by layer.
  *
  * Tolerances: boxes ±1px; colours ±2 per channel (alpha ±0.02); font size and weight exact; line height ±0.5px;
- * letter spacing ±0.05px; font family by its first name.
+ * letter spacing ±0.05px; font family by its first name (its variable build, "<family> Variable", counts as the same).
  *
  * One cause, one finding: a layer's position is compared only when the layer around it has Figma's size (and, in an
  * auto-layout frame, the siblings before it too); a size that follows its content (hug) only when its children have
@@ -26,6 +26,12 @@ export interface MeasuredLayer {
   font?: string;
   /** Which copy of a repeated layer it is (data-copy); absent on the first copy and on layers that are not repeated. */
   copy?: number;
+  /** The token probe: the values that stayed the same when every token took another value at once (set by a fixed value). */
+  fixed?: string[];
+  /** A layer with text of its own: the box its text draws, which is wider than the element when the text overflows. */
+  ink?: [number, number, number, number];
+  /** The text is clipped or cut with an ellipsis, so drawing past its box is by design. */
+  clips?: boolean;
 }
 
 export interface MeasuredVariant {
@@ -33,11 +39,13 @@ export interface MeasuredVariant {
   error?: string;
   /** The root first, then every own data-layer element in document order. */
   layers: MeasuredLayer[];
+  /** The same layers with every text of the component's own three times as long: boxes and ink only. */
+  long?: MeasuredLayer[];
 }
 
 /** What the comparison found, before it is classified (findings.ts). */
 export interface Difference {
-  dimension: 'structure' | 'layout' | 'style';
+  dimension: 'structure' | 'layout' | 'style' | 'tokens' | 'flexible';
   role: string;
   layer: string;
   copy: number;
@@ -61,10 +69,20 @@ export interface VariantStats {
   boxesMatching: number;
   values: number;
   valuesMatching: number;
+  /** Values Figma takes from a variable, and those that follow their token (absent in runs before the Tokens check). */
+  tokens?: number;
+  tokensMatching?: number;
+  /** Layer edges Figma sizes by content that a longer text reaches, and those that still hold it (absent before the
+   * Flexibility check). */
+  flex?: number;
+  flexMatching?: number;
 }
 
 const TOL = 1.01;
 const SHAPES = new Set(['VECTOR', 'BOOLEAN_OPERATION', 'STAR', 'LINE', 'POLYGON', 'REGULAR_POLYGON', 'ELLIPSE']);
+/** Figma shapes, which have no padding of their own: padding on one is the stroke the generator paints around it (a
+ * thick dashed line, see box declarations in styles.ts), and Figma's box is the shape without it. */
+const PAINTED = new Set([...SHAPES, 'RECTANGLE']);
 /** Whether a size difference is small enough for a fallback font to cause it. */
 export const fontSized = (want: number, have: number) => Math.abs(want - have) <= Math.max(4, want * 0.12);
 const SPACING = [['padding-left', 'padding-right', 'column-gap'], ['padding-top', 'padding-bottom', 'row-gap']] as const;
@@ -143,8 +161,12 @@ export function sameValue(prop: CheckProperty, expected: number | string, actual
         return Boolean(e && a && e.slice(0, 3).every((v, j) => Math.abs(v - a[j]!) <= 2) && Math.abs(e[3] - a[3]) <= 0.02);
       });
     }
-    case 'font-family':
-      return firstFamily(actual) === String(expected).toLowerCase();
+    case 'font-family': {
+      // The same font, loaded as its variable build: Fontsource names "Inter" "Inter Variable".
+      const f = firstFamily(actual);
+      const want = String(expected).toLowerCase();
+      return f === want || f === `${want} variable`;
+    }
     case 'font-weight':
       return Number(actual) === Number(expected);
     case 'opacity':
@@ -259,7 +281,10 @@ export function compareVariant(exp: ExpectedVariant, got: MeasuredVariant, fonts
     const pm = parent ? find(parent) : undefined;
     const parentOk = parent ? sizeOk.get(key(parent)) ?? [false, false] : [true, true];
     const textFont = e.type === 'TEXT' && typeof e.styles['font-family'] === 'string' && fontsMissing.has(e.styles['font-family'].toLowerCase()) ? e.styles['font-family'] : undefined;
-    const ok: [boolean, boolean] = [notCompared(e, 0) || Math.abs(m.box[2] - e.box[2]) <= TOL, notCompared(e, 1) || Math.abs(m.box[3] - e.box[3]) <= TOL];
+    // A shape's own size: its box less the stroke painted in its padding (DSAI's 2px dotted divider is 4px with its paint).
+    const pad = (k: CheckProperty) => (PAINTED.has(e.type) ? parseFloat(m.styles[k] ?? '') || 0 : 0);
+    const own = (i: 0 | 1) => size(m.box, i) - (i === 0 ? pad('padding-left') + pad('padding-right') : pad('padding-top') + pad('padding-bottom'));
+    const ok: [boolean, boolean] = [notCompared(e, 0) || Math.abs(own(0) - e.box[2]) <= TOL, notCompared(e, 1) || Math.abs(own(1) - e.box[3]) <= TOL];
     sizeOk.set(k, ok);
     for (const i of [0, 1] as const) {
       const sizing = e.sizing[i] || (e.type === 'TEXT' ? 'HUG' : 'FIXED');
@@ -273,7 +298,7 @@ export function compareVariant(exp: ExpectedVariant, got: MeasuredVariant, fonts
       // lacks moves it too.
       const along = (e.parentLayout === 'VERTICAL' ? 1 : 0) === i;
       const why = sizing === 'FILL' && along && fontSized(size(e.box, i), size(m.box, i)) ? exp.layers.filter((sib) => sib !== e && inSame(sib, e) && !sib.hidden).map((sib) => textSized(sib, i)).find(Boolean) : undefined;
-      add({ dimension: 'layout', property: prop, expected: `${size(e.box, i)}px (${sizing.toLowerCase()})`, actual: `${Math.round(size(m.box, i) * 100) / 100}px`, ...(sizing === 'FIXED' ? { figma: size(e.box, i) } : {}), ...(why ? { font: why } : {}) });
+      add({ dimension: 'layout', property: prop, expected: `${size(e.box, i)}px (${sizing.toLowerCase()})`, actual: `${Math.round(own(i) * 100) / 100}px`, ...(sizing === 'FIXED' ? { figma: size(e.box, i) } : {}), ...(why ? { font: why } : {}) });
     }
 
     // Position in the layer around it. Not reported when it moves with something already reported: the parent's size
@@ -337,4 +362,140 @@ export function compareVariant(exp: ExpectedVariant, got: MeasuredVariant, fonts
     }
   }
   return { differences, stats, compared };
+}
+
+// ---- tokens and flexibility ----------------------------------------------------------------------------------------
+
+/** The measured layers by "role#copy", matched as compareVariant matches them (data-copy, else document order). */
+function byKey(layers: MeasuredLayer[]): Map<string, MeasuredLayer> {
+  const out = new Map<string, MeasuredLayer>();
+  if (!layers.length) return out;
+  out.set('root#0', layers[0]!);
+  const lists = new Map<string, MeasuredLayer[]>();
+  for (const m of layers.slice(1)) {
+    const list = lists.get(m.role) ?? [];
+    if (m.copy !== undefined) list[m.copy] = m;
+    else list.push(m);
+    lists.set(m.role, list);
+  }
+  for (const [role, list] of lists) list.forEach((m, i) => { if (m) out.set(`${role}#${i}`, m); });
+  return out;
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The Tokens check: every value Figma takes from a variable must change when the tokens do (the browser gave every
+ * token another value at once: see the probe in style.ts). One that stays the same is set by a fixed value in the CSS,
+ * whether the generator wrote it or a style fix did, and does not follow a theme or a change to the token.
+ */
+export function compareTokens(exp: ExpectedVariant, got: MeasuredVariant): { differences: Difference[]; checked: number; matching: number } {
+  const differences: Difference[] = [];
+  let checked = 0;
+  if (got.error || !got.layers.length || !got.layers.some((m) => m.fixed)) return { differences, checked, matching: 0 };
+  const measured = byKey(got.layers);
+  for (const e of exp.layers) {
+    if (!e.bound?.length || e.hidden) continue;
+    const m = measured.get(`${e.role}#${e.copy}`);
+    if (!m?.visible || !m.fixed) continue;
+    for (const prop of e.bound) {
+      checked++;
+      if (!m.fixed.includes(prop)) continue;
+      differences.push({ dimension: 'tokens', role: e.role, layer: e.layer, copy: e.copy, type: e.type, property: prop, expected: 'its token (Figma binds a variable)', actual: `a fixed value (${m.styles[prop] ?? '?'})` });
+    }
+  }
+  return { differences, checked, matching: checked - differences.length };
+}
+
+/**
+ * The Flexibility check: with every text of the component three times as long, each layer Figma sizes by its content
+ * (hug) must still hold the text, from the text's own box up through the layers around it that hug too. The first
+ * layer that does not hug (a fixed size, or one that fills) ends the chain: Figma would not grow it either. Only sizes
+ * Figma states as hug are checked (a text outside auto layout may be fixed or auto width: the IR does not say).
+ * A layer that stays put while the text sticks out has its size set somewhere: a pinned fix, or a fixed width or
+ * height in the generated CSS. One difference per layer and axis: the text that sticks out furthest.
+ */
+type Box4 = [number, number, number, number];
+
+export function stretchVariant(exp: ExpectedVariant, got: MeasuredVariant): { differences: Difference[]; checked: number; matching: number } {
+  const differences: Difference[] = [];
+  if (got.error || !got.layers.length || !got.long?.length) return { differences, checked: 0, matching: 0 };
+  const base = byKey(got.layers);
+  const long = byKey(got.long);
+  const key = (e: Pick<ExpectedLayer, 'role' | 'copy'>) => `${e.role}#${e.copy}`;
+  const expected = new Map(exp.layers.map((e) => [key(e), e]));
+  const parentOf = (e: ExpectedLayer) => (e.role === 'root' || !e.parent ? undefined : expected.get(`${e.parent}#${e.parentCopy ?? 0}`));
+  // Free room inside a layer along an axis, with the longer text: its size less its padding and what its children take.
+  const roomIn = (s0: ExpectedLayer, axis: 0 | 1) => {
+    const sm = long.get(key(s0));
+    if (!sm?.visible) return 0;
+    const st = base.get(key(s0))?.styles ?? {};
+    const pad = (px(st[axis === 0 ? 'padding-left' : 'padding-top']) ?? 0) + (px(st[axis === 0 ? 'padding-right' : 'padding-bottom']) ?? 0);
+    const kids = exp.layers.filter((e) => e.parent === s0.role && (e.parentCopy ?? 0) === s0.copy && !e.free && !e.hidden)
+      .map((e) => ({ e, m: long.get(key(e)) })).filter((x) => x.m?.visible);
+    const at = (r: [number, number, number, number]) => (axis === 0 ? r[0] : r[1]);
+    const size = (r: [number, number, number, number]) => (axis === 0 ? r[2] : r[3]);
+    let used = 0;
+    if (kids.length && kids[0]!.e.parentLayout === (axis === 0 ? 'HORIZONTAL' : 'VERTICAL')) {
+      used = Math.max(...kids.map((x) => at(x.m!.box) + size(x.m!.box))) - Math.min(...kids.map((x) => at(x.m!.box)));
+    } else for (const x of kids) used = Math.max(used, size(x.m!.box));
+    return size(sm.box) - pad - used;
+  };
+  // A layer's own name: its path after its parent's (a Figma name may itself contain "/").
+  const ownName = (e: ExpectedLayer) => {
+    const up = parentOf(e)?.layer;
+    return up && e.layer.startsWith(`${up}/`) ? e.layer.slice(up.length + 1) : !up ? e.layer : e.layer.split('/').pop()!;
+  };
+  const checked = new Set<string>();
+  const worst = new Map<string, { e: ExpectedLayer; axis: 0 | 1; over: number; text: string; size: number }>();
+  for (const t of exp.layers) {
+    if (t.type !== 'TEXT' || t.hidden || t.rotated) continue;
+    const b = base.get(key(t));
+    const l = long.get(key(t));
+    if (!b?.visible || !l?.visible || !b.ink || !l.ink) continue;
+    for (const axis of [0, 1] as const) {
+      const extent = (r: [number, number, number, number]) => (axis === 0 ? r[2] : r[3]);
+      if (extent(l.ink) - extent(b.ink) <= 2) continue;
+      // A text Figma gives a size (it wraps) or truncates does not push the layers around it: nothing to grow.
+      if (t.sizing[axis] !== 'HUG' || l.clips) continue;
+      const chain: ExpectedLayer[] = [t];
+      let stopper: ExpectedLayer | undefined;
+      for (let cur = t, up = parentOf(t); up && !cur.free && !up.rotated; cur = up, up = parentOf(up)) {
+        if (up.sizing[axis] !== 'HUG') { stopper = up; break; }
+        chain.push(up);
+      }
+      // Under a layer Figma sizes (fixed or fill), the chain can grow only into the room that layer has left:
+      // once it is full, Figma's text overflows too, so a layer squeezed there is not one that stays put.
+      const room = stopper ? roomIn(stopper, axis) : Infinity;
+      for (const a of chain) {
+        const am = long.get(key(a));
+        const ab = base.get(key(a));
+        if (!am?.visible || !ab) continue;
+        const k = `${key(a)}|${axis}`;
+        checked.add(k);
+        // How far the ink passes the layer's edges, less what it already passed with the text as designed (large
+        // type with a tight line height draws a little above and below its lines, at any length).
+        const past = (ink: Box4, box: Box4) => {
+          const lo = axis === 0 ? ink[0] : ink[1];
+          const alo = axis === 0 ? box[0] : box[1];
+          return Math.max(alo - lo, lo + extent(ink) - (alo + extent(box)));
+        };
+        const over = past(l.ink, am.box) - Math.max(0, past(b.ink, ab.box));
+        if (over <= 1) continue;
+        // At Figma's own maximum size: Figma stops it there too, and what holds it holds the layers around it.
+        const cap = a.max?.[axis];
+        if (cap && extent(am.box) >= cap - 1) break;
+        if (stopper && (extent(am.box) - extent(ab.box) > 1 || room <= 1)) continue;
+        const was = worst.get(k);
+        if (!was || over > was.over) worst.set(k, { e: a, axis, over, text: ownName(t), size: extent(am.box) });
+      }
+    }
+  }
+  for (const w of worst.values()) {
+    differences.push({
+      dimension: 'flexible', role: w.e.role, layer: w.e.layer, copy: w.e.copy, type: w.e.type, property: w.axis === 0 ? 'content-width' : 'content-height',
+      expected: `grows with its content (hug)`, actual: `stays ${r2(w.size)}px: with longer text, "${w.text}" sticks out by ${r2(w.over)}px`,
+    });
+  }
+  return { differences, checked: checked.size, matching: checked.size - worst.size };
 }

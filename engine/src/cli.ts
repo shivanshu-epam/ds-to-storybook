@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { figmaFiles, loadConfig, type FigmaFileRef } from './config.ts';
@@ -9,12 +9,16 @@ import { FigmaClient, type FigmaReader, type FigmaRenderer } from './figma/clien
 import { discover, discoveryMarkdown, targetsFromDiscovery, type Discovery } from './discover/discover.ts';
 import { mergeDiscoveries, ProjectReader, projectView, type FileIR, type ProjectRecord } from './ir/project.ts';
 import { generateStorybook, type PlannedComponent } from './generate/index.ts';
+import { markWritten } from './generate/handedits.ts';
 import { runInit } from './init.ts';
 import { runVisual, verdict } from './visual/visual.ts';
 import { changeImages, changesMarkdown, diffIR, type ChangeSet } from './changes/changes.ts';
 import { triage, triageMarkdown } from './changes/triage.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+
+/** The most components a Figma page can hold and still be one family (one group) in the sidebar. */
+const FAMILY_MAX = 15;
 
 const writeBinary = (path: string, data: Buffer) => {
   mkdirSync(dirname(path), { recursive: true });
@@ -32,9 +36,11 @@ import { lintDocs, lintMarkdown } from './docs/lint.ts';
 import { VERSION } from './version.ts';
 import { ExportReader } from './figma/export.ts';
 import { claudeAvailable, interpret } from './ai/interpret.ts';
+import { currentVerdicts, judge, readVerdicts } from './ai/verdicts.ts';
+import { applyAutoAccept, autoDecisions } from './ai/autoaccept.ts';
 import { mergeUsage, toUsageDecision, writeUsage, type UsageEvidence, type UsageProposal } from './ai/usage.ts';
 import { recordCodeMap, sortedDecisions, writeCodeMap, type CodeMapEvidence, type CodeMapProposal } from './ai/codemap.ts';
-import { qualityGates, qualityMarkdown, qualityMdx, type QualityInput } from './quality/quality.ts';
+import { qualityGates, qualityMarkdown, statusMdx, type QualityInput } from './quality/quality.ts';
 import { evalMarkdown, evaluate } from './eval/eval.ts';
 import { auditMarkdown, loadScorecards, testTallies, withTests, withVisual } from './audit/audit.ts';
 import { runAgentTest, type AgentTestSummary } from './agenttest/agenttest.ts';
@@ -50,7 +56,7 @@ import { cliProfile } from './studio/profile.ts';
 import { agentsInit, componentsText, componentText, findComponent, readContract, readTokens, searchTokens, tokensText } from './agents/lookup.ts';
 import { Brain, brainDir } from './brain/memory.ts';
 import type { AiOptions } from './brain/ai.ts';
-import { checkDir, updateLedger, writeAccuracy } from './check/report.ts';
+import { checkDir, readAccuracy, updateLedger, writeAccuracy } from './check/report.ts';
 import { runStyleCheck } from './check/style.ts';
 
 const USAGE = `ds-sync — generate and sync a tested Storybook from a Figma design system
@@ -63,6 +69,15 @@ Commands:
             review. Pairs with the Figma plugin. The first project is this folder (--port <n>, default
             4600, or the next free one up to 4609, where the plugin finds it; --no-open). Local only.
             Started again for the same folder, it opens the app that runs.
+  from-screen <link>  One Figma screen's components: the components its instances use (whole sets) and the parts it
+            repeats that are not components yet (--ai: Claude picks and names those, capped by --budget). Writes
+            screen-export.zip (--export). Reads the plugin's export (--from) or, without one, the API (FIGMA_TOKEN).
+  from-website <url>  Read a website's design system in a browser: its components (buttons, icon buttons, chips, tabs,
+            badges, fields, cards…) with their real icons, and its colours, type scale, shadows, radii and spacing. Reads
+            the URL and up to --pages linked pages (default 10) in the same part of the site (--scope section; --scope
+            site for the whole host). --ai: Claude (read-website skill) names and describes it, one call capped by
+            --budget (default 0.50), reused for the same reading (--refresh asks again). Writes figma-export.zip
+            (--export), which generate reads like the Figma plugin's export; the screenshots are its "Figma renders".
   launcher [folder]  Save ds-sync.command (macOS; .cmd on Windows) on the Desktop (--dir <folder>): double-click it to
             open the app for this folder, with no terminal.
   init      Set up this folder: Figma link, token, stack detection → ds-sync.config.json
@@ -99,7 +114,11 @@ Commands:
   interpret Answer the open review files with Claude (headless claude -p + the ds-sync plugin)
   enhance apply  Add the previewed .figma.stories files next to your existing stories (generate.code.stories)
   usage     Draft usage guidance with Claude, every sentence citing the component's evidence (--only, --all, --from <answer.json>)
-  quality   The four accuracy gates (complete, works, looks right, sourced) from the results on disk → a "Quality report" page in each Storybook (--dir, --tests <vitest json>)
+  judge     Suggest with Claude what to do with each variant that differs (accept, fix the code, fix the design), from
+            its differences and pictures; only new ones, never past --budget-total <usd> (--budget per variant, --only, --all).
+            --auto-accept: the AI accepts alone what it judged right whose differences are all small (src/ai/autoaccept.ts);
+            the rest waits for a person. Run quality after it to count them.
+  quality   The accuracy gates (complete, works, looks right, sourced, matches Figma) from the results on disk → QUALITY.md, and a "Component status" guide in each Storybook (--dir, --tests <vitest json>)
   map       Code mode: propose with Claude how the Figma properties name matching left open are set in code, checked against the code's API (--only, --all, --from <answer.json>)
             → proposals in ds-sync.decisions.json (optional; needs Claude Code)
   decisions validate | accept | reject: check ds-sync.decisions.json against Figma, or change
@@ -215,7 +234,8 @@ function generatedVersion(config: ReturnType<typeof loadConfig>): string | undef
   const dirs = g?.targets?.length ? g.targets.map((t) => t.outDir) : g ? [g.outDir] : [];
   for (const d of dirs) {
     const f = join(config.baseDir, d, 'GENERATION-REPORT.md');
-    const m = exists(f) ? /version (\d+)/.exec(readFileSync(f, 'utf8')) : null;
+    // A Figma version is a number; an export's is export-<hash> (the plugin's zip has no version history).
+    const m = exists(f) ? /version (\d+|export-[0-9a-f]+)/.exec(readFileSync(f, 'utf8')) : null;
     if (m) return m[1];
   }
   return undefined;
@@ -286,11 +306,15 @@ async function prepareGenerate(config: ReturnType<typeof loadConfig>, p: ReturnT
     keepIR(ir);
     const perPage = new Map<string, number>();
     for (const x of d.proposals) perPage.set(x.page, (perPage.get(x.page) ?? 0) + 1);
+    const fromWebsite: boolean = (ir as FigmaIR).fileKey.startsWith('website-');
     plan = d.proposals.map((x) => ({
       name: x.name,
       template: x.template,
       sets: Object.fromEntries(Object.entries(x.sets).map(([role, id]) => [role, `auto.${id}`])),
-      title: (perPage.get(x.page) ?? 0) > 1 ? `Components/${pageLabel(x.page)}/${x.name}` : `Components/${x.name}`,
+      // A Figma page with a family on it (Radio: RadioControl, RadioField, RadioGroup) is a group in the sidebar. A page
+      // holding most of the file (Carbon's "Button" page: 196 components) is not a family: those are listed flat. A website's
+      // components are one page of the export: flat too (Components/Button).
+      title: (perPage.get(x.page) ?? 0) > 1 && (perPage.get(x.page) ?? 0) <= FAMILY_MAX && !fromWebsite ? `Components/${pageLabel(x.page)}/${x.name}` : `Components/${x.name}`,
     }));
     // Archetype decisions choose the behaviour template where structure and names cannot tell (single-set components only).
     const archetypes = activeDecisions(loadDecisions(resolve(config.baseDir, config.generate!.decisions?.file ?? DECISIONS_FILE)), config.generate!.decisions?.apply ?? 'accepted');
@@ -320,6 +344,9 @@ async function main() {
       'figma-version': { type: 'string' },
       dir: { type: 'string' },
       url: { type: 'string' },
+      pages: { type: 'string' },
+      scope: { type: 'string' },
+      export: { type: 'string' },
       only: { type: 'string' },
       since: { type: 'string' },
       variables: { type: 'string' },
@@ -337,6 +364,7 @@ async function main() {
       rounds: { type: 'string' },
       ai: { type: 'boolean', default: false },
       'budget-total': { type: 'string' },
+      'auto-accept': { type: 'boolean', default: false },
       theme: { type: 'string' },
       storybook: { type: 'string' },
       json: { type: 'boolean', default: false },
@@ -384,7 +412,7 @@ async function main() {
       if (!values['no-open']) openBrowser(running);
       return;
     }
-    const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log });
+    const studio = await startStudio({ cwd: folder, port, open: !values['no-open'], log, registerCwd: 'if-configured' });
     recordRunning(studioHome(), { port: studio.port, token: studio.token, pid: process.pid, folder });
     process.once('exit', () => clearRunning(studioHome()));
     process.stdout.write(`ds-sync studio ${VERSION}\n\n  Open: ${studio.url}\n\n  Folder: ${folder}\n  Stop: Ctrl-C (also stops the Storybook it started)\n`);
@@ -394,6 +422,55 @@ async function main() {
     process.once('SIGINT', quit);
     process.once('SIGTERM', quit);
     await new Promise(() => {});
+  }
+  if (command === 'from-screen') {
+    // One Figma screen's components (what its instances use, and what it repeats) as a Figma export.
+    const link = positionals[1];
+    const { parseScreenLink, screenExport } = await import('./fromscreen/screen.ts');
+    const at = link ? parseScreenLink(link) : undefined;
+    if (!at) throw new Error('Usage: ds-sync from-screen <figma.com/design/…?node-id=… link of the screen> [--from figma-export.zip] [--ai --budget 0.5 --model sonnet] [--export screen-export.zip]');
+    // The plugin's export of the file when there is one (no API calls, no rate limit); else the Figma API.
+    const from = values.from ? resolve(values.from) : undefined;
+    const token = process.env.FIGMA_TOKEN;
+    if (!from && !token) throw new Error('Reading a screen needs the plugin\'s export of the file (--from figma-export.zip) or a Figma token (FIGMA_TOKEN in .env).');
+    const { spawnClaude } = await import('./ai/interpret.ts');
+    const reader: FigmaReader & FigmaRenderer = from ? new ExportReader(from) : new FigmaClient({ token: token!, cacheDir: resolve('.ds-sync', 'cache'), log });
+    if (from) log(`Reading the screen from ${from} (the plugin's export).`);
+    const r = await screenExport({ ...at, reader, log, ...(from ? { maxRenders: 3000 } : {}), ...(values.ai ? { ai: { runner: spawnClaude, cwd: process.cwd(), budget: values.budget ? Number(values.budget) : 0.5, ...(values.model ? { model: values.model } : {}) } } : {}) });
+    const file = resolve(values.export ?? 'screen-export.zip');
+    if (from && file === from) throw new Error('--export would overwrite the export it reads: pick another file name.');
+    writeFileSync(file, r.zip);
+    log(r.summary);
+    log(`Saved ${file}. Next: ds-sync init --export ${relative(process.cwd(), file) || file} (or the app's Setup), then ds-sync generate.`);
+    return;
+  }
+  if (command === 'from-website') {
+    // A website's components as a Figma export: the rest of ds-sync reads it like the plugin's.
+    const url = positionals[1] ?? values.url;
+    if (!url) throw new Error('Usage: ds-sync from-website <url> [--pages 10] [--scope section|site] [--ai --budget 0.5 --model sonnet] [--refresh] [--export figma-export.zip]');
+    if (values.scope && values.scope !== 'section' && values.scope !== 'site') throw new Error('--scope is "section" (the start page\'s part of the site, the default) or "site" (the whole site).');
+    const { crawlSite } = await import('./website/crawl.ts');
+    const { siteExport } = await import('./website/build.ts');
+    const read = await crawlSite({ url, pages: values.pages ? Number(values.pages) : 10, scope: (values.scope as 'section' | 'site' | undefined) ?? 'section', browserDirs: [resolve('.'), join(studioHome(), 'browser')], log });
+    let understood: Awaited<ReturnType<typeof import('./website/understand.ts')['understandSite']>> | undefined;
+    if (values.ai) {
+      // Claude names and describes what the browser measured (one capped call, kept for the same reading).
+      const { understandSite } = await import('./website/understand.ts');
+      const { spawnClaude } = await import('./ai/interpret.ts');
+      if (!(await claudeAvailable())) log('Naming: Claude Code is not installed here (npm i -g @anthropic-ai/claude-code); ds-sync\'s own names are used.');
+      else understood = await understandSite({
+        read, dir: resolve('.ds-sync', 'website'), runner: spawnClaude, cwd: process.cwd(), log, fresh: values.refresh,
+        budget: Math.max(0.05, Math.min(2, values.budget ? Number(values.budget) : 0.5)),
+        ...(values.model ? { model: values.model } : {}),
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
+    }
+    const r = siteExport(read, understood?.understanding ? { understanding: understood.understanding, named: { by: 'claude', cost: understood.cost } } : {});
+    const file = resolve(values.export ?? 'figma-export.zip');
+    writeFileSync(file, r.zip);
+    log(r.summary);
+    log(`Saved ${file}. Next: ds-sync init --export ${relative(process.cwd(), file) || file} (or the app's Setup), then ds-sync generate.`);
+    return;
   }
   if (command === 'launcher') {
     // A file to double-click that opens the app for this folder: no terminal needed after this once.
@@ -630,6 +707,40 @@ async function main() {
       if (res.failed.length) process.exitCode = 1;
       break;
     }
+    case 'judge': {
+      // The AI's suggestion for each variant a person has to decide on (accept, fix the code, fix the design), from its
+      // differences and its pictures: only the variants not judged yet, and never past --budget-total.
+      const acc = readAccuracy(config.baseDir);
+      if (!acc) throw new Error('Nothing checked yet: run "ds-sync check" (or "ds-sync quality" after a visual check) first.');
+      const total = Number(values['budget-total']);
+      if (!values['budget-total'] || !(total > 0)) throw new Error('judge needs --budget-total <usd>: the most this run may spend on Claude.');
+      const budget = values.budget ? Number(values.budget) : 0.15;
+      if (!(budget > 0) || budget > total) throw new Error('--budget (per variant, in USD) must be positive and at most --budget-total.');
+      if (!(await claudeAvailable())) throw new Error('Claude Code (the "claude" command) is not available: https://docs.claude.com/claude-code');
+      const res = await judge({
+        checkDir: checkDir(config.baseDir), visualDir: join(p.out, 'visual'), accuracy: acc, budget, budgetTotal: total, cwd: config.baseDir, log, all: values.all!,
+        ...(values.only ? { only: values.only.split(',').map((x) => x.trim()) } : {}),
+        ...(values.concurrency ? { concurrency: Number(values.concurrency) } : {}),
+        ...(values.model ? { model: values.model } : {}),
+        ...(process.env.DS_SYNC_CLAUDE_ARGS ? { extraArgs: process.env.DS_SYNC_CLAUDE_ARGS.split(/\s+/).filter(Boolean) } : {}),
+      });
+      if (values['auto-accept']) {
+        // Of every variant with a current verdict, what the AI may accept alone (small differences it judged right);
+        // the rest is for a person. Written as a person's acceptance would be, with the AI's reason.
+        const now = readAccuracy(config.baseDir) ?? acc;
+        const open = now.findings.filter((f) => f.status === 'open');
+        const decided = autoDecisions(open, currentVerdicts(readVerdicts(checkDir(config.baseDir)), now));
+        const setByComponent = new Map(now.findings.filter((f) => f.set).map((f) => [f.component, f.set!]));
+        const decisionsPath = resolve(config.baseDir, config.generate?.decisions?.file ?? DECISIONS_FILE);
+        const d = loadDecisions(decisionsPath) ?? emptyDecisions();
+        const accepted = applyAutoAccept(d, decided, (f) => f.set ?? setByComponent.get(f.component), new Date().toISOString().slice(0, 10));
+        if (accepted) writeFileSync(decisionsPath, `${JSON.stringify(d, null, 2)}\n`);
+        const alone = decided.filter((x) => !x.person).length;
+        log(`AI approvals: ${alone} variant${alone === 1 ? '' : 's'} accepted by the AI (${accepted} small difference${accepted === 1 ? '' : 's'}), ${decided.length - alone} left for a person`);
+      }
+      if (res.stopped || (res.failed && !res.judged)) process.exitCode = 1;
+      break;
+    }
     case 'quality': {
       // The accuracy gates of each generated Storybook, from what is already on disk: doc specs, story-test results,
       // the visual check and the decisions. Written as the Storybook's first page, and as QUALITY.md / quality.json.
@@ -667,7 +778,12 @@ async function main() {
         };
         const gates = qualityGates(input);
         mkdirSync(join(dir, 'src', 'storybook'), { recursive: true });
-        writeText(join(dir, 'src', 'storybook', 'Quality.mdx'), qualityMdx(input, gates));
+        // In Storybook: Guides › Component status (the full report is in the app, QUALITY.md and quality.json).
+        rmSync(join(dir, 'src', 'storybook', 'Quality.mdx'), { force: true });
+        const status = statusMdx(input, gates);
+        writeText(join(dir, 'src', 'guides', 'ComponentStatus.mdx'), status);
+        // ds-sync's own page, not a hand edit: the next build writes over it.
+        markWritten(dir, 'src/guides/ComponentStatus.mdx', status);
         writeText(join(dir, 'QUALITY.md'), qualityMarkdown(input, gates));
         writeJson(join(dir, 'quality.json'), { figma: input.figma, gates });
         for (const gate of gates) log(`Quality (${d}): ${gate.title}: ${gate.status}, ${gate.value}`);

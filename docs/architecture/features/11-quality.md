@@ -4,6 +4,8 @@
 
 ## The gates
 
+The app shows them by plain names: **Coverage** (complete), **Story tests** (works), **Visual match** (looks), **Usage docs** (sourced) and **Layer match** (accurate). The ids in `quality.json` stay as they were. Each check line shows its trend since the last run with a different score.
+
 ```mermaid
 flowchart LR
   DS[doc specs<br/>generate] --> G1[Complete<br/>every property, value,<br/>variant in Storybook]
@@ -11,7 +13,7 @@ flowchart LR
   VS[visual summary] --> G3[Looks right<br/>matches Figma's render<br/>or a known cause]
   DEC[decisions] --> G4[Sourced<br/>every description from<br/>Figma, code or a person]
   ACC[check findings] --> G5[Matches Figma<br/>every layer fixed<br/>or explained]
-  G1 & G2 & G3 & G4 & G5 --> Q[QUALITY.md, quality.json,<br/>Introduction/Quality report page]
+  G1 & G2 & G3 & G4 & G5 --> Q[QUALITY.md, quality.json,<br/>Guides › Component status page]
 ```
 
 ## Reports

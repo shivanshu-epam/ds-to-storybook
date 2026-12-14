@@ -55,6 +55,21 @@ export interface ExportManifest {
   baseline?: { version?: string; syncedAt?: string };
   changeSet?: { items: ExportReviewItem[] };
   warnings?: unknown[];
+  /** Exports read from a website (ds-sync from-website): where from, and the pages read. */
+  website?: {
+    url: string; pages: string[];
+    /** What the Storybook's Introduction says about the site (website reader). */
+    title?: string; description?: string; scope?: string;
+    /** The first page as a picture, a file in the export. */
+    shot?: string;
+    /** The first page's sections (header, hero, footer…), each a picture in the export. */
+    sections?: { name: string; heading?: string; file?: string; description?: string }[];
+    /** What it found, and how it was named: by ds-sync's rules, or by Claude (with its cost). */
+    found?: { components: number; variants: number; colors: number; textStyles: number; shadows: number; icons: number };
+    named?: { by: 'rules' | 'claude'; cost?: number; summary?: string };
+  };
+  /** Exports of one screen's components (ds-sync from-screen): which screen, what it used, what was new. */
+  screen?: { nodeId: string; name: string; link: string; used: { name: string; uses: number; remote: boolean }[]; newParts: string[]; aiCost: number };
 }
 
 /** Entries of a zip file (stored or deflated), read with Node's zlib. Enough for the exports the plugin writes. */

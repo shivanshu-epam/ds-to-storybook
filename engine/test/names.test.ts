@@ -54,6 +54,20 @@ describe('token binding', () => {
     expect(r.decisions.at(-1)).toMatchObject({ reason: 'bound-by-id', token: '--layer' });
   });
 
+  it('binds a variant drawn in another mode of its variable to the token that mode leads to (Carbon: tag colours)', () => {
+    // tag-background's collection has a mode per colour; the export does not say which mode a variant sets, its value does.
+    const set = loadTokens({ variables: {
+      Primitives: [['blue-20', 'C', '#d0e2ff'], ['blue-70', 'C', '#0043ce'], ['purple-20', 'C', '#e8daff'], ['purple-70', 'C', '#6929c4']],
+      Theme: [['Tag/Blue/tag-background', 'C', { White: '@Primitives:blue-20', 'Gray 100': '@Primitives:blue-70' }], ['Tag/Purple/tag-background', 'C', { White: '@Primitives:purple-20', 'Gray 100': '@Primitives:purple-70' }]],
+      'Color palette 1': [['tag-background', 'C', { Blue: '@Theme:Tag/Blue/tag-background', Purple: '@Theme:Tag/Purple/tag-background' }]],
+    } });
+    const r = new TokenResolver(set, { 'VariableID:7': 'Color palette 1:tag-background' });
+    expect(r.css('#d0e2ff', 'VariableID:7', ['bg'])).toBe('var(--tag-background)');
+    expect(r.css('#e8daff', 'VariableID:7', ['bg'])).toBe('var(--Tag-Purple-tag-background)');
+    // Drawn in another theme: a primitive would stop following the theme, so the variable keeps its own token.
+    expect(r.css('#6929c4', 'VariableID:7', ['bg'])).toBe('var(--tag-background)');
+  });
+
   it('falls back to matching by value when ids are not known', () => {
     const r = new TokenResolver(tokens);
     expect(r.css('#f4f4f4', 'VariableID:1:2', ['bg'])).toBe('var(--layer)');

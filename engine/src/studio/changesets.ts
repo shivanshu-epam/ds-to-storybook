@@ -468,18 +468,45 @@ function ensureExportConfigured(p: ProjectRef, target: string) {
 export function finishApply(store: Store, p: ProjectRef, changeSetId: string, ok: boolean, by: string, error?: string): void {
   const cs = store.changeSetById(changeSetId);
   if (!cs) return;
-  const f = applyFiles(p, changeSetId);
-  if (ok && existsSync(f.composed)) {
-    writeBaseline(p, f.composed, { changeSet: cs.id });
-    for (const i of store.items(cs.id)) if (i.status === 'approved') store.setItemStatus(i.id, 'applied', i.decidedBy, i.source, i.note);
-    store.setChangeSetStatus(cs.id, 'applied');
-    store.event(p.id, by, 'changeset.applied', `Applied ${plural(store.items(cs.id).filter((i) => i.status === 'applied').length, 'approved change')}; the last sync moved forward.`, cs.id);
-  } else {
-    if (existsSync(f.backup)) copyFileSync(f.backup, f.target);
-    store.setChangeSetStatus(cs.id, 'open', `Apply failed${error ? `: ${error}` : ''}. The previous export is back; nothing changed.`);
-    store.event(p.id, by, 'changeset.apply-failed', `Applying the change set failed${error ? `: ${error}` : ''}.`, cs.id);
+  let f: ReturnType<typeof applyFiles> | undefined;
+  try {
+    f = applyFiles(p, changeSetId);
+    if (ok && existsSync(f.composed)) {
+      writeBaseline(p, f.composed, { changeSet: cs.id });
+      for (const i of store.items(cs.id)) if (i.status === 'approved') store.setItemStatus(i.id, 'applied', i.decidedBy, i.source, i.note);
+      store.setChangeSetStatus(cs.id, 'applied');
+      store.event(p.id, by, 'changeset.applied', `Applied ${plural(store.items(cs.id).filter((i) => i.status === 'applied').length, 'approved change')}; the last sync moved forward.`, cs.id);
+      rmSync(f.backup, { force: true });
+      return;
+    }
+  } catch (err) {
+    // Recording the result failed (a full disk, too many open files…): never leave the change set "applying".
+    error = `${error ? `${error}; ` : ''}${err instanceof Error ? err.message : String(err)}`;
   }
-  rmSync(f.backup, { force: true });
+  try { if (f && existsSync(f.backup)) copyFileSync(f.backup, f.target); } catch { /* the reason below still says it failed */ }
+  store.setChangeSetStatus(cs.id, 'open', `Apply failed${error ? `: ${error}` : ''}. The previous export is back; apply again when ready.`);
+  store.event(p.id, by, 'changeset.apply-failed', `Applying the change set failed${error ? `: ${error}` : ''}.`, cs.id);
+  if (f) rmSync(f.backup, { force: true });
+}
+
+/**
+ * At start, no job runs: a change set still "applying" was cut off (the app stopped, or recording the result failed).
+ * If the composed export is in place, the apply went through, so it is finished as applied; otherwise the previous
+ * export is put back and the change set reopens. Returns how many it repaired.
+ */
+export function recoverApplying(store: Store, p: ProjectRef, by = 'ds-sync'): number {
+  let n = 0;
+  for (const cs of store.changeSets(p.id, 20)) {
+    if (cs.status !== 'applying') continue;
+    let inPlace = false;
+    try {
+      const f = applyFiles(p, cs.id);
+      inPlace = existsSync(f.composed) && existsSync(f.target) && readFileSync(f.composed).equals(readFileSync(f.target));
+    } catch { /* not in place */ }
+    finishApply(store, p, cs.id, inPlace, by, inPlace ? undefined : 'it was cut off before it finished');
+    n++;
+  }
+  return n;
 }
 
 /** Plugin-facing baseline: fingerprints only (the plugin compares its scan with them). */

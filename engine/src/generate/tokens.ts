@@ -63,7 +63,8 @@ export interface TokenSet {
 const SKIP = [/^typography\/weight-name\//];
 
 const FONT_STACKS: Record<string, string> = {
-  Inter: '"Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif',
+  // When the generation plans no Inter: "Inter" (Figma's build, see fonts.ts baseFont) or else the variable build.
+  Inter: '"Inter", "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
   'JetBrains Mono': '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
 };
 
@@ -74,7 +75,7 @@ export function setFontStacks(stacks: Record<string, string>): void {
 }
 
 export function fontStack(family: string): string {
-  return FONT_STACKS[family] ?? loaded[family] ?? `"${family}", system-ui, sans-serif`;
+  return loaded[family] ?? FONT_STACKS[family] ?? `"${family}", system-ui, sans-serif`;
 }
 
 /** A CSS custom property name: Figma's code syntax when it gives one, else the variable name with every character that
@@ -158,7 +159,7 @@ export function resolveDefault(set: TokenSet, row: TokenRow, depth = 0): string 
  * other mode becomes an attribute block, e.g. [data-theme="dark"].
  */
 export function tokensCss(set: TokenSet, modeAttributes: Record<string, string>): string {
-  const lines = ['/* Generated from Figma variables by ds-sync. Do not edit by hand. */', ':root {'];
+  const lines = ['/* Generated from Figma variables by ds-sync. Change the variables in Figma: an edit here is kept on every sync, but Figma does not have it. */', ':root {'];
   // A value Figma could not give (an alias to a variable missing from the file) is left out, never written as "null":
   // an invalid declaration would hide the fallback, and layers bound to it keep Figma's own value instead.
   for (const row of set.rows) {
@@ -238,8 +239,9 @@ export class TokenResolver {
     const own = this.ids[variableId] ? this.set.byKey.get(this.ids[variableId]!) : undefined;
     // Only a token that has a value: one whose alias chain ends at a missing variable would render nothing.
     if (own && resolveDefault(this.set, own) !== undefined) {
-      this.record({ value, hint, variableId, token: own.cssVar, reason: 'bound-by-id' });
-      return `var(${own.cssVar})`;
+      const row = this.inMode(own, value) ?? own;
+      this.record({ value, hint, variableId, token: row.cssVar, reason: 'bound-by-id' });
+      return `var(${row.cssVar})`;
     }
     const key = `${variableId}|${value.toLowerCase()}`;
     let row = this.chosen.get(key);
@@ -253,6 +255,44 @@ export class TokenResolver {
     }
     this.record({ value, hint, variableId, token: row.cssVar, reason: 'bound' });
     return `var(${row.cssVar})`;
+  }
+
+  /** The token a bound value renders as, only when that token's default value is the value itself: what a style fix
+   * can restate without changing what it draws. */
+  exact(value: string, variableId: string): string | undefined {
+    const css = this.css(value, variableId, []);
+    const name = /^var\((--[^)]+)\)$/.exec(css)?.[1];
+    const row = name ? this.set.rows.find((r) => r.cssVar === name) : undefined;
+    return row && resolveDefault(this.set, row)?.toLowerCase() === value.toLowerCase() ? css : undefined;
+  }
+
+  /**
+   * A variable drawn in another mode than its default: the token that mode leads to. A variant can set the mode of a
+   * collection its variable aliases through (Carbon's tags: tag-background → "Color palette 2" → "Purple"); the export
+   * does not say which mode, but the value Figma drew does. Searched nearest first, through aliases in every mode, and
+   * only tokens that have modes of their own count: a theme's primitive (Gray 100's #393939) would stop following the
+   * theme, so a layer drawn in another theme keeps its own token.
+   */
+  private inMode(own: TokenRow, value: string): TokenRow | undefined {
+    const want = value.toLowerCase();
+    if (resolveDefault(this.set, own)?.toLowerCase() === want) return undefined;
+    const moded = (r: TokenRow, depth = 0): boolean =>
+      isModed(r.value) || (depth < 10 && isAlias(r.value) && Boolean(this.set.byKey.get(r.value.slice(1))) && moded(this.set.byKey.get((r.value as string).slice(1))!, depth + 1));
+    const seen = new Set<TokenRow>([own]);
+    let level = [own];
+    for (let depth = 0; depth < 6 && level.length; depth++) {
+      const next: TokenRow[] = [];
+      for (const row of level) {
+        for (const raw of isModed(row.value) ? Object.values(row.value) : [row.value]) {
+          const target = isAlias(raw) ? this.set.byKey.get(raw.slice(1)) : undefined;
+          if (target && !seen.has(target)) { seen.add(target); next.push(target); }
+        }
+      }
+      const hit = next.find((r) => moded(r) && resolveDefault(this.set, r)?.toLowerCase() === want);
+      if (hit) return hit;
+      level = next;
+    }
+    return undefined;
   }
 
   private best(value: string, strong: string[], weak: string[]): TokenRow | null {
@@ -323,7 +363,7 @@ export function tokensDtcg(set: TokenSet): string {
 /** Typed TypeScript access: token name -> CSS reference and default-mode value. */
 export function tokensTs(set: TokenSet): string {
   const entries = set.rows.map((r) => `  ${JSON.stringify(`${r.collection}/${r.name}`)}: { css: ${JSON.stringify(`var(${r.cssVar})`)}, value: ${JSON.stringify(resolveDefault(set, r) ?? null)} },`);
-  return `// Generated by ds-sync from Figma variables. Do not edit by hand.
+  return `// Generated by ds-sync from Figma variables. Change the variables in Figma: an edit here is kept on every sync, but Figma does not have it.
 // Use css in styles (it follows the active theme/brand mode); value is the default-mode value.
 export const tokens = {
 ${entries.join('\n')}

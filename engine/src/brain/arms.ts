@@ -21,7 +21,8 @@ export const ARMS = [
   { id: 'ask', title: 'Ask a person', what: 'No fix is tried: the finding is listed for a person to fix in Figma, accept, or report.' },
 ] as const;
 export type ArmId = (typeof ARMS)[number]['id'];
-/** The arms that write a fix without AI, in the order tried when nothing is known yet. */
+/** The arms that write a fix without AI, in the order tried when nothing is known yet. "pin" stays an arm (past fixes
+ * and the policy name it) but armsFor no longer offers it: see pinsSize in decisions.ts. */
 export const FIX_ARMS: ArmId[] = ['restate', 'exact', 'important', 'grow', 'stretch', 'pin'];
 export const isArm = (x: unknown): x is ArmId => ARMS.some((a) => a.id === x);
 
@@ -43,7 +44,8 @@ export function armsFor(f: Pick<Finding, 'property' | 'figma' | 'type' | 'expect
     const axis = axisOf(f.property)!;
     const sizing = sizingOf(l, axis);
     if (sizing === 'FILL' && l.parentLayout) out.push(onMainAxis(l, axis) ? 'grow' : 'stretch');
-    if (sizing === 'HUG' && l.type !== 'TEXT' && /\(hug\)/.test(f.expected ?? '')) out.push('pin');
+    // A layer that hugs its content is not frozen at Figma's size ("pin", no longer offered): it would match this
+    // variant and break with any other content. What makes the content's size differ is the generator's to fix.
   }
   return out;
 }

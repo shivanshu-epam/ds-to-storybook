@@ -394,14 +394,29 @@ function validateFixes(fixes: unknown, byName: Map<string, IRComponentSet[]>, wi
 
 let FIXES = new Map<string, StyleFix[]>();
 
-/** The style fixes generate applies: those not rejected, and valid (problems from validateDecisions leave them out). */
+/**
+ * Whether a fix pins a size Figma works out: a fixed length on a layer Figma sizes by its content (hug) or by the space
+ * it fills. It makes the variant match as drawn and nothing else: with a longer label, or in another container, the
+ * layer keeps the old size. Such a fix is not made any more (an automatic one is not applied either); one a person
+ * accepted stays, and the accuracy account counts it as open.
+ */
+export function pinsSize(fx: Pick<StyleFix, 'property' | 'value' | 'arm' | 'signature'>): boolean {
+  if (fx.property !== 'width' && fx.property !== 'height') return false;
+  if (!/^-?[\d.]+px$/.test(String(fx.value).trim())) return false;
+  if (fx.arm === 'pin') return true;
+  const sizing = fx.signature?.split('|')[2];
+  return sizing === 'hug' || sizing === 'fill';
+}
+
+/** The style fixes generate applies: those not rejected, and valid (problems from validateDecisions leave them out).
+ * An automatic fix that pins a size is left out too (see pinsSize). */
 export function activeFixes(file: DecisionsFile | undefined, problems: DecisionProblem[] = []): Map<string, StyleFix[]> {
   const out = new Map<string, StyleFix[]>();
   for (const [setName, sf] of Object.entries(file?.fixes ?? {})) {
     const bad = problems.filter((p) => p.severity === 'error' && p.set === setName);
     if (bad.some((p) => p.prop === 'fixes')) continue;
     const skip = new Set(bad.map((p) => /^fixes\[(\d+)\]$/.exec(p.prop ?? '')?.[1]).filter(Boolean).map(Number));
-    const styles = (sf.styles ?? []).filter((x, i) => !skip.has(i) && x.status !== 'rejected');
+    const styles = (sf.styles ?? []).filter((x, i) => !skip.has(i) && x.status !== 'rejected' && !(x.status === 'auto' && pinsSize(x)));
     if (styles.length) out.set(setName, styles);
   }
   return out;

@@ -20,14 +20,19 @@ import { ExportReader } from '../figma/export.ts';
 import { machineName } from '../generate/drupal/index.ts';
 import { TEST_REPORTER } from '../generate/project.ts';
 import { buildConfig, ensureIgnored } from '../init.ts';
+import { parseScreenLink } from '../fromscreen/screen.ts';
 import { setEnvValue, writeJson } from '../util/core.ts';
 import { zip } from '../util/zip.ts';
 import { VERSION } from '../version.ts';
 import { readBaseline, type ProjectRef } from './changesets.ts';
 import { HttpError, receiveFile, str } from './http.ts';
+import { isWebsiteKey } from '../website/build.ts';
 import { installed, testTally, type JobRunner, type Step, type StorybookServer } from './jobs.ts';
+import { HAND_EDITS_FILE, type HandEdit, type HandEditsFile } from '../generate/handedits.ts';
 import { readProfile } from './profile.ts';
-import type { Store } from './store.ts';
+import { currentVerdicts, readVerdicts } from '../ai/verdicts.ts';
+import { testClaude } from '../ai/connect.ts';
+import { studioHome, type Store } from './store.ts';
 
 export const CONFIG = 'ds-sync.config.json';
 const OUT = '.ds-sync';
@@ -64,6 +69,44 @@ export function wcDir(config: Config): string | undefined {
   if (!g) return undefined;
   const t = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
   return t.find((x) => x.target === 'web-components')?.outDir;
+}
+
+/** A generated package, as Home shows it: its name and version, whether npm would publish it ("private" left at
+ * true stops that), whether it is built, and the last release (changelog.json): its date and what it changed. */
+export interface PackageInfo {
+  target: string; name: string; version: string; private: boolean; built: boolean;
+  release: { version: string; date: string; changes: { kind: string; text: string; breaking?: boolean }[] } | null;
+}
+
+export function packagesOf(config: Config, baseDir: string): PackageInfo[] {
+  const g = config.generate;
+  if (!g) return [];
+  const targets = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return targets.flatMap((t) => {
+    if (!t.outDir) return [];
+    const dir = join(baseDir, t.outDir);
+    const pkg = readJson<{ name?: string; version?: string; private?: boolean; main?: string }>(join(dir, 'package.json'));
+    if (!pkg?.name) return [];
+    const last = readJson<{ releases?: { version: string; date: string; changes?: { kind: string; text: string; breaking?: boolean }[] }[] }>(join(dir, 'changelog.json'))?.releases?.[0];
+    return [{
+      target: t.target ?? 'react', name: pkg.name, version: pkg.version ?? '0.0.0', private: pkg.private === true,
+      // Built once its entry exists (npm run build; npm pack and npm publish build it first).
+      built: !!pkg.main && !/^\.?\/?src\//.test(pkg.main) && existsSync(join(dir, pkg.main)),
+      release: last ? { version: last.version, date: last.date, changes: (last.changes ?? []).slice(0, 5) } : null,
+    }];
+  });
+}
+
+/** The hand edits each target's last build kept (handedits.ts), for the app's list. */
+export function handEditsOf(config: Config, baseDir: string): { target: string; outDir: string; date: string; edits: HandEdit[] }[] {
+  const g = config.generate;
+  if (!g) return [];
+  const targets = g.targets?.length ? g.targets : [{ target: g.target ?? 'react', outDir: g.outDir }];
+  return targets.flatMap((t) => {
+    if (!t.outDir) return [];
+    const f = readJson<HandEditsFile>(join(baseDir, t.outDir, HAND_EDITS_FILE));
+    return f?.edits.length ? [{ target: t.target ?? 'react', outDir: t.outDir, date: f.date, edits: f.edits }] : [];
+  });
 }
 
 /** Every file under dir, as paths relative to it (for the Drupal theme's .zip). */
@@ -152,7 +195,7 @@ export class ProjectContext {
     let info: Record<string, unknown>;
     try {
       const r = new ExportReader(file);
-      info = { file: relative(this.dir, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length, composed: (r.manifest as { composed?: unknown }).composed ?? null };
+      info = { file: relative(this.dir, file), fileName: r.manifest.fileName, fileKey: r.manifest.fileKey, exportedAt: r.manifest.exportedAt, plugin: r.manifest.plugin, version: r.version, size: st.size, variables: !!r.manifest.variables, renders: r.manifest.renders.png.ids.length, composed: (r.manifest as { composed?: unknown }).composed ?? null, website: r.manifest.website ?? null, screen: r.manifest.screen ?? null };
     } catch (err) {
       info = { file: relative(this.dir, file), error: err instanceof Error ? err.message : String(err) };
     }
@@ -215,8 +258,12 @@ export class ProjectContext {
       figma: { source: exportInfo && !exportInfo.error ? 'export' : c ? 'api' : 'none', export: exportInfo ?? null },
       keys: { figma: this.keySet('FIGMA_TOKEN'), anthropic: this.keySet('ANTHROPIC_API_KEY') },
       claude: this.s.claude() ?? null,
+      // Why the last AI run stopped (signed out, no credit), so an AI button can ask to connect Claude first.
+      ...(() => { const v = this.lastVerdictRun(); return { aiProblem: v.problem ?? null, aiReady: !!v.ok && !v.problem }; })(),
       generated: contract ? { name: contract.designSystem?.name, components: contract.components?.length ?? 0, version: /version (\d+)/.exec(report)?.[1] ?? /version (export-[0-9a-f]+)/.exec(report)?.[1] } : null,
       quality: sb ? readJson(join(sb, 'quality.json')) ?? null : null,
+      packages: c ? packagesOf(c, this.dir) : [],
+      handEdits: c ? handEditsOf(c, this.dir) : [],
       tests: sb ? testTally(join(sb, 'test-results.json')) ?? null : null,
       visual: existsSync(join(this.out, 'visual', 'report.html')),
       changes: changes ? { from: changes.from, to: changes.to, components: changes.components.slice(0, 200).map((x) => ({ component: x.component, kinds: x.kinds, lines: x.lines.slice(0, 20) })) } : null,
@@ -233,7 +280,8 @@ export class ProjectContext {
       job: job ?? null,
       plugin: pluginManifest() ?? null,
       baseline: baseline ? { version: baseline.version, syncedAt: baseline.syncedAt, adopted: !!baseline.adopted, changeSet: baseline.changeSet ?? null, sets: Object.keys(baseline.sets).length } : null,
-      changeSet: open ? { id: open.id, status: open.status, items: this.s.store.items(open.id).length, pending: this.s.store.items(open.id).filter((i) => i.status === 'pending').length } : null,
+      // "Waiting" means one thing everywhere: undecided items of a change set that is open for review (store.pendingCount).
+      changeSet: open ? { id: open.id, status: open.status, items: this.s.store.items(open.id).length, pending: open.status === 'open' ? this.s.store.items(open.id).filter((i) => i.status === 'pending').length : 0 } : null,
       pending: this.s.store.pendingCount(this.id),
       pluginConnections: this.s.store.pluginConnections(this.id),
     };
@@ -258,6 +306,8 @@ export class ProjectContext {
     return {
       id: this.id, name: this.name(), dir: this.dir, status,
       fileName: (this.exportDetails(c)?.fileName as string | undefined) ?? null,
+      website: !!this.exportDetails(c)?.website,
+      screen: !!this.exportDetails(c)?.screen,
       components: contract?.components?.length ?? 0,
       gates: q?.gates?.map((g) => ({ id: g.id, title: g.title, status: g.status, value: g.value })) ?? [],
       failing, pending, drift,
@@ -301,7 +351,8 @@ export class ProjectContext {
         props: c.props?.length ?? 0, variants: ids.reduce((n, id) => n + (sets.get(id)?.variants.length ?? 0), 0),
         figma: ids.map((id) => ({ id, name: sets.get(id)?.name ?? null, page: sets.get(id)?.page ?? null })),
         complete: c.complete ?? null, knownIssues: c.knownIssues?.length ?? 0,
-        status: item ? (item.status === 'applied' ? 'synced' : item.status === 'pending' ? 'change-pending' : item.status === 'rejected' ? 'drift' : 'approved') : 'synced',
+        // An undecided item waits only while its change set is open; once applied it stayed as it was.
+        status: item ? (item.status === 'applied' ? 'synced' : item.status === 'pending' ? (latest?.status === 'open' ? 'change-pending' : 'synced') : item.status === 'rejected' ? 'drift' : 'approved') : 'synced',
         open: issues.length,
         storybook: sb && c.title ? `${sb}/?path=/docs/${storyId(c.title)}--docs` : null,
       };
@@ -347,17 +398,22 @@ export class ProjectContext {
   }
 
   plan(name: string, opts: Record<string, unknown>): Step[] {
+    if (name === 'from-website') return this.websitePlan(opts);
+    if (name === 'from-screen') return this.screenPlan(opts);
     const c = this.config();
     if (!c) throw new HttpError(409, 'Connect a Figma file first (upload the plugin export, or a Figma link with a token).');
     const rel = reactDir(c);
     const sb = rel ? join(this.dir, rel) : undefined;
+    // A website's design system: the steps say what they compare with.
+    const site = isWebsiteKey(c.figma.fileKey);
+    const gen = site ? 'Website → Storybook (generate)' : 'Figma → Storybook (generate)';
     const storybook = this.s.storybook;
     const claude = this.s.claude();
     const needSb = () => { if (!sb) throw new HttpError(409, 'The config has no React output (react or react-code): the checks run on a React Storybook.'); return sb; };
     const generated = () => (sb && existsSync(join(sb, 'contract.json')) ? undefined : 'nothing generated yet');
     const install = (): Step => ({ title: 'Install the Storybook\'s dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: needSb(), skip: () => (existsSync(needSb()) ? installed(needSb()) : 'nothing generated yet') });
     const tests = (): Step[] => [
-      { title: 'Story tests: render, interactions and accessibility in every Figma mode',
+      { title: `Story tests: render, interactions and accessibility in every ${site ? '' : 'Figma '}mode`,
         cmd: 'npx', args: ['vitest', 'run', '--reporter=default', `--reporter=${existsSync(join(needSb(), TEST_REPORTER)) ? `./${TEST_REPORTER}` : 'json'}`, '--outputFile.json=test-results.json'], cwd: needSb(), env: { CI: '1', NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192' }, allowFail: true, skip: generated },
       { title: 'Count the story tests', task: async (log) => log(testTally(join(needSb(), 'test-results.json')) ?? 'No test results.'), skip: generated },
     ];
@@ -366,7 +422,7 @@ export class ProjectContext {
       task: async (log, signal) => { await storybook.start(needSb(), join(this.out, 'storybook.log'), log, signal); },
       skip: () => generated() ?? (!fresh && storybook.running && storybook.dir === needSb() ? `running at ${storybook.url}` : undefined),
     });
-    const visual = (): Step => this.ds('Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
+    const visual = (): Step => this.ds(site ? 'Visual check: every look on the website against its Storybook render' : 'Visual check: every Figma variant against its Storybook render', ['visual', '--dir', rel!, '--url', 'URL'], {
       allowFail: true,
       skip: () => generated()
         ?? (existsSync(join(needSb(), 'visual-manifest.json')) ? undefined : 'no Figma variant renders to compare (code mode)')
@@ -376,16 +432,26 @@ export class ProjectContext {
     // The URL is known only once Storybook runs: filled in when the step starts.
     const withUrl = (s: Step): Step => ('args' in s ? { ...s, get args() { return (s as { args: string[] }).args.map((a) => (a === 'URL' ? storybook.url ?? 'http://127.0.0.1:6006' : a)); } } as Step : s);
     const quality = (): Step => this.ds('Quality report', ['quality', ...(rel ? ['--dir', rel] : [])], { skip: generated });
+    // After each check: the AI suggests what to do with the differences it has not seen yet (the profile's switch, only
+    // with Claude Code, within the run's cap). A suggestion: a person still accepts.
+    const profileNow = readProfile(this.s.store);
+    // With the profile's aiAutoAccept, the AI also accepts alone what it judged right whose differences are all small
+    // (src/ai/autoaccept.ts), and the scores are counted again after it.
+    const verdicts = (force = false): Step[] => (force || (profileNow.aiVerdicts && claude === true) ? [this.ds(
+      profileNow.aiAutoAccept ? `AI check: accepts small differences, the rest for you (at most $${profileNow.aiBudgetRun.toFixed(2)})` : `AI verdicts on the new differences (at most $${profileNow.aiBudgetRun.toFixed(2)})`,
+      ['judge', '--budget', String(Math.min(0.15, profileNow.aiBudgetCall)), '--budget-total', String(profileNow.aiBudgetRun), ...(profileNow.aiAutoAccept ? ['--auto-accept'] : [])],
+      { allowFail: true, skip: () => (existsSync(join(checkDir(this.dir), 'findings.json')) ? undefined : 'nothing checked yet'), env: this.aiEnv() },
+    ), ...(profileNow.aiAutoAccept ? [quality()] : [])] : []);
 
     switch (name) {
       case 'build':
-        return [this.ds('Figma → Storybook (generate)', ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality()];
+        return [this.ds(gen, ['generate']), install(), ...tests(), startSb(true), withUrl(visual()), quality(), ...verdicts()];
       case 'generate':
-        return [this.ds('Figma → Storybook (generate)', ['generate'])];
+        return [this.ds(gen, ['generate'])];
       case 'tests':
         return [install(), ...tests(), quality()];
       case 'visual':
-        return [install(), startSb(false), withUrl(visual()), quality()];
+        return [install(), startSb(false), withUrl(visual()), quality(), ...verdicts()];
       case 'quality':
         return [quality()];
       case 'check': {
@@ -397,9 +463,9 @@ export class ProjectContext {
         const ai = (opts.ai === undefined ? profile.checkAi : opts.ai === true) && claude === true;
         const aiArgs = ai ? ['--ai', '--budget', String(profile.aiBudgetCall), '--budget-total', String(profile.aiBudgetRun)] : [];
         return [
-          this.ds('Figma → Storybook (generate)', ['generate']), install(), startSb(true),
-          withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : 'Check & fix: every layer against Figma; the brain picks a fix for each difference and keeps what the measurement confirms', ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
-          ...tests(), withUrl(visual()), quality(),
+          this.ds(gen, ['generate']), install(), startSb(true),
+          withUrl(this.ds(ai ? `Check & fix, with AI for what the strategies leave (at most $${profile.aiBudgetRun.toFixed(2)})` : `Check & fix: every layer against ${site ? 'the website' : 'Figma'}; the brain picks a fix for each difference and keeps what the measurement confirms`, ['check', '--fix', '--dir', rel!, '--url', 'URL', '--rounds', String(rounds), ...aiArgs], { allowFail: true, skip: generated, ...(ai ? { env: this.aiEnv() } : {}) })),
+          ...tests(), withUrl(visual()), quality(), ...verdicts(),
         ];
       }
       case 'storybook':
@@ -413,7 +479,7 @@ export class ProjectContext {
         const theme = this.drupalTheme(opts.theme);
         return [
           // Generated already, by a ds-sync that writes the library bundle's script: no need to generate again.
-          this.ds('Figma → Storybook (generate)', ['generate'], { skip: () => (existsSync(join(wcAbs, 'custom-elements.json')) && readJson<{ scripts?: Record<string, string> }>(join(wcAbs, 'package.json'))?.scripts?.['build:lib'] ? 'the Web Components are generated' : undefined) }),
+          this.ds(gen, ['generate'], { skip: () => (existsSync(join(wcAbs, 'custom-elements.json')) && readJson<{ scripts?: Record<string, string> }>(join(wcAbs, 'package.json'))?.scripts?.['build:lib'] ? 'the Web Components are generated' : undefined) }),
           { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
           { title: 'Bundle the Web Components (npm run build:lib)', cmd: 'npm', args: ['run', 'build:lib'], cwd: wcAbs },
           this.ds(`Write the Drupal theme "${theme}" and the showcase module`, ['drupal', '--from', wc, '--dir', 'drupal', '--theme', theme]),
@@ -430,6 +496,7 @@ export class ProjectContext {
         if (!site || !/^https?:\/\/[^\s]+$/.test(site)) throw new HttpError(400, 'Give the Drupal site\'s address, like http://localhost:8888.');
         const wcAbs = join(this.dir, wc);
         return [
+          { title: 'Check that the Drupal site answers', task: async (log) => { log(await drupalReachable(site)); } },
           { title: 'Install the Web Components\' dependencies', cmd: 'npm', args: ['install', '--no-audit', '--no-fund'], cwd: wcAbs, skip: () => installed(wcAbs) },
           { title: 'Start the Web Components Storybook', task: async (log, signal) => { await storybook.start(wcAbs, join(this.out, 'storybook.log'), log, signal); } },
           withUrl(this.ds(`Compare Drupal (${site}) with Storybook, state by state`, ['drupal', 'check', '--url', site, '--storybook', 'URL', '--from', wc, '--dir', 'drupal'])),
@@ -444,9 +511,19 @@ export class ProjectContext {
       case 'brain-share':
         return [this.ds('Save what the brain learned, to share (counts only)', ['brain', 'share'])];
       case 'changes':
-        return [this.ds('What changed in Figma', ['changes'])];
+        return [this.ds('Check Figma for changes', ['changes'])];
       case 'review':
         return [this.ds('Write the review files', ['review'])];
+      case 'judge':
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        return verdicts(true);
+      case 'usage': {
+        // Usage docs: Claude drafts each component's usage guidance from its evidence, as proposals a person accepts.
+        if (claude === false) throw new HttpError(409, NO_CLAUDE);
+        const budget = budgetOf(opts.budget, 0.5);
+        const only = str(opts.only, 'only', 2000);
+        return [this.ds(`Draft usage guidance with Claude (at most $${budget.toFixed(2)} per component)`, ['usage', '--budget', String(budget), ...(only ? ['--only', only] : [])], { skip: generated, env: this.aiEnv() })];
+      }
       case 'interpret': {
         const budget = budgetOf(opts.budget, 0.5);
         if (claude === false) throw new HttpError(409, NO_CLAUDE);
@@ -533,6 +610,14 @@ export class ProjectContext {
     return { ok: true, fileName, fileKey };
   }
 
+  /** One short call to Claude, as the AI steps make it: is it installed and signed in? A pass is recorded ("ai.connected"),
+   * so AI problems from before it count as solved. */
+  async testAi(by: string) {
+    const r = await testClaude({ cwd: this.dir, apiKey: this.env().ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || undefined });
+    if (r.ok) this.s.store.event(this.id, by, 'ai.connected', `Claude is connected: ${r.message}`);
+    return r;
+  }
+
   keys(b: Record<string, unknown>) {
     for (const [field, key] of Object.entries(KEYS)) {
       if (!(field in b)) continue;
@@ -563,12 +648,90 @@ export class ProjectContext {
     return { ok: true };
   }
 
+  // ---- From a website ------------------------------------------------------------------------------------------------
+
+  /** A website instead of a Figma file: read its components in a browser, write figma-export.zip, set the project up. */
+  websitePlan(opts: Record<string, unknown>): Step[] {
+    const url = str(opts.url, 'url', 500)?.trim();
+    if (!url || !/^https?:\/\/[^\s]+$/.test(url)) throw new HttpError(400, 'Give the website\'s address, like https://example.com.');
+    const pages = Math.max(1, Math.min(30, Math.round(Number(opts.pages ?? 10)) || 10));
+    const scope = opts.scope === 'site' ? 'site' : 'section';
+    // Claude names and describes what the browser measured: one call, capped, reused for the same reading.
+    const ai = opts.ai === true;
+    const budget = Math.max(0.05, Math.min(2, Number(opts.budget ?? 0.5) || 0.5));
+    const c = this.config();
+    if (c && !isWebsiteKey(c.figma.fileKey)) throw new HttpError(409, 'This project is set up from a Figma file. Add a new project (another folder) for the website.');
+    const browser = join(studioHome(), 'browser');
+    const target = c?.figma.export ? resolve(this.dir, c.figma.export) : join(this.dir, 'figma-export.zip');
+    return [
+      { title: 'Get a browser to read the website (once)', cmd: 'npm', args: ['install', '--no-audit', '--no-fund', 'playwright@1.64.1'], cwd: browser,
+        skip: () => { mkdirSync(browser, { recursive: true }); if (!existsSync(join(browser, 'package.json'))) writeFileSync(join(browser, 'package.json'), '{ "name": "ds-sync-browser", "private": true }\n'); return existsSync(join(browser, 'node_modules', 'playwright')) ? 'already there' : undefined; } },
+      { title: 'Install Chromium for it (once)', cmd: 'npx', args: ['playwright', 'install', 'chromium'], cwd: browser },
+      this.ds(`Read the design system of ${url} (up to ${pages} pages${scope === 'site' ? ' anywhere on the site' : ''}${ai ? `; Claude names it, at most $${budget.toFixed(2)}` : ''})`,
+        ['from-website', url, '--pages', String(pages), '--scope', scope, '--export', relative(this.dir, target), ...(ai ? ['--ai', '--budget', String(budget)] : [])],
+        ai ? { env: this.aiEnv() } : {}),
+      { title: 'Set the project up from the website', task: async (log) => {
+        const reader = new ExportReader(target);
+        this.writeConfig({ fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, exportPath: relative(this.dir, target).split(sep).join('/') }, opts);
+        log(`ds-sync.config.json: ${reader.manifest.fileName}. Next: Run everything.`);
+      } },
+      ...(opts.build ? [this.ds('Website → Storybook (generate)', ['generate'])] : []),
+    ];
+  }
+
+  /** Where a screen's file is read from: an uploaded plugin export, the project's own export of that file, else the API. */
+  screenSource(fileKey: string): { from?: string; how: string } {
+    const up = join(this.out, 'screen', 'source.zip');
+    if (existsSync(up) && new ExportReader(up).manifest.fileKey === fileKey) return { from: up, how: 'the plugin export you uploaded' };
+    const c = this.config();
+    const own = c?.figma.export ? resolve(this.dir, c.figma.export) : undefined;
+    if (own && existsSync(own) && !/screen-export\.zip$/.test(own) && new ExportReader(own).manifest.fileKey === fileKey) return { from: own, how: 'the project\'s Figma export' };
+    if (this.env().FIGMA_TOKEN || process.env.FIGMA_TOKEN) return { how: 'the Figma API (your token)' };
+    throw new HttpError(409, 'ds-sync needs the Figma file to read the screen from: upload the plugin\'s export of that file (plugin → Export), or add a Figma token.');
+  }
+
+  /** One Figma screen: the components it uses (and the parts it repeats) as screen-export.zip, then the project set up from it. */
+  screenPlan(opts: Record<string, unknown>): Step[] {
+    const link = str(opts.link, 'link', 1000)?.trim() ?? '';
+    const at = parseScreenLink(link);
+    if (!at) throw new HttpError(400, 'Paste the screen\'s Figma link: select the frame in Figma, then Copy link (it has ?node-id=…).');
+    const c = this.config();
+    if (c && !/screen-export\.zip$/.test(c.figma.export ?? '')) throw new HttpError(409, 'This project is set up from a whole Figma file or a website. Add a new project (another folder) for the screen.');
+    const src = this.screenSource(at.fileKey);
+    const ai = opts.ai === true;
+    const budget = Math.max(0.05, Math.min(2, Number(opts.budget ?? 0.5) || 0.5));
+    const target = join(this.dir, 'screen-export.zip');
+    return [
+      this.ds(`Find the screen's components (reading ${src.how}${ai ? `; Claude names new parts, at most $${budget.toFixed(2)}` : ''})`, [
+        'from-screen', link, ...(src.from ? ['--from', relative(this.dir, src.from)] : []), '--export', 'screen-export.zip', ...(ai ? ['--ai', '--budget', String(budget)] : []),
+      ]),
+      { title: 'Set the project up from the screen', task: async (log) => {
+        const reader = new ExportReader(target);
+        this.writeConfig({ fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, exportPath: 'screen-export.zip' }, opts);
+        log(`ds-sync.config.json: ${reader.manifest.fileName}. Next: Run everything.`);
+      } },
+      ...(opts.build ? [this.ds('Screen → Storybook (generate)', ['generate'])] : []),
+    ];
+  }
+
+  /** Keeps an uploaded plugin export as the file screens are read from. */
+  keepScreenSource(tmp: string, reader: ExportReader) {
+    const out = join(this.out, 'screen', 'source.zip');
+    mkdirSync(dirname(out), { recursive: true });
+    renameSync(tmp, out);
+    return { ok: true, fileKey: reader.manifest.fileKey, fileName: reader.manifest.fileName, pages: reader.manifest.pages.length };
+  }
+
   // ---- Drupal -----------------------------------------------------------------------------------------------------
 
   /** The theme's machine name: the one given, else ds_<package> (as the CLI names it). */
   drupalTheme(v?: unknown): string {
     const given = str(v, 'theme', 60)?.trim();
-    if (given) return machineName(given);
+    if (given) {
+      const name = machineName(given);
+      if (RESERVED_DRUPAL.has(name)) throw new HttpError(400, `"${name}" is taken: ds-sync's showcase module (or Drupal itself) uses that name. Pick another, like ds_carbon.`);
+      return name;
+    }
     const c = this.config();
     const wc = c ? wcDir(c) : undefined;
     const contract = wc ? readJson<{ designSystem?: { package?: string } }>(join(this.dir, wc, 'contract.json')) : undefined;
@@ -596,7 +759,7 @@ export class ProjectContext {
     const wcAbs = wc ? join(this.dir, wc) : undefined;
     const theme = this.drupalTheme();
     const root = join(this.dir, 'drupal');
-    const themes = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(join(root, e.name, `${e.name}.info.yml`))).map((e) => e.name) : [];
+    const themes = existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'ds_sync_showcase' && existsSync(join(root, e.name, `${e.name}.info.yml`))).map((e) => e.name) : [];
     const built = themes.includes(theme) ? theme : themes[0];
     const components = built && existsSync(join(root, built, 'components')) ? readdirSync(join(root, built, 'components')).length : 0;
     const cases = readJson<{ cases?: unknown[] }>(join(root, 'ds_sync_showcase', 'cases.json'))?.cases?.length ?? 0;
@@ -612,7 +775,7 @@ export class ProjectContext {
       bundled: !!wcAbs && existsSync(join(wcAbs, 'dist', 'components.js')),
       defaultTheme: theme,
       theme: built ? { name: built, components, cases, blocks, dir: join(root, built), zip: zipFile && existsSync(zipFile) ? `/files/p/${encodeURIComponent(this.id)}/drupal/${built}.zip` : null } : null,
-      parity: parity ? { verdicts, total: parity.results?.length ?? 0, report: existsSync(join(this.out, 'drupal', 'DRUPAL-PARITY.md')) ? `/files/p/${encodeURIComponent(this.id)}/drupal/DRUPAL-PARITY.md` : null } : null,
+      parity: parity ? { verdicts, total: parity.results?.length ?? 0, compared: (parity.results?.length ?? 0) - (verdicts.error ?? 0), report: existsSync(join(this.out, 'drupal', 'DRUPAL-PARITY.md')) ? `/files/p/${encodeURIComponent(this.id)}/drupal/DRUPAL-PARITY.md` : null } : null,
     };
   }
 
@@ -646,12 +809,31 @@ export class ProjectContext {
       components: contract?.components?.length ?? 0,
       accurate: contract?.components?.filter((x) => x.accuracy?.accurate).length ?? 0,
       storybook: this.s.storybook.running ? this.s.storybook.url ?? null : null,
+      // The apps this design system was added to ("Add to my app"), from the jobs that did it.
+      apps: [...new Set(this.s.store.jobs(this.id, 200).filter((j) => j.name === 'agents-init' && j.status === 'done')
+        .flatMap((j) => (j.steps as { title: string }[]).map((st) => /^Point the AI agents in (.+) to this design system$/.exec(st.title)?.[1]).filter((x): x is string => !!x)))],
     };
   }
 
   // ---- accuracy (ds-sync check) --------------------------------------------------------------------------------
 
   /** The last accuracy account, the fixes in the decisions file (with their ids), and the last check run. */
+  /** What went wrong the last time the AI was asked for verdicts (signed out, no credit…), shown where a person asks again. */
+  /** How Claude did last: a connection test that passed, or the latest AI step (ok when it finished, its problem when not). */
+  private lastVerdictRun(): { problem?: string; ok?: boolean } {
+    const tested = this.s.store.events(this.id, 200).find((e) => e.type === 'ai.connected')?.at ?? 0;
+    for (const j of this.s.store.jobs(this.id, 30)) {
+      // A connection test that passed since then: that problem is solved.
+      if (tested && (j.ended ?? j.started) < tested) return { ok: true };
+      const st = (j.steps as { title: string; status: string; note?: string }[]).find((x) => /^AI (verdicts|check)\b/.test(x.title));
+      if (!st) continue;
+      if (st.status === 'done') return { ok: true };
+      if (st.status !== 'warning' && st.status !== 'failed') continue;
+      return { problem: (st.note ?? 'The last run failed: see Activity.').replace(/^[·\s]+/, '').replace(/\s*\(exit code \d+\)$/, '') };
+    }
+    return { ok: tested > 0 };
+  }
+
   findings() {
     const c = this.config();
     const a = readAccuracy(this.dir);
@@ -659,10 +841,15 @@ export class ProjectContext {
     const nameOf = this.componentOfSet();
     const fixes = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.styles ?? []).map((f) => ({ id: fixId(set, f), set, component: nameOf.get(set) ?? set, ...f })));
     const accepted = Object.entries(d?.fixes ?? {}).flatMap(([set, sf]) => (sf.accepted ?? []).map((x) => ({ set, component: nameOf.get(set) ?? set, ...x })));
-    const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[] }>(join(checkDir(this.dir), 'style.json'));
+    const style = readJson<{ date?: string; rounds?: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped?: string; added?: number; failed?: unknown[]; components?: { fontsMissing?: string[] }[] }>(join(checkDir(this.dir), 'style.json'));
     return {
       accuracy: a ?? null,
+      // Font families the browser did not have in the last layer check: their text is set aside, not counted as wrong.
+      fonts: [...new Set((style?.components ?? []).flatMap((x) => x.fontsMissing ?? []))].sort(),
       renders: this.findingRenders(a),
+      // The AI's suggestion per variant (component|nodeId), only those whose differences are still the ones it judged.
+      verdicts: a ? currentVerdicts(readVerdicts(checkDir(this.dir)), a) : {},
+      ai: { verdicts: readProfile(this.s.store).aiVerdicts, claude: this.s.claude(), ...this.lastVerdictRun() },
       fixes, accepted,
       run: style ? { date: style.date ?? null, rounds: style.rounds ?? [], stopped: style.stopped ?? null, added: style.added ?? 0, removed: style.failed?.length ?? 0 } : null,
       report: existsSync(join(checkDir(this.dir), 'engine-report.json')),
@@ -685,6 +872,36 @@ export class ProjectContext {
       out[r.nodeId] = { figma: url('figma'), code: url('code'), diff: url('diff'), ...(typeof r.diff === 'number' ? { pct: r.diff } : {}) };
     }
     return out;
+  }
+
+  /**
+   * The visual check, every variant: the design, Storybook and the difference picture, its result and cause, and
+   * whether it counts as matching (matched, explained by the renderers, or accepted by a person). For Quality's
+   * Visual report tab. Paths are served under /files/p/<id>/.
+   */
+  visualReport() {
+    const dir = join(this.out, 'visual');
+    const s = readJson<{ fileKey?: string; version?: string; results?: { component: string; nodeId?: string; name: string; diff: number; cause?: string; detail?: string; verdict?: string; explained?: boolean; error?: string; figmaSize?: [number, number]; codeSize?: [number, number] }[] }>(join(dir, 'summary.json'));
+    const a = readAccuracy(this.dir);
+    const accepted = new Set((a?.findings ?? []).filter((f) => f.dimension === 'visual' && f.status === 'accepted' && f.nodeId).map((f) => f.nodeId!));
+    const base = `/files/p/${encodeURIComponent(this.id)}/visual`;
+    const results = (s?.results ?? []).map((r) => {
+      const file = r.nodeId?.replace(/[^\w-]/g, '_');
+      const url = (kind: string) => (file && existsSync(join(dir, r.component, `${file}-${kind}.png`)) ? `${base}/${encodeURIComponent(r.component)}/${file}-${kind}.png` : undefined);
+      const isAccepted = !!r.nodeId && accepted.has(r.nodeId);
+      const ok = !r.error && (r.verdict === 'match' || r.explained === true || isAccepted);
+      return {
+        component: r.component, nodeId: r.nodeId ?? null, name: r.name, diff: r.diff, cause: r.cause ?? null, detail: r.detail ?? null,
+        result: r.error ? 'error' : r.verdict === 'match' ? 'match' : isAccepted ? 'accepted' : r.explained ? 'explained' : 'differs',
+        ok, error: r.error ?? null, figmaSize: r.figmaSize ?? null, codeSize: r.codeSize ?? null,
+        figma: url('figma') ?? null, code: url('code') ?? null, diffImage: url('diff') ?? null,
+      };
+    });
+    const current = a?.figma.version;
+    return {
+      version: s?.version ?? null, outOfDate: !!(s?.version && current && s.version !== current), results,
+      report: existsSync(join(dir, 'report.html')) ? `${base}/report.html` : null,
+    };
   }
 
   /** What the fix loop's brain learned (.ds-sync/brain), and the last run's rounds. */
@@ -723,8 +940,13 @@ export class ProjectContext {
     const file = this.decisionsPath();
     const d = readJson<DecisionsFile>(file) ?? emptyDecisions();
     const sets = this.componentOfSet();
+    // A pixels or test finding can be for a component the layer check does not measure (so not in its manifest): its
+    // Figma set then comes from the component registry.
+    let registry: ReturnType<ProjectContext['registry']> | undefined;
+    const setOf = (f: { set?: string; component: string }) => f.set ?? [...sets].find(([, name]) => name === f.component)?.[0]
+      ?? (registry ??= this.registry()).find((r) => r.name === f.component)?.figma.find((x) => x.name)?.name ?? undefined;
     for (const f of open as NonNullable<(typeof found)[number]>[]) {
-      const set = f.set ?? [...sets].find(([, name]) => name === f.component)?.[0];
+      const set = setOf(f);
       if (!set) throw new HttpError(409, `The component "${f.component}" is not in the check manifest: run everything again.`);
       const sf = ((d.fixes ??= {})[set] ??= {});
       (sf.accepted ??= []).push({ finding: f.id, reason, summary: `${f.component}${f.variant ? ` › ${f.variant}` : ''}${f.layer ? ` › ${f.layer}` : ''}: ${f.property}${f.expected ? ` ${f.expected}` : ''}${f.actual ? ` → ${f.actual}` : ''}`, by, date: new Date().toISOString().slice(0, 10) });
@@ -796,3 +1018,17 @@ const CODE_JOBS = new Set(['build', 'generate', 'apply', 'tests', 'visual', 'qua
 
 /** Storybook's id for a title: "Components/Button/Button" → "components-button-button". */
 export const storyId = (title: string) => title.toLowerCase().replace(/[^a-z0-9/]+/g, '-').replace(/\//g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+
+const RESERVED_DRUPAL = new Set(['ds_sync_showcase', 'system', 'node', 'user', 'block', 'olivero', 'claro', 'stark', 'standard', 'minimal', 'drupal', 'core']);
+
+/** The Drupal site is up and has the showcase module, or a clear message why not. */
+export async function drupalReachable(site: string): Promise<string> {
+  const base = site.replace(/\/+$/, '');
+  let res: Response;
+  try { res = await fetch(`${base}/ds-sync/showcase`, { signal: AbortSignal.timeout(8000), redirect: 'follow' }); } catch {
+    throw new Error(`Nothing answers at ${base}. Start the Drupal site first (for example: vendor/bin/drush runserver 127.0.0.1:8888 in the Drupal folder), then Compare again.`);
+  }
+  if (res.status === 404) throw new Error(`${base} answers, but /ds-sync/showcase is not there. Install the theme and enable the ds_sync_showcase module (Drupal page → How to install it in Drupal), then drush cr.`);
+  if (!res.ok) throw new Error(`${base}/ds-sync/showcase answered ${res.status}. Log in is not needed for the showcase; check the Drupal site's log.`);
+  return `${base}/ds-sync/showcase answers: comparing.`;
+}

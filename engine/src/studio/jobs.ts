@@ -126,8 +126,9 @@ export class JobRunner {
       try {
         if ('task' in step) await step.task((l) => this.log(l), signal);
         else {
-          const code = await this.runCommand(step, signal);
-          if (code !== 0) error = `exit code ${code}`;
+          const tail: string[] = [];
+          const code = await this.runCommand(step, signal, tail);
+          if (code !== 0) error = failureReason(tail, code);
         }
       } catch (err) {
         error = err instanceof Error ? err.message : String(err);
@@ -147,7 +148,7 @@ export class JobRunner {
     return job;
   }
 
-  private runCommand(step: CommandStep, signal: AbortSignal): Promise<number> {
+  private runCommand(step: CommandStep, signal: AbortSignal, tail: string[] = []): Promise<number> {
     return new Promise((resolveCode) => {
       const child = this.spawn(step.cmd, step.args, {
         cwd: step.cwd,
@@ -159,15 +160,16 @@ export class JobRunner {
         detached: process.platform !== 'win32',
       });
       this.child = child;
+      const keep = (l: string) => { tail.push(l.replace(ANSI, '').trim()); if (tail.length > 40) tail.shift(); };
       const lines = (stream: NodeJS.ReadableStream | null) => {
         let rest = '';
         stream?.setEncoding('utf8');
         stream?.on('data', (chunk: string) => {
           const parts = (rest + chunk).split(/\r?\n|\r/);
           rest = parts.pop() ?? '';
-          for (const p of parts) if (p.trim()) this.log(p);
+          for (const p of parts) if (p.trim()) { this.log(p); keep(p); }
         });
-        stream?.on('end', () => { if (rest.trim()) this.log(rest); });
+        stream?.on('end', () => { if (rest.trim()) { this.log(rest); keep(rest); } });
       };
       lines(child.stdout);
       lines(child.stderr);
@@ -176,6 +178,17 @@ export class JobRunner {
       if (signal.aborted) killTree(child);
     });
   }
+}
+
+/**
+ * Why a command failed, in its own words: the last line that reads like an error (else the last line it printed),
+ * then the exit code. A failed step then says more than "exit code 1".
+ */
+export function failureReason(tail: string[], code: number): string {
+  const lines = tail.map((l) => l.trim()).filter((l) => l && !/^at\s|^\^+$|^node:internal|^[-─═=*]{3,}$/.test(l));
+  const err = [...lines].reverse().find((l) => /\b(error|failed|cannot|can't|could not|not found|no such|denied|invalid|missing|refused|timed? ?out|enoent|eacces|enfile|emfile)\b|✗|✖|×/i.test(l));
+  const why = (err ?? lines.at(-1) ?? '').replace(/^(error|ERR!?)[:\s]+/i, '').slice(0, 300);
+  return why ? `${why} (exit code ${code})` : `exit code ${code}`;
 }
 
 /** Ends a child and, on macOS and Linux, everything it started (its process group). */

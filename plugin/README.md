@@ -1,13 +1,14 @@
 # ds-sync Figma plugin
 
-Two jobs, inside Figma:
+Three jobs, inside Figma:
 
 - **Review changes** (tab **Changes**): what changed in this file since the last sync, per component, for a designer to approve or reject before it reaches code. The review goes to the ds-sync app on this computer, or into a .zip.
+- **Make components** (tab **Components**): for a file of screens with no components yet. It finds the parts the screens repeat (buttons, fields, cards…), shows them with their variants, and makes the ones you tick into real component sets on a page **Components (ds-sync)**, optionally replacing the screens' layers with instances. Then export as usual.
 - **Export** (tab **Export**): reads the design system file and saves what ds-sync needs, so ds-sync does not call the Figma REST API. It works on every Figma plan with no API limits, and includes Figma variables, which the REST API only gives on Enterprise.
 
 Why the export exists: Figma limits REST reads by plan and seat. On some plans a token can read a file only a few times a month, and a design system file needs many reads. Read through the plugin, the same file costs no API calls at all.
 
-The plugin follows Figma's light or dark theme, in Google Material 3 with the same palette as the app.
+The plugin follows Figma's light or dark theme, in Google Material 3 with Google's palette (Google blue), the same as the app.
 
 ## Install (once)
 
@@ -16,7 +17,7 @@ The plugin follows Figma's light or dark theme, in Google Material 3 with the sa
 
 ## Review changes
 
-1. **Pair (once per file).** Start the app (`npx @shivanshu.mathur/ds-sync studio`). In the app, open the project → **Project setup** → **Create pairing code**. In the plugin, **Connection**: type the code (valid 10 minutes, once). The plugin keeps the pairing in the file and its key in Figma's storage on this computer.
+1. **Pair (once per file).** Start the app (`npx @shivanshu.mathur/ds-sync studio`). In the app, open the project → **Integrations** → **Figma plugin** → **Get a code**. In the plugin, **Connection**: type the code (valid 10 minutes, once). The plugin keeps the pairing in the file and its key in Figma's storage on this computer.
 2. **Scan for changes.** The plugin reads every page, one at a time (Cancel stops it), and compares each component set and variable collection with the last sync it got from the app. Changes are grouped **New**, **Changed** and **Removed**, with the kind of change, named and coloured as in the app: Properties, Variants, Styles, Text, Description (and Values or Modes for variables). **Locate** selects the component on the canvas.
 3. **Approve or reject** each one (or Approve all). A rejection can carry a note for the app. Decisions are saved in the file, and an approval holds only while the component is what you saw: if it changes, it waits for a new decision.
 4. **Send review.** The plugin exports the file with your decisions and sends it to the app, where it becomes a change set "from the plugin". The app compares it again with its own engine (that comparison decides), keeps your decisions ("approved in Figma"), and shows what happens to each change; the plugin shows that status too ("applied to code", "rejected in the app").

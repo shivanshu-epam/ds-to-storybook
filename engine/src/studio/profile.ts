@@ -5,6 +5,10 @@
  *   name, role            written with approvals, acceptances, reverts and the jobs a person starts
  *   aiBudgetCall/Run      the most Check & fix's AI may spend per call and per run (USD)
  *   checkAi               Check & fix asks the AI for what its strategies could not close (off by default)
+ *   aiVerdicts            after each check, the AI suggests accept / fix the code / fix the design for the new
+ *                         differences (on by default; only with Claude Code, within aiBudgetRun)
+ *   aiAutoAccept          the AI accepts alone the variants it judged right whose differences are all small
+ *                         (src/ai/autoaccept.ts; on by default); the rest waits for a person
  *   checkRounds           fix rounds per Check & fix
  *   shareLearning         the engine report also holds what the brain learned (counts only). Off by default; nothing
  *                         is ever sent by ds-sync.
@@ -30,11 +34,13 @@ export interface Profile {
   aiBudgetCall: number;
   aiBudgetRun: number;
   checkAi: boolean;
+  aiVerdicts: boolean;
+  aiAutoAccept: boolean;
   checkRounds: number;
   shareLearning: boolean;
 }
 
-export const DEFAULTS = { aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, checkRounds: 3, shareLearning: false };
+export const DEFAULTS = { aiBudgetCall: 0.3, aiBudgetRun: 2, checkAi: false, aiVerdicts: true, aiAutoAccept: true, checkRounds: 3, shareLearning: false };
 
 const osUser = () => { try { return userInfo().username; } catch { return ''; } };
 
@@ -47,6 +53,8 @@ export function profileOf(get: (key: string) => string | undefined): Profile {
     aiBudgetCall: num('aiBudgetCall', DEFAULTS.aiBudgetCall),
     aiBudgetRun: num('aiBudgetRun', DEFAULTS.aiBudgetRun),
     checkAi: get('checkAi') === '1',
+    aiVerdicts: get('aiVerdicts') !== '0',
+    aiAutoAccept: get('aiAutoAccept') !== '0',
     checkRounds: Math.min(10, Math.max(1, Math.round(num('checkRounds', DEFAULTS.checkRounds)))),
     shareLearning: get('shareLearning') === '1',
   };
@@ -74,7 +82,7 @@ export function saveProfile(store: Store, b: Record<string, unknown>): void {
     if (!Number.isInteger(v) || v < 1 || v > 10) throw new Error('Fix rounds must be a whole number from 1 to 10.');
     out.push(['checkRounds', String(v)]);
   }
-  for (const k of ['checkAi', 'shareLearning'] as const) {
+  for (const k of ['checkAi', 'aiVerdicts', 'aiAutoAccept', 'shareLearning'] as const) {
     if (b[k] === undefined) continue;
     if (typeof b[k] !== 'boolean') throw new Error(`${k} must be true or false.`);
     out.push([k, b[k] ? '1' : '0']);

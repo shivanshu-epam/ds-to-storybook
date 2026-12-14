@@ -7,6 +7,7 @@ import { accuracy, accuracyMarkdown, figmaPalette, fromDifference, testFindings,
 import { deriveFixes, fixesCss } from '../src/check/fixes.ts';
 import { checkLoop } from '../src/check/loop.ts';
 import { buildCheck, type CheckManifest, type ComponentCheck, type ExpectedLayer, type ExpectedVariant } from '../src/check/manifest.ts';
+import { boundaryRoles, MEASURE } from '../src/check/style.ts';
 import { emptyDecisions, setActiveFixes, validateDecisions, activeFixes, type DecisionsFile, type StyleFix } from '../src/decisions/decisions.ts';
 import type { FigmaNode } from '../src/figma/types.ts';
 import { genericTemplate, type GenericCore } from '../src/generate/templates/generic.ts';
@@ -83,6 +84,25 @@ describe('check manifest (written by generate)', () => {
     expect(copies.map((l) => Boolean(l.rotated))).toEqual([false, false, false, false, true]);
   });
 
+  it('measures a layer of the component\'s own inside a Figma shape (Blade: an icon in a boolean "Union")', () => {
+    // icon-wrapper > Union (a boolean shape) > mainIcon (an icon instance), and a spinner the component nests. The Union
+    // and the spinner both paint themselves (only their box is checked); only the spinner is another component, whose
+    // data-layers the measurement leaves to it. Treating the Union as one too hid the icon ("not rendered").
+    const style = (extra: Partial<IRStyle> = {}): IRStyle => ({ x: 0, y: 0, width: 16, height: 16, fills: [], strokes: [], sizingH: 'FIXED', sizingV: 'FIXED', ...extra } as IRStyle);
+    const parts: IRPart[] = [
+      { path: 'icon-wrapper', parent: '', name: 'icon-wrapper', type: 'FRAME', style: style({ layoutMode: 'VERTICAL' }) },
+      { path: 'icon-wrapper/Union', parent: 'icon-wrapper', name: 'Union', type: 'BOOLEAN_OPERATION', style: style({ x: 1.33, y: 0.67, width: 13.33, height: 14.67 }) },
+      { path: 'icon-wrapper/Union/mainIcon', parent: 'icon-wrapper/Union', name: 'mainIcon', type: 'INSTANCE', style: style({ x: -1.33, y: -0.67 }) },
+      { path: 'spinner', parent: '', name: 'spinner', type: 'INSTANCE', style: style() },
+    ];
+    const set = { name: 'Button', variants: [{ nodeId: 'B:1', name: 'iconOnly=True', values: { iconOnly: 'True' }, style: style({ width: 32, layoutMode: 'HORIZONTAL' }), parts }] } as unknown as IRComponentSet;
+    const roles = ['iconWrapper', 'union', 'mainIcon', 'spinner'];
+    const c = buildCheck(set, parts.map((p, i) => ({ path: p.path, role: roles[i]! })), { rendered: new Set(roles), nested: new Set(['spinner']), axes: [] });
+    expect(c.variants[0]!.layers.find((l) => l.role === 'mainIcon')).toMatchObject({ parent: 'union', nested: true });
+    expect(c.variants[0]!.layers.find((l) => l.role === 'union')).toMatchObject({ nested: true });
+    expect(boundaryRoles(c.variants).sort()).toEqual(['mainIcon', 'spinner']);
+  });
+
   it('marks layers a variant hides', () => {
     expect(v('Size=Small, State=Enabled').layers.find((l) => l.layer === 'Box')).toMatchObject({ hidden: true });
     expect(v('Size=Large, State=Enabled').layers.find((l) => l.layer === 'Box')?.hidden).toBeUndefined();
@@ -99,6 +119,13 @@ describe('comparing what the browser measured with Figma', () => {
     expect(r.stats.layers).toBe(3);
     expect(r.stats.layersMatching).toBe(3);
     expect(r.stats.values).toBeGreaterThan(10);
+  });
+
+  it('measures a Figma shape without the stroke painted in its padding (DSAI: a 2px dotted divider drawn 4px)', () => {
+    // The generator paints a thick dashed line's stroke in padding, and takes the room back with a negative margin.
+    const painted = (pad: boolean) => tweak(exact(ev), 'box', (m) => { m.box[1] -= 1; m.box[3] += 2; if (pad) Object.assign(m.styles, { 'padding-top': '1px', 'padding-bottom': '1px' }); });
+    expect(compareVariant(ev, { nodeId: ev.nodeId, layers: painted(true) }).differences).toEqual([]);
+    expect(compareVariant(ev, { nodeId: ev.nodeId, layers: painted(false) }).differences.map((d) => `${d.role}.${d.property}`)).toEqual(['box.height']);
   });
 
   it('reports a value Figma states, with the value a fix would restate', () => {
@@ -135,11 +162,14 @@ describe('comparing what the browser measured with Figma', () => {
   ] };
   const measure = (ev2: ExpectedVariant, f: (ms: MeasuredLayer[]) => void = () => {}) => { const ms = ev2.layers.map((l) => ({ role: l.role, visible: true, box: [...l.box] as [number, number, number, number], styles: {} })); f(ms); return { nodeId: ev2.nodeId, layers: ms }; };
 
-  it('puts a small size difference down to a missing font inside a nested component, and what fills beside it', () => {
+  it('puts a small size difference down to a missing font inside a nested component, and what fills beside it: open until a loadable font loads, not measured here for a platform font', () => {
     const got = measure(row, (ms) => { Object.assign(ms[1]!, { font: 'SF Pro Text', box: [0, 0, 72, 32] }); ms[2]!.box = [72, 0, 128, 32]; });
     const ds = compareVariant(row, got).differences;
     expect(ds.map((d) => `${d.role}.${d.property}:${d.font ?? ''}`).sort()).toEqual(['button.width:SF Pro Text', 'rest.width:SF Pro Text']);
-    expect(ds.map((d) => fromDifference(d, { component: 'Row', set: 'Row', variant: 'Row', nodeId: 'R:1', values: {} }).status)).toEqual(['explained', 'explained']);
+    const as = (font: string) => ds.map((d) => { const f = fromDifference({ ...d, font }, { component: 'Row', set: 'Row', variant: 'Row', nodeId: 'R:1', values: {} }); return `${f.class}/${f.status}`; });
+    // Apple's SF Pro cannot ship with a Storybook: not measured here. A published font can be loaded: open until it is.
+    expect(as('SF Pro Text')).toEqual(['setup/unmeasured', 'setup/unmeasured']);
+    expect(as('Lato')).toEqual(['setup/open', 'setup/open']);
     // Far off: not a font.
     const far = compareVariant(row, measure(row, (ms) => { Object.assign(ms[1]!, { font: 'SF Pro Text', box: [0, 0, 160, 32] }); ms[2]!.box = [160, 0, 40, 32]; })).differences;
     expect(far.filter((d) => d.font)).toEqual([]);
@@ -262,6 +292,35 @@ describe('style fixes', () => {
     expect(r.dropped.map((d) => d.why)).toEqual([expect.stringMatching(/Figma has another value now \(16/), expect.stringMatching(/not rendered/)]);
   });
 
+  it('restate a colour Figma takes from a variable as its token (Carbon: tag colours saved as #e8daff)', () => {
+    // Each tag colour is a mode of tag-background's collections; a fix saved while every colour rendered blue holds the hex.
+    const tokens = loadTokens({ variables: {
+      Primitives: [['purple-20', 'C', '#e8daff'], ['blue-20', 'C', '#d0e2ff']],
+      Theme: [['Tag/Blue/tag-background', 'C', { White: '@Primitives:blue-20' }], ['Tag/Purple/tag-background', 'C', { White: '@Primitives:purple-20' }]],
+      'Color palette 1': [['tag-background', 'C', { Blue: '@Theme:Tag/Blue/tag-background', Purple: '@Theme:Tag/Purple/tag-background' }]],
+    } });
+    const fill = (r: number, g: number, b: number) => [{ type: 'SOLID', color: { r: r / 255, g: g / 255, b: b / 255, a: 1 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: 'VariableID:bg' } } }];
+    const colour = (name: string, i: number, rgb: [number, number, number]): FigmaNode => ({
+      id: `C:${i}`, name: `Color=${name}`, type: 'COMPONENT', layoutMode: 'HORIZONTAL', paddingLeft: 8, paddingRight: 8, paddingTop: 0, paddingBottom: 0,
+      layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'FIXED', fills: fill(...rgb), absoluteBoundingBox: bb(0, 0, 56, 24),
+      children: [{ id: `C:${i}t`, name: 'Label', type: 'TEXT', characters: 'Tag', fills: solid(0.07, 0.07, 0.07), style: { fontFamily: 'Inter', fontSize: 14, fontWeight: 400, lineHeightPx: 22 }, absoluteBoundingBox: bb(8, 1, 40, 22) }],
+    }) as FigmaNode;
+    const node = { id: 'C:0', name: 'Tag', type: 'COMPONENT_SET', componentPropertyDefinitions: { Color: { type: 'VARIANT', defaultValue: 'Blue', variantOptions: ['Blue', 'Purple'] } },
+      children: [colour('Blue', 1, [208, 226, 255]), colour('Purple', 2, [232, 218, 255])] } as FigmaNode;
+    const tagSet = buildComponentSet({ target: { id: 'C:0', archetype: 'generic', figma: { page: 'p', componentSet: { id: 'C:0', name: 'Tag' } } }, set: node, docFrames: [], componentNames: {}, resolve: () => undefined });
+    const fix: StyleFix = { layer: '', when: { Color: 'Purple' }, property: 'background-color', value: '#e8daff', figma: '#e8daff', was: '#d0e2ff', findings: ['f1'], status: 'auto', reason: '', date: '' };
+    setActiveFixes(new Map([['Tag', [fix]]]));
+    try {
+      const r = genericTemplate({ fileKey: 'F', version: '1', sets: { main: tagSet }, resolver: new TokenResolver(tokens, { 'VariableID:bg': 'Color palette 1:tag-background' }), icons: new Map() }, 'Tag', { title: 'Tag', instance: () => undefined });
+      const css = r.files.find((f) => f.path.endsWith('.module.css'))!.content;
+      const rule = css.split('\n').find((l) => l.includes('/* Figma #e8daff'))!;
+      expect(rule).toMatch(/background(-color)?: var\(--Tag-Purple-tag-background\)/);
+      expect(rule.replace(/\/\*.*\*\//, '')).not.toMatch(/#e8daff/);
+    } finally {
+      setActiveFixes(new Map());
+    }
+  });
+
   it('are checked in the decisions file: an allowed property, a layer of the set, its variant values', () => {
     const ir = { components: [set] } as never;
     const file: DecisionsFile = { version: 1, sets: {}, fixes: { Tag: { styles: [
@@ -370,14 +429,14 @@ describe('findings from the story tests and the visual check', () => {
     expect(vis.findings.map((f) => `${f.class}/${f.status}`)).toEqual(['renderer/explained', 'generator/open', 'needs-decision/open']);
   });
 
-  it('put a pixel difference down to a missing font only when it can be one: not a colour, nor a size far off', () => {
+  it('put a pixel difference down to a missing font (not measured yet: your setup, open) only when it can be one: not a colour, nor a size far off', () => {
     const style: StyleRun = { fileKey: 'F', version: '1', date: '', components: [{ name: 'Tag', set: 'Tag', variants: 4, measured: 4, fontsMissing: ['Inter'], stats: { layers: 0, layersMatching: 0, boxes: 0, boxesMatching: 0, values: 0, valuesMatching: 0 } }], findings: [] };
     const vis = visualFindings({ version: '1', results: [
       { component: 'Tag', nodeId: 'A', name: 'a', verdict: 'differs', diff: 4, cause: 'size', detail: 'Figma 92×40, Storybook 95×40' },
       { component: 'Tag', nodeId: 'B', name: 'b', verdict: 'differs', diff: 9, cause: 'size', detail: 'Figma 240×120, Storybook 240×0' },
       { component: 'Tag', nodeId: 'C', name: 'c', verdict: 'differs', diff: 9, cause: 'colour', detail: 'Figma #1677ff, Storybook #ffffff' },
     ] }, style);
-    expect(vis.findings.map((f) => `${f.class}/${f.status}`)).toEqual(['renderer/explained', 'generator/open', 'needs-decision/open']);
+    expect(vis.findings.map((f) => `${f.class}/${f.status}`)).toEqual(['setup/open', 'generator/open', 'needs-decision/open']);
   });
 });
 
@@ -401,5 +460,17 @@ describe('the accuracy account', () => {
     expect(md).toContain('**Not yet accurate**: 1 finding open');
     expect(md).toContain('| Style | spacing, corner radius, opacity, fills and text have Figma\'s values | 60 values | 60 | 2 | 0 | 1 | 1 |');
     expect(md).toContain('- Tag › (root) (Size=Large): `padding-left: 16px` (was 8px)');
+  });
+});
+
+describe('the token probe reads a length token of 0 (Ant: an input\'s paddingBlockSM)', () => {
+  const start = MEASURE.indexOf('function sentinelFor(');
+  const sentinelFor = (start < 0 ? () => undefined : new Function(`${MEASURE.slice(start, MEASURE.indexOf('\n  }\n', start) + 4)}\nreturn sentinelFor;`)()) as (v: string, i: number) => string | undefined;
+
+  it('gives it a length of its own, so a padding written with it is seen to follow it', () => {
+    expect(sentinelFor('0', 3)).toBe('9003px');
+    expect(sentinelFor('4px', 3)).toBe('9003px');
+    expect(sentinelFor('#ffffff', 1)).toBe('rgb(3, 0, 1)');
+    expect(sentinelFor('1 2', 1)).toBeUndefined();
   });
 });

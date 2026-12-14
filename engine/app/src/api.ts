@@ -56,13 +56,25 @@ export function uploadZip<T = unknown>(path: string, file: File, progress: (frac
   });
 }
 
+/** A project's picture (chosen in the app, else a render from its design), for <img>; 404 when it has none. */
+const coverSeen = new Map<string, number>();
+export const coverUrl = (id: string) => `/render/p/${encodeURIComponent(id)}/cover${coverSeen.has(id) ? `?v=${coverSeen.get(id)}` : ''}`;
+/** Sets a project's picture (PNG, JPEG, WebP or GIF, at most 4 MB), or with null goes back to the design's render. */
+export async function setCover(id: string, file: File | null): Promise<void> {
+  const r = await fetch(`/api/projects/${encodeURIComponent(id)}/cover`, { method: 'POST', headers: { 'x-ds-sync-token': token, 'content-type': file?.type || 'application/octet-stream' }, body: file ?? new Blob([]) });
+  if (!r.ok) { let m = `Could not save the picture (HTTP ${r.status})`; try { m = ((await r.json()) as { error?: string }).error ?? m; } catch { /* not JSON */ } throw new ApiError(m, r.status); }
+  coverSeen.set(id, Date.now());
+}
+
 // ---- types (as the server sends them) ----------------------------------------------------------------------------
 
 export type ProjectStatus = 'not-set-up' | 'working' | 'changes-pending' | 'failing' | 'not-generated' | 'drift' | 'in-sync';
-export interface Gate { id: string; title: string; status: string; value: string; details?: string[]; open?: string[] }
+export interface Gate { id: string; title: string; status: string; value: string; details?: string[]; open?: string[]; groups?: GateGroup[] }
+/** One kind of open item in a check, counted in full (engine/src/quality/quality.ts). */
+export interface GateGroup { kind: string; count: number; componentCount: number; components: string[]; example?: string }
 
 export interface ProjectSummary {
-  id: string; name: string; dir: string; status: ProjectStatus; fileName: string | null; components: number;
+  id: string; name: string; dir: string; status: ProjectStatus; fileName: string | null; website?: boolean; screen?: boolean; components: number;
   gates: Gate[]; failing: string[]; pending: number; drift: number;
   changeSet: ({ id: string; status: ChangeSetStatus } & Counts) | null;
   lastJob: { name: string; status: string; ended: number | null } | null;
@@ -78,10 +90,20 @@ export interface Proposal {
 export interface ExportInfo {
   file: string; fileName: string; exportedAt: string; plugin: string; size: number; variables: boolean; renders: number;
   version?: string; composed?: unknown; error?: string;
+  /** Read from a website instead of Figma. */
+  website?: {
+    url: string; pages: string[]; title?: string; scope?: string;
+    found?: { components: number; variants: number; colors: number; textStyles: number; shadows: number; icons: number };
+    named?: { by: 'rules' | 'claude'; cost?: number; summary?: string };
+    sections?: { name: string }[];
+  } | null;
+  screen?: { nodeId: string; name: string; link: string; used: { name: string; uses: number; remote: boolean }[]; newParts: string[]; aiCost: number } | null;
 }
 
 export interface ProjectState {
   version: string; cwd: string; project: { id: string; name: string; dir: string };
+  /** Whether a picture was chosen for the project in the app (otherwise its card shows a render from the design). */
+  picture?: boolean;
   config: {
     fileKey: string; export?: string; targets: { target: string; outDir: string }[]; reactDir?: string;
     files?: { id: string; role: string; fileKey: string; export?: string; exportFound: boolean }[];
@@ -89,8 +111,16 @@ export interface ProjectState {
   } | null;
   figma: { source: 'export' | 'api' | 'none'; export: ExportInfo | null };
   keys: { figma: boolean; anthropic: boolean }; claude: boolean | null;
+  /** Why the last AI run stopped (signed out, no credit), or null. */
+  aiProblem?: string | null;
+  /** Claude answered: a connection test passed, or the last AI step finished. */
+  aiReady?: boolean;
   generated: { name?: string; components: number; version?: string } | null;
   quality: { gates: Gate[] } | null; tests: unknown; visual: boolean;
+  /** Each generated package: name, version, whether npm would publish it, built, and its last release. */
+  packages?: PackageInfo[];
+  /** Files developers changed or added in the generated code, which the last build kept (per target). */
+  handEdits?: { target: string; outDir: string; date: string; edits: HandEdit[] }[];
   changes: { from: string; to: string; components: { component: string; kinds: string[]; lines: string[] }[] } | null;
   triage: { level: 'auto' | 'review' | 'breaking'; reasons: string[] } | null;
   agents: { date?: string; model?: string; results?: { mode: string; written?: boolean; typeErrors?: unknown[]; offSystem?: unknown[]; a11y?: unknown[]; look?: { verdict: string }; costUsd?: number }[] } | null;
@@ -99,6 +129,13 @@ export interface ProjectState {
   baseline: { version: string; syncedAt: string; adopted: boolean; changeSet: string | null; sets: number } | null;
   changeSet: { id: string; status: ChangeSetStatus; items: number; pending: number } | null;
   pending: number; pluginConnections: PluginConnection[]; queued: number; jobProject: string | null;
+}
+
+export interface HandEdit { path: string; kind: 'kept' | 'merged' | 'conflict' | 'added' | 'orphan'; component?: string; what: string[] }
+
+export interface PackageInfo {
+  target: string; name: string; version: string; private: boolean; built: boolean;
+  release: { version: string; date: string; changes: { kind: string; text: string; breaking?: boolean }[] } | null;
 }
 
 export interface PluginConnection { fileName: string | null; created: number; lastSeen: number | null }
@@ -148,21 +185,36 @@ export interface SyncInfo {
 }
 export interface Settings {
   name: string; seed: string; theme: 'light' | 'dark' | 'system'; version: string;
+  /** The app build the server started with (see server.ts appBuildAtStart); missing from servers older than this check. */
+  app?: string | null;
   // The profile: who you are and Check & fix's defaults (kept in ~/.ds-sync/studio.db; the CLI reads the same).
   role: string; roles?: { id: string; label: string }[];
-  aiBudgetCall: number; aiBudgetRun: number; checkAi: boolean; checkRounds: number; shareLearning: boolean;
+  aiBudgetCall: number; aiBudgetRun: number; checkAi: boolean; aiVerdicts: boolean; aiAutoAccept: boolean; checkRounds: number; shareLearning: boolean;
 }
 
 // ---- ds-sync check: the accuracy account ----------------------------------------------------------------------------
 
-export type FindingStatus = 'open' | 'fixed' | 'explained' | 'accepted';
-export type FindingClass = 'generator' | 'design' | 'renderer' | 'needs-decision';
+/** unmeasured: this computer's browser cannot compare it (text in a platform font such as Apple's SF Pro): neither a match nor open. */
+export type FindingStatus = 'open' | 'fixed' | 'explained' | 'accepted' | 'unmeasured';
+export type FindingClass = 'generator' | 'design' | 'renderer' | 'setup' | 'needs-decision';
 export interface Finding {
   id: string; dimension: string; component: string; set?: string; variant?: string; layer?: string; property: string;
   nodeId?: string; values?: Record<string, string>; copy?: number; type?: string;
   expected?: string; actual?: string; class: FindingClass; fix: 'override' | 'none'; status: FindingStatus; reason: string;
+  /** The font the browser lacks that explains it (class "setup"). */
+  font?: string;
+  /** It matches only because a fix pins a size Figma works out from the content: open until the generator gets it right. */
+  debt?: 'pinned';
 }
-export interface DimensionCount { checked: number; matching: number; fixed: number; explained: number; accepted: number; open: number; run: boolean }
+export interface Verdict { verdict: 'accept' | 'fix-code' | 'fix-figma'; confidence: number; reason: string; findings: string[]; by: string; date: string }
+/** The visual check, every variant (Quality > Visual report). */
+export interface VisualRow {
+  component: string; nodeId: string | null; name: string; diff: number; cause: string | null; detail: string | null;
+  result: 'match' | 'explained' | 'accepted' | 'differs' | 'error'; ok: boolean; error: string | null;
+  figmaSize: [number, number] | null; codeSize: [number, number] | null; figma: string | null; code: string | null; diffImage: string | null;
+}
+export interface VisualInfo { version: string | null; outOfDate: boolean; results: VisualRow[]; report: string | null }
+export interface DimensionCount { checked: number; matching: number; fixed: number; explained: number; accepted: number; open: number; unmeasured?: number; run: boolean }
 export interface StyleFixRow {
   id: string; set: string; component: string; layer: string; type?: string; when: Record<string, string>; property: string; value: string;
   figma: number | string; was?: string; findings: string[]; status: 'auto' | 'accepted' | 'rejected'; reason: string; by?: string; date: string;
@@ -173,6 +225,12 @@ export interface FindingsInfo {
   accuracy: { figma: { fileKey: string; version: string }; date: string; accurate: boolean; dimensions: Record<string, DimensionCount>; findings: Finding[]; notChecked: { name: string; reason: string }[] } | null;
   /** Per Figma variant (node id): the visual check's renders, when it ran with Figma's renders. */
   renders?: Record<string, { figma?: string; code?: string; diff?: string; pct?: number }>;
+  /** Font families the browser did not have in the last layer check. */
+  fonts?: string[];
+  /** The AI's suggestion per variant (component|nodeId), while its differences are still the ones it judged. */
+  verdicts?: Record<string, Verdict>;
+  /** Whether the AI suggests after each check, and whether Claude Code is there (null: not known yet). */
+  ai?: { verdicts: boolean; claude: boolean | null; problem?: string };
   fixes: StyleFixRow[];
   accepted: AcceptedRow[];
   run: { date: string | null; rounds: { round: number; open: number; fixable: number; added: number; removed: number }[]; stopped: string | null; added: number; removed: number } | null;

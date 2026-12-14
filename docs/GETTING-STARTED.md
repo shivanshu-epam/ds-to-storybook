@@ -48,7 +48,7 @@ cd ~/ds-sync-tool/engine && npm ci && npm run build && npm link
 
 ### Without a terminal: the ds-sync app
 
-`npx @shivanshu.mathur/ds-sync studio` opens the ds-sync app in your browser (Google Material 3; light, dark or your system's, with a colour you choose in Settings). It works in an empty folder, and it runs the same commands as the steps below, so you can skip to it and come back here for the details.
+`npx @shivanshu.mathur/ds-sync studio` opens the ds-sync app in your browser (light, dark or your system's, from the menu at the top right). It works in an empty folder, and it runs the same commands as the steps below, so you can skip to it and come back here for the details.
 
 1. **Projects.** The folder you start it in is your first project. **Add project** adds another folder (an existing design system, or an empty one). The dashboard shows each one's status, what is waiting for you, and recent activity.
 2. **Connect Figma** (project setup). Drop in the export of the ds-sync Figma plugin. The page shows where the plugin's `manifest.json` is; import it in the Figma desktop app with Plugins → Development → Import plugin from manifest. Or paste a Figma link and add a token.
@@ -163,7 +163,7 @@ Storybook opens at <http://localhost:6006> (the Web Components project uses port
 
 **All at once:** from this repository, `scripts/demo.sh <your project folder>` generates, runs the story tests, starts Storybook, runs the visual check and writes the quality report. Each step below can also run on its own.
 
-**The quality report:** `npx @shivanshu.mathur/ds-sync quality` (after the steps below, with the story tests saved by `npm run test:report` in the Storybook folder, which writes `test-results.json`). It writes the four accuracy gates as the Storybook's first page, *Introduction/Quality report*:
+**The quality report:** `npx @shivanshu.mathur/ds-sync quality` (after the steps below, with the story tests saved by `npm run test:report` in the Storybook folder, which writes `test-results.json`). It writes `QUALITY.md` with the accuracy gates, and a *Guides › Component status* page in the Storybook (each component's status, with these gates in one line each):
 - **Complete:** every Figma item is in Storybook.
 - **Works:** the story tests pass, with axe.
 - **Looks right:** every variant matches Figma or its difference has a known cause.
@@ -388,23 +388,35 @@ With `"sync": { "interpret": true }` and an `ANTHROPIC_API_KEY` repository secre
 The Web Components output has the same `AGENTS.md` and `contract.json`, plus `custom-elements.json` (the Custom Elements Manifest that editors and Storybook read). Its Storybook MCP server has the story and test tools; Storybook has no docs tools for Web Components, so agents read the two files instead.
 
 
-Both outputs are packages whose entry point is TypeScript source (`src/index.ts`), plus `tokens.css` and `tokens.json`. Use them from an app whose bundler compiles TypeScript (Vite, Next.js, Angular CLI, Vue CLI): reference the folder (for example `"my-design-system": "file:../storybook"` in the app's `package.json`, or a workspace in a monorepo), or publish it to your registry as is. ds-sync does not yet produce a precompiled library build.
+Both outputs are npm packages. **`npm run build`** in the generated folder writes what an app installs: one ES module with type definitions, `styles.css` (the tokens in every Figma mode, the page base and every component's styles), `fonts.css` (the font packages' imports) and the tokens as CSS and JSON. React (18 or later) comes from the app; the Web Components package keeps Lit as a dependency. `npm pack` builds and packs it into one `.tgz` an app can install before it is published; `npm publish` publishes it once `"private"` is set to false. Each sync from Figma that changes the API, the tokens or the design gives the package a new version (semver) and an entry in `CHANGELOG.md`.
+
+The Storybook's **Guides** say the same for developers: Introduction, Installation, How to use, Theming, For AI agents, Changelog and Component status.
 
 **React target:**
 
 ```tsx
+// once, at the root of the app
+import 'my-design-system-storybook/fonts.css';
+import 'my-design-system-storybook/styles.css';
+
 import { Button } from 'my-design-system-storybook';
-import 'my-design-system-storybook/tokens.css';
 
 <Button variant="primary" onClick={save}>Save</Button>
 ```
 
 **Web Components target** (any framework):
 
+```js
+import 'my-design-system-web-components/fonts.css';
+import 'my-design-system-web-components/styles.css';
+import 'my-design-system-web-components'; // registers every element
+```
+
 ```html
-<script type="module">import 'my-design-system-web-components';</script>
 <ds-button variant="primary">Save</ds-button>
 ```
+
+Pages without a bundler (a CMS, a static site): `npm run build:lib` writes `dist/components.js` and `dist/styles.css`, one file each with everything inside; load them with `<script type="module">` and `<link rel="stylesheet">`.
 
 - **Vue 3:** tell Vue the `ds-` tags are custom elements: `vue({ template: { compilerOptions: { isCustomElement: (t) => t.startsWith('ds-') } } })`.
 - **Angular:** add `schemas: [CUSTOM_ELEMENTS_SCHEMA]` to the component or module.

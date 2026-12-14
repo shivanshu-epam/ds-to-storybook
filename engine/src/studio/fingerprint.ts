@@ -159,3 +159,93 @@ export function changedParts(before: SetFingerprint | undefined, after: SetFinge
   const names: Record<keyof SetFingerprint['parts'], string> = { api: 'api', variants: 'variants', look: 'styles', content: 'content', docs: 'docs' };
   return (Object.keys(names) as (keyof SetFingerprint['parts'])[]).filter((k) => before.parts[k] !== after.parts[k]).map((k) => names[k]);
 }
+
+// ---- What a set looks like, as readable values: what the plugin shows as "before → now" for a changed set. -----------
+// The plugin has the same function (between the <fingerprint> markers); a test runs both on the same nodes.
+
+type SumNode = FpNode & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function sumHex(c: { r: number; g: number; b: number; a?: number }, opacity?: number): string {
+  const h = '#' + [c.r, c.g, c.b].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  const a = (c.a === undefined ? 1 : c.a) * (opacity === undefined ? 1 : opacity);
+  return a < 1 ? `${h} ${Math.round(a * 100)}%` : h;
+}
+
+function sumPaint(paints: unknown): string | undefined {
+  if (!Array.isArray(paints)) return undefined;
+  const p = paints.find((x) => x && x.visible !== false);
+  if (!p) return undefined;
+  if (p.type === 'SOLID' && p.color) return sumHex(p.color, p.opacity);
+  if (p.type === 'IMAGE') return 'image';
+  return String(p.type).toLowerCase().replace(/_/g, ' ');
+}
+
+const sumN = (n: unknown) => (typeof n === 'number' ? String(Math.round(n * 100) / 100) : undefined);
+
+/** One layer's readable values. */
+function sumLayer(n: SumNode): Record<string, string> {
+  const o: Record<string, string> = {};
+  if (n.visible === false) { o.visible = 'hidden'; return o; }
+  const b = n.absoluteBoundingBox;
+  if (b) o.size = `${sumN(b.width)} × ${sumN(b.height)}`;
+  const fill = sumPaint(n.fills); if (fill) o.fill = fill;
+  const stroke = sumPaint(n.strokes);
+  if (stroke && typeof n.strokeWeight === 'number' && n.strokeWeight > 0) o.stroke = `${stroke}, ${sumN(n.strokeWeight)} px`;
+  if (Array.isArray(n.rectangleCornerRadii)) o.radius = n.rectangleCornerRadii.map(sumN).join(' ');
+  else if (typeof n.cornerRadius === 'number' && n.cornerRadius) o.radius = sumN(n.cornerRadius)!;
+  if (n.layoutMode && n.layoutMode !== 'NONE') {
+    o.layout = String(n.layoutMode).toLowerCase();
+    o.padding = [n.paddingTop, n.paddingRight, n.paddingBottom, n.paddingLeft].map((x) => sumN(x) || '0').join(' ');
+    if (typeof n.itemSpacing === 'number') o.gap = sumN(n.itemSpacing)!;
+  }
+  if (typeof n.opacity === 'number' && n.opacity < 1) o.opacity = `${Math.round(n.opacity * 100)}%`;
+  if (Array.isArray(n.effects)) {
+    const fx = n.effects.filter((e: any) => e && e.visible !== false).map((e: any) => (e.type === 'DROP_SHADOW' || e.type === 'INNER_SHADOW') && e.offset // eslint-disable-line @typescript-eslint/no-explicit-any
+      ? `${e.type === 'INNER_SHADOW' ? 'inner ' : ''}${sumN(e.offset.x)} ${sumN(e.offset.y)} ${sumN(e.radius)} ${e.color ? sumHex(e.color) : ''}`.trim()
+      : String(e.type).toLowerCase().replace(/_/g, ' '));
+    if (fx.length) o.effects = fx.join(', ');
+  }
+  if (n.type === 'TEXT') {
+    if (typeof n.characters === 'string') o.text = n.characters.length > 60 ? n.characters.slice(0, 57) + '…' : n.characters;
+    const s = n.style;
+    if (s) o.font = `${s.fontFamily || ''} ${s.fontWeight || ''} ${sumN(s.fontSize) || ''}${s.lineHeightPx ? '/' + sumN(s.lineHeightPx) : ''}`.replace(/\s+/g, ' ').trim();
+  }
+  return o;
+}
+
+/** A set's values as "<variant> › <layer path>: <property>" → value, plus its properties and description. */
+export function summarizeSet(node: FpNode): Record<string, string> {
+  const out: Record<string, string> = {};
+  const defs = (node as SumNode).componentPropertyDefinitions as Record<string, any> | undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (defs && typeof defs === 'object') {
+    for (const k of Object.keys(defs).sort()) {
+      const d = defs[k];
+      const name = k.replace(/#[^#]*$/, '');
+      out[`Property ${name}`] = d.type === 'VARIANT' ? `${(d.variantOptions || []).join(' / ')} (default ${d.defaultValue})` : `${String(d.type).toLowerCase()}, default ${JSON.stringify(d.defaultValue)}`;
+    }
+  }
+  if (node.description) out.Description = node.description.length > 80 ? node.description.slice(0, 77) + '…' : node.description;
+  const variants = node.type === 'COMPONENT_SET' ? (node.children || []).filter((c) => c.type === 'COMPONENT') : [node];
+  for (const v of variants) {
+    const walk = (n: SumNode, path: string) => {
+      const vals = sumLayer(n);
+      for (const k of Object.keys(vals)) out[`${path}: ${k}`] = vals[k]!;
+      if (n.visible === false || n.type === 'INSTANCE') return;
+      const seen: Record<string, number> = {};
+      for (const c of (n.children || []) as SumNode[]) {
+        seen[c.name] = (seen[c.name] || 0) + 1;
+        walk(c, `${path} › ${c.name}${seen[c.name]! > 1 ? ` #${seen[c.name]}` : ''}`);
+      }
+    };
+    walk(v as SumNode, node.type === 'COMPONENT_SET' ? v.name : 'Component');
+  }
+  return out;
+}
+
+/** What differs between two summaries: before → now, per key (missing on one side: "—"). */
+export function diffSummary(before: Record<string, string>, now: Record<string, string>): { key: string; before: string; now: string }[] {
+  const keys = new Set([...Object.keys(before), ...Object.keys(now)]);
+  const out: { key: string; before: string; now: string }[] = [];
+  for (const k of keys) if (before[k] !== now[k]) out.push({ key: k, before: before[k] ?? '—', now: now[k] ?? '—' });
+  return out;
+}

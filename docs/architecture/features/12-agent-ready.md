@@ -44,7 +44,12 @@ sequenceDiagram
 
 ## In the app
 
-The **AI agents** card on Overview: *Agent-ready* once the Storybook has its guide; the `claude mcp add --transport http ds-sync <storybook>/mcp` command to copy; *View* for AGENTS.md; and *Add to my app*, which runs `agents init` on a folder the person types.
+**Integrations → Connect your coding agent to the Storybook** has:
+- the `claude mcp add --transport http <name> http://localhost:<port>/mcp` command to copy;
+- AGENTS.md;
+- **Add to my app**, which runs `agents init` on a folder the person picks.
+
+**Test it: can an agent build real screens with it?** runs `agent-test`, after an **Estimate** and within its own cap.
 
 ## Commands
 

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shivanshu-epam/ds-to-storybook/engine/schemas/website.schema.json",
+  "title": "ds-sync website reading",
+  "description": "What the read-website skill understood about a website's design system: which parts are components, and names and descriptions for them, their variants, the colours and the text styles. Names only: every value (colour, size, spacing) stays as the browser measured it.",
+  "type": "object",
+  "required": [
+    "summary",
+    "components"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "summary": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "keep",
+          "name",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "button",
+              "icon-button",
+              "link",
+              "chip",
+              "tab",
+              "badge",
+              "input",
+              "select",
+              "checkbox",
+              "radio",
+              "switch",
+              "avatar",
+              "card"
+            ]
+          },
+          "keep": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "look",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "look": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 30
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "colors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "hex",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "hex": {
+            "type": "string",
+            "maxLength": 9
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "textStyles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  }
+}

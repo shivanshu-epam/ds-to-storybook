@@ -68,13 +68,14 @@ describe('usage guidance: checking and recording drafts', () => {
     expect(validateDecisions(file).map((p) => p.message)).toEqual(['usage.whenToUse[0]: cites "R9", which is not in usage.sources.']);
   });
 
-  it('renders the Usage section with each sentence and its source kinds', () => {
+  it('renders the Usage section with each sentence, without a source tag on each (the app shows the sources)', () => {
     const { usage } = toUsageDecision(ev, draft, 'ai:test');
     const md = usageSection(usage).join('\n');
     expect(md).toContain('## Usage');
     expect(md).toContain('Draft for review (ai:test)');
-    expect(md).toContain('{"Use a button to start an action."}{" "}<small>{"(ds-sync guidance)"}</small>');
-    expect(md).toContain('<strong>{"Ghost"}</strong>: {"Use for actions in toolbars and tables."}{" "}<small>{"(Figma docs)"}</small>');
+    expect(md).toContain('<li>{"Use a button to start an action."}</li>');
+    expect(md).toContain('<strong>{"Ghost"}</strong>: {"Use for actions in toolbars and tables."}</li>');
+    expect(md).not.toMatch(/\(Figma docs\)|\(ds-sync guidance\)/);
     expect(usageSection({ ...usage, status: 'accepted' }).join('\n')).not.toContain('Draft for review');
   });
 

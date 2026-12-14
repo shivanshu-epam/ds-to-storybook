@@ -35,7 +35,9 @@ Group the open findings by who acts, with counts and two or three examples each 
 | The designer, in Figma | `design` and needs-decision findings the AI judged the design's: two variants that should match but do not, a palette that fails contrast | "Figma differs between Size=Small and Size=Large" |
 | A person, in the app (Accuracy) | needs-decision: pixel differences no layer finding explains. Accept with a reason, or fix in Figma | `visual` findings with `differs` |
 | ds-sync (the generator) | `generator` findings the strategies could not close: "Fixes restating Figma's values (…) did not change it" | Send `.ds-sync/check/engine-report.json` (no tokens or files) if the person agrees |
-| Nobody | `renderer`, explained: a font the browser lacks, anti-aliasing | Install the font to compare |
+| Nobody | `renderer`, explained: anti-aliasing, sub-pixel text | Nothing |
+| You | `setup`, open: a font the browser lacks, so the text is not measured yet | Load the font (published fonts come from npm on their own; others under "fonts" in ds-sync.config.json), then check again |
+| Nobody, unless they install it | `setup`, `unmeasured`: text in a system font no Storybook may ship (Apple's SF Pro), which this computer lacks. Neither matching nor open | To measure it, install the font on this computer (SF Pro: developer.apple.com/fonts), then check again. Never put its files in the project |
 
 When many open findings share one cause (the same layer in every variant, the same kind of difference across components), say so: one fix in Figma or one generator change closes all of them.
 

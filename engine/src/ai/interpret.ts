@@ -11,6 +11,14 @@ import type { ReviewIndexEntry, ReviewItem } from '../review/review.ts';
 
 const ENGINE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const PLUGIN_DIR = join(ENGINE, 'claude-plugin');
+/** The model of ds-sync's own Claude calls when none is given. They read a few files and answer in a schema, which
+ * Sonnet does well; the account's default (often Opus) cost twice the per-call caps on the first turn alone. */
+export const AI_MODEL = 'sonnet';
+/** Each call loads ds-sync's plugin and none of the user's MCP servers: these calls only read files, and the servers'
+ * tool lists made every call several times dearer (an AI check of Ant DS: $0.32 a call, stopped at its cap unanswered). */
+export const AI_ISOLATION = ['--strict-mcp-config'];
+/** --model and the isolation, for every ds-sync call to Claude. */
+export const aiArgs = (model?: string): string[] => ['--model', model ?? AI_MODEL, ...AI_ISOLATION];
 export const PROPOSAL_SCHEMA = join(ENGINE, 'schemas', 'proposal.schema.json');
 
 export interface Proposal {
@@ -66,7 +74,7 @@ export function claudeArgs(reviewFile: string, o: Pick<InterpretOptions, 'model'
     '--allowedTools', 'Read',
     '--permission-mode', 'dontAsk',
     '--max-turns', '8',
-    ...(o.model ? ['--model', o.model] : []),
+    ...aiArgs(o.model),
     ...(o.budget ? ['--max-budget-usd', String(o.budget)] : []),
     ...(o.extraArgs ?? []),
   ];

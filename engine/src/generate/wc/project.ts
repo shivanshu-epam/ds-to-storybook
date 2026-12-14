@@ -2,11 +2,11 @@
 import type { FoundationPage } from '../foundations.ts';
 import type { IconAsset } from '../icons.ts';
 import type { GeneratedFile } from '../templates/common.ts';
-import { TEST_REPORTER, testReporterSource, vitestConfig } from '../project.ts';
+import { baseFont } from '../fonts.ts';
+import { type Brand, FONTS_APART, managerFile, STORY_ORDER, TEST_REPORTER, testReporterSource, vitestConfig } from '../project.ts';
 
 export const WC_VERSIONS = {
   lit: '3.3.1',
-  '@fontsource-variable/inter': '5.3.0',
   storybook: '10.6.3',
   '@storybook/web-components-vite': '10.6.3',
   '@storybook/addon-docs': '10.6.3',
@@ -23,8 +23,13 @@ export const WC_VERSIONS = {
   '@types/node': '24.10.1',
 } as const;
 
+/** What `npm run build` writes (the package for apps with a bundler); `npm run build:lib` writes dist/ (no bundler). */
+export const WC_LIBRARY = { js: 'lib/index.js', types: 'lib/types/index.d.ts', css: 'lib/styles.css', fontsCss: 'lib/fonts.css', tokensCss: 'lib/tokens.css', tokensJson: 'lib/tokens.json' } as const;
+
 export interface WcProjectOptions {
   name: string;
+  /** Storybook's own frame in the design system's look (brandOf). */
+  brand?: Brand;
   figma: { fileKey: string; fileName: string };
   modes: Record<string, string[]>;
   modeAttributes: Record<string, string>;
@@ -37,7 +42,7 @@ export interface WcProjectOptions {
   foundations: FoundationPage[];
   page?: { background?: string; text?: string };
   /** Font packages the Figma file needs (package -> version) and their CSS imports. */
-  fonts?: { deps: Record<string, string>; imports: string[] };
+  fonts?: { deps: Record<string, string>; imports: string[]; /** The Storybook's own text font (see baseFont); Figma's Inter when not set. */ base?: ReturnType<typeof baseFont> };
   /** Per tag: prop -> TS type, for the React JSX typings. */
   typings: { tag: string; className: string; props: { name: string; type: string }[] }[];
 }
@@ -51,7 +56,8 @@ export const camel = (s: string) => {
 
 export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
   const v = WC_VERSIONS;
-  const deps = { ...{ lit: v.lit, '@fontsource-variable/inter': v['@fontsource-variable/inter'] }, ...(o.fonts?.deps ?? {}) };
+  const base = o.fonts?.base ?? baseFont(true);
+  const deps = { ...{ lit: v.lit }, ...base.deps, ...(o.fonts?.deps ?? {}) };
   const devDeps = Object.fromEntries(Object.entries(v).filter(([k]) => !(k in deps)));
   const toolbars = Object.entries(o.modes)
     .filter(([c]) => o.modeAttributes[c])
@@ -66,15 +72,32 @@ export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
         private: true,
         type: 'module',
         description: `Web Components (Lit) generated from the Figma file "${o.figma.fileName}" (${o.figma.fileKey}) by ds-sync. Usable from any framework.`,
-        main: 'src/index.ts',
-        exports: { '.': './src/index.ts', './tokens.css': './src/tokens/tokens.css', './tokens.json': './src/tokens/tokens.json', './dist/*': './dist/*' },
+        // npm run build (lib/): the elements as one ES module with Lit as a dependency, for apps with a bundler; npm run
+        // build:lib (dist/): one file with Lit inside, for pages without one. npm pack and npm publish build both.
+        files: ['lib', 'dist', 'README.md', 'AGENTS.md', 'contract.json', 'custom-elements.json', 'CHANGELOG.md'],
+        main: `./${WC_LIBRARY.js}`,
+        module: `./${WC_LIBRARY.js}`,
+        types: `./${WC_LIBRARY.types}`,
+        exports: {
+          '.': { types: `./${WC_LIBRARY.types}`, import: `./${WC_LIBRARY.js}` },
+          './styles.css': `./${WC_LIBRARY.css}`,
+          './fonts.css': `./${WC_LIBRARY.fontsCss}`,
+          './tokens.css': `./${WC_LIBRARY.tokensCss}`,
+          './tokens.json': `./${WC_LIBRARY.tokensJson}`,
+          './dist/*': './dist/*',
+          './source': './src/index.ts',
+        },
+        sideEffects: true,
         // The Custom Elements Manifest: editors and tools read the elements' attributes, slots and parts from it.
         customElements: 'custom-elements.json',
         scripts: {
           storybook: 'storybook dev -p 6007', 'build-storybook': 'storybook build', typecheck: 'tsc --noEmit', test: 'vitest run',
           'test:report': `vitest run --reporter=default --reporter=./${TEST_REPORTER}`,
+          // The package an app installs with a bundler (lib/): see the Installation guide.
+          build: `vite build --config vite.package.config.ts && tsc -p tsconfig.build.json && node -e "const fs=require('fs');fs.copyFileSync('src/tokens/tokens.css','${WC_LIBRARY.tokensCss}');fs.copyFileSync('src/tokens/tokens.json','${WC_LIBRARY.tokensJson}')"`,
           // One ES module with every element (Lit included) and the tokens: for pages without a bundler (Drupal, CMSs).
           'build:lib': 'vite build --config vite.lib.config.ts && node -e "require(\'fs\').copyFileSync(\'src/tokens/tokens.css\', \'dist/tokens.css\')"',
+          prepack: 'npm run build && npm run build:lib',
         },
         dependencies: deps,
         devDependencies: devDeps,
@@ -99,8 +122,39 @@ export function wcProjectFiles(o: WcProjectOptions): GeneratedFile[] {
         include: ['src', '.storybook', 'vitest.config.ts'],
       }),
     },
-    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\ndist/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
+    { path: '.gitignore', content: 'node_modules/\nstorybook-static/\ndist/\nlib/\n*.log\n# Story-test results of a local run (ds-sync quality reads them)\ntest-results.json\n' },
     { path: TEST_REPORTER, content: testReporterSource },
+    ...(o.brand ? [managerFile(o.brand)] : []),
+    {
+      path: 'vite.package.config.ts',
+      content: `// npm run build: the elements as one ES module (lib/index.js, Lit left to the app's bundler), their styles with the
+// tokens and page base in lib/styles.css, the font imports in lib/fonts.css, and type definitions in lib/types.
+import { defineConfig, type Plugin } from 'vite';
+
+${FONTS_APART}
+
+export default defineConfig({
+  plugins: [fontsApart()],
+  build: {
+    outDir: 'lib',
+    emptyOutDir: true,
+    sourcemap: true,
+    cssCodeSplit: false,
+    lib: { entry: 'src/lib.ts', formats: ['es'], fileName: () => 'index.js', cssFileName: 'styles' },
+    rollupOptions: { external: (id) => id === 'lit' || id.startsWith('lit/') || id.startsWith('@lit/') },
+  },
+});
+`,
+    },
+    {
+      path: 'tsconfig.build.json',
+      // Type definitions only (Vite writes the JavaScript).
+      content: j({
+        extends: './tsconfig.json',
+        compilerOptions: { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: 'lib/types', rootDir: 'src' },
+        include: ['src/index.ts'],
+      }),
+    },
     {
       path: 'vite.lib.config.ts',
       content: `// npm run build:lib: every custom element in one ES module (dist/components.js), and the page styles the Storybook
@@ -133,6 +187,9 @@ const config: StorybookConfig = {
   stories: ['../src/**/*.mdx', '../src/**/*.stories.ts'],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest', '@storybook/addon-mcp'],
   framework: '@storybook/web-components-vite',
+  // A design system's Storybook: no "Get started" checklist or "What's new" pop-ups for its readers.
+  core: { disableWhatsNewNotifications: true },
+  features: { sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
 };
 
 export default config;
@@ -173,6 +230,8 @@ ${toolbars.map((t) => `    ${camel(t.key)}: {
     controls: { expanded: true },
     // Accessibility violations fail the story tests (axe checks inside Shadow DOM).
     a11y: { test: 'error' },
+    // Guides first, then a website's About, Foundations, Components and the building blocks (STORY_ORDER).
+    options: { storySort: { order: ${JSON.stringify(STORY_ORDER).replace(/"/g, "'").replace(/,/g, ', ')} } },
   },
 };
 
@@ -187,12 +246,11 @@ export default preview;
     },
     {
       path: 'src/styles/base.css',
-      content: `@import '@fontsource-variable/inter';
-${(o.fonts?.imports ?? []).map((i) => `@import '${i}';\n`).join('')}@import '../tokens/tokens.css';
+      content: `${[...new Set([...base.imports, ...(o.fonts?.imports ?? [])])].map((i) => `@import '${i}';\n`).join('')}@import '../tokens/tokens.css';
 
 body {
   margin: 0;
-  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: ${base.stack};
 ${o.page?.background ? `  background: var(${o.page.background});\n` : ''}${o.page?.text ? `  color: var(${o.page.text});\n` : ''}}
 `,
     },

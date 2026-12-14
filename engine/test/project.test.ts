@@ -236,3 +236,26 @@ describe('generate: three Figma files, one Storybook', () => {
     expect(reporter).toContain("writeSync(fd, '{\"testResults\":[');");
   }, 120_000);
 });
+
+describe('one export: status and changes read the version generated from it', () => {
+  it('sees export-<hash> in the report, so status says nothing changed and changes compares with the kept IR', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ds-export-version-'));
+    writeFileSync(join(dir, 'figma-export.zip'), designZip());
+    const config = JSON.parse(JSON.stringify(buildConfig({ fileKey: 'DESIGNKEY', fileName: 'Acme', targets: ['react'], dir: 'storybook' }))) as { figma: Record<string, unknown> };
+    config.figma = { fileKey: 'DESIGNKEY', export: 'figma-export.zip' };
+    writeFileSync(join(dir, 'ds-sync.config.json'), JSON.stringify(config));
+    const cli = (...args: string[]) => spawnSync(join(ENGINE, 'node_modules', '.bin', 'tsx'), [join(ENGINE, 'src', 'cli.ts'), ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, FIGMA_TOKEN: '' } });
+
+    const gen = cli('generate');
+    expect(gen.status, gen.stderr + gen.stdout).toBe(0);
+    expect(readFileSync(join(dir, 'storybook', 'GENERATION-REPORT.md'), 'utf8')).toMatch(/version export-[0-9a-f]+/);
+
+    const status = cli('status');
+    expect(status.status, status.stderr + status.stdout).toBe(0);
+    expect(status.stdout).toMatch(/generated_version=export-[0-9a-f]+\nchanged=false/);
+
+    const changes = cli('changes');
+    expect(changes.status, changes.stderr + changes.stdout).toBe(0);
+    expect(changes.stderr + changes.stdout).not.toMatch(/no generated output to read it from/);
+  }, 120_000);
+});

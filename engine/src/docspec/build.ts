@@ -49,9 +49,10 @@ export function pickReference(refs: Reference[], behaviour: string | undefined, 
 
 /** Docs page headings that satisfy each reference section. */
 const SECTION_HEADINGS: Record<string, RegExp> = {
-  overview: /^overview$/i, preview: /^preview$/i, variants: /^variants$/i, states: /^states?$/i, accessibility: /^accessibility$/i,
+  // The page standard (docs/PRODUCTION-READY.md §3.2) names them Playground, Examples and Import.
+  overview: /^overview$/i, preview: /^(preview|playground)$/i, variants: /^(variants|examples)$/i, states: /^states?$/i, accessibility: /^accessibility$/i,
   usage: /^(usage|when to use|guidelines|best practices)/i, api: /^(properties|props|api)$/i, anatomy: /^(anatomy|composition)$/i,
-  related: /^related/i, code: /^code$/i, sizes: /^sizes?$/i, icons: /^(icons?|with icons?)$/i,
+  related: /^related/i, code: /^(code|import)$/i, sizes: /^sizes?$/i, icons: /^(icons?|with icons?)$/i,
 };
 
 interface StoryBlock { export: string; name: string; tags: string; body: string }
@@ -171,8 +172,9 @@ export function buildDocSpec(x: DocSpecInput): DocSpec {
   const sections: DocSpecSection[] = ref.sections.map((s) => {
     const re = SECTION_HEADINGS[s.id] ?? new RegExp(`^${esc(s.id)}`, 'i');
     const heading = headings.find((h) => re.test(h));
-    // A building block is a part of other components, not used on its own: usage guidance belongs to them.
-    const required = s.required && !(x.buildingBlock && s.id === 'usage');
+    // Usage guidance is its own score (Usage docs: drafted with AI, accepted by a person), not a gap in coverage; and a
+    // component with a single design has no variants to show.
+    const required = s.required && s.id !== 'usage' && !(s.id === 'variants' && variantIds.length <= 1);
     return { id: s.id, required, status: heading ? 'present' : 'missing', ...(heading ? { heading } : {}) };
   });
   for (const s of sections.filter((s) => s.required && s.status === 'missing')) gaps.push({ item: `section:${s.id}`, message: `The docs page has no "${s.id}" section (required for ${ref.title.toLowerCase()} components).` });

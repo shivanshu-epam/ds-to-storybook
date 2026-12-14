@@ -5,10 +5,12 @@
  * and the plugin gets a token for that one project. The studio's own session token is never accepted here, and a
  * plugin token never works on /api.
  */
-import { rmSync } from 'node:fs';
+import { rmSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { ingest, pluginBaseline, readBaseline } from './changesets.ts';
+import { exportFor, ingest, pluginBaseline, readBaseline } from './changesets.ts';
+import { ExportReader } from '../figma/export.ts';
+import { summarizeSet } from './fingerprint.ts';
 import { body, HttpError, send, str } from './http.ts';
 import type { ProjectContext } from './project.ts';
 import type { Store } from './store.ts';
@@ -65,6 +67,18 @@ export async function pluginRoute(req: IncomingMessage, res: ServerResponse, pat
     return out(200, { project: { id: ctx.id, name: ctx.name() }, configured: !!ctx.config(), ...pluginBaseline(ctx.ref), changeSet: open ? { id: open.id, status: open.status } : null });
   }
 
+  // A set as it was at the last sync, as readable values: the plugin compares it with what it scanned ("before → now").
+  if (req.method === 'GET' && path === '/plugin/summary') {
+    const ids = (url.searchParams.get('sets') ?? '').split(',').filter(Boolean).slice(0, 50);
+    const file = exportFor(d.store, ctx.ref, 'baseline');
+    if (!file) return out(200, { sets: {} });
+    const reader = readerFor(file);
+    const res = await reader.nodes('', ids);
+    const sets: Record<string, Record<string, string> | null> = {};
+    for (const id of ids) { const n = res.nodes[id]?.document; sets[id] = n ? summarizeSet(n as never) : null; }
+    return out(200, { sets });
+  }
+
   if (req.method === 'GET' && path === '/plugin/status') {
     const id = url.searchParams.get('changeSet') ?? '';
     const cs = d.store.changeSetById(id);
@@ -92,4 +106,12 @@ export async function pluginRoute(req: IncomingMessage, res: ServerResponse, pat
   }
 
   throw new HttpError(404, 'Not found.');
+}
+
+/** The baseline export, read once per version of the file (large exports take a moment to open). */
+let cached: { file: string; mtime: number; reader: ExportReader } | undefined;
+function readerFor(file: string): ExportReader {
+  const mtime = statSync(file).mtimeMs;
+  if (!cached || cached.file !== file || cached.mtime !== mtime) cached = { file, mtime, reader: new ExportReader(file) };
+  return cached.reader;
 }

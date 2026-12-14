@@ -40,3 +40,5 @@ Every entry has a `reason` in one or two plain sentences, and `evidence` that qu
 - No `!important`, no selectors, no semicolons in values: ds-sync writes the rule.
 - A fix applies to every variant the finding's layer is in unless its value differs by variant; ds-sync narrows it. If one fix closes several findings (the same layer in several variants), return it for each of them.
 - Fewer, surer fixes beat many guesses: a fix the measurement does not confirm is removed, and counts against this kind of fix next time.
+- Never pin a size Figma works out. A layer whose `figma.sizing` is `HUG` (sized by its content) or `FILL` (sized by the space it fills) on an axis gets no `width`/`height` in px on that axis: it would match this variant and break with a longer label or another container, and ds-sync drops it. Fix what makes the content's size differ instead (padding, gap, line height, `white-space`, `flex-shrink`, `box-sizing`), or say `unsure`.
+- Prefer the token. When the generated CSS uses `var(--…)` for a value, keep using a token; a fixed colour or length where Figma takes the value from a variable counts as a finding of its own.

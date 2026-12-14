@@ -62,19 +62,25 @@ export interface RoleDef {
   hint?: string[];
   /** Box around a nested generated component: only its size and position (the component paints itself). */
   layoutOnly?: boolean;
+  /** A native <input> in place of this Figma text (the Input pack): it fills its field, so its text does not size it. */
+  nativeInput?: boolean;
   /** A shape (boolean operation) wrapping icons: Figma paints the icons with the shape's fill, so it sets color, not a background. */
   shapeGroup?: boolean;
   /** An icon inside such a shape: it takes the shape's colour. */
   inheritColor?: boolean;
   /** Figma overlaps this layer's children (negative item spacing) in some variant: see "--ds-overlap-x/y". */
   overlap?: boolean;
+  /** An item of a layer whose children Figma overlaps and the template reorders ("order"): the first item in the DOM is
+   * not always the first drawn, so each item says per variant whether it overlaps the one before it. */
+  overlapItem?: boolean;
   /** Position among its siblings in a variant, when Figma reorders them between variants (CSS order). */
   order?: (v: IRVariant) => number | undefined;
   /**
    * A layer inside a nested component that this component restyles: the selector after the host's role
-   * (" [data-layer=…]" in React, a ::part in Web Components), and the only CSS properties it may set.
+   * (" [data-layer=…]" in React, a ::part in Web Components), and the only CSS properties it may set. self: the nested
+   * component's own root (" > *", ::part(root)), for what the placed instance changes on it (its padding, its spacing).
    */
-  inner?: { host: string; layer: string; props: string[] };
+  inner?: { host: string; layer: string; props: string[]; self?: true };
 }
 
 export interface StyleModel {
@@ -106,13 +112,32 @@ function color(r: TokenResolver, v: IRValue<string> | undefined, strong: string[
   return r.css(v.value, v.variableId, strong, weak);
 }
 
+/** A length: its token, a bound 0 too (Ant's input padding takes 0 from a variable: written 0, it would not follow it). */
 function length(r: TokenResolver, v: IRValue<number> | undefined, strong: string[], weak: string[]): string | undefined {
   if (!v) return undefined;
-  return v.value === 0 ? '0' : r.css(px(v.value), v.variableId, strong, weak);
+  if (v.value === 0) return (v.variableId && (r.exact('0', v.variableId) ?? r.exact('0px', v.variableId))) || '0';
+  return r.css(px(v.value), v.variableId, strong, weak);
 }
 
 const JUSTIFY: Record<string, string> = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', SPACE_BETWEEN: 'space-between' };
 const ALIGN: Record<string, string> = { MIN: 'flex-start', CENTER: 'center', MAX: 'flex-end', BASELINE: 'baseline' };
+/** Chromium lays text out in 64ths of a pixel: a text one step past a whole pixel is on it (see hugTextWidth). */
+const LAYOUT_STEP = 1 / 64;
+
+/**
+ * The width of a text that hugs its content, as Figma sizes its box: the text's width without the letter spacing after
+ * its last letter, rounded up to the next whole pixel ("Label" 28.4px -> 29px box). A browser adds that spacing and keeps
+ * the fraction, so a row of texts came out short (37.41px for Figma's 38) or, with Carbon's 0.32px spacing, a pixel long.
+ * The box still follows its text. Measured on 1,486 such texts of three design systems, drawn in the font Figma uses,
+ * this gives Figma's exact width for 97 to 99.6% of them; one layout step (1/64px) past a whole pixel is on it. Browsers
+ * without calc-size() (before Chromium 129) drop the declaration and keep the text's own width. Not for a native input
+ * in a text's place: that fills its field.
+ */
+function hugTextWidth(s: IRVariant['style'], role: RoleDef): string | undefined {
+  if (s.sizingH !== 'HUG' || role.nativeInput) return undefined;
+  const less = Math.round((Math.round((s.text?.letterSpacing ?? 0) * 100) / 100 + LAYOUT_STEP) * 1e6) / 1e6;
+  return `calc-size(fit-content, round(up, size ${less < 0 ? '+' : '-'} ${Math.abs(less)}px, 1px))`;
+}
 
 /** Generic rendering of one Figma node: its own paint and layout, plus how it sits in its parent. */
 function nodeDeclarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenResolver): Record<string, string> {
@@ -156,7 +181,10 @@ function nodeDeclarations(role: RoleDef, found: Found, variant: IRVariant, r: To
     }
     if (s.layoutMode) {
       if (s.primaryAlign) out['justify-content'] = JUSTIFY[s.primaryAlign] ?? 'flex-start';
-      if (s.counterAlign) out['align-items'] = ALIGN[s.counterAlign] ?? 'flex-start';
+      // Always said: Figma leaves out its default (MIN, at the start), and CSS's default is to stretch. Every layer that
+      // hugs or has a fixed size across the frame then grew to the frame's width or height (Input's label row 38px →
+      // 260px, Alert's close button 32px → 74px). A layer Figma stretches is FILL and gets align-self: stretch below.
+      out['align-items'] = ALIGN[s.counterAlign ?? 'MIN'] ?? 'flex-start';
       out['flex-wrap'] = s.wrap ? 'wrap' : 'nowrap';
     }
     if (s.clips) out.overflow = 'hidden';
@@ -189,29 +217,66 @@ function nodeDeclarations(role: RoleDef, found: Found, variant: IRVariant, r: To
   }
   // A frame that hugs its contents, whose visible children all fill it along that axis, has nothing to hug: Figma keeps
   // its last size (a date field 280px wide around a text that fills it). In CSS it would shrink to the text.
+  // The same when the variant hides every child for good (no property can show one): Carbon's tile keeps a 40px box
+  // for its hidden AI icons, and its title fills what is left. A child a property can show would be hugged again.
   const own = role.role === 'root' ? '' : found.part?.path;
-  const kids = s.layoutMode && own !== undefined ? variant.parts.filter((p) => p.parent === own && !p.hidden && !p.style.absolute) : [];
-  const hugsNothing = (axis: 'sizingH' | 'sizingV') => s[axis] === 'HUG' && kids.length > 0 && kids.every((k) => k.style[axis] === 'FILL');
+  const inFlowKids = s.layoutMode && own !== undefined ? variant.parts.filter((p) => p.parent === own && !p.style.absolute) : [];
+  const kids = inFlowKids.filter((p) => !p.hidden);
+  const hidesAll = kids.length === 0 && inFlowKids.length > 0 && inFlowKids.every((p) => !p.refs?.visible);
+  // Figma hugs a child that fills by that child's own size: what it holds, when that has a size of its own (Carbon's
+  // button follows its text, 174px for "Primary action" where the main component is 124px); a text that fills has
+  // none, nor a shape, so the frame keeps its size (the date field).
+  const ownWidth = (p: IRPart, axis: 'sizingH' | 'sizingV'): boolean => {
+    if (p.style[axis] !== 'FILL') return true;
+    if (p.type === 'INSTANCE') return Boolean(p.style.layoutMode);
+    if (!p.style.layoutMode || p.type === 'TEXT') return false;
+    return variant.parts.filter((k) => k.parent === p.path && !k.hidden && !k.style.absolute).every((k) => ownWidth(k, axis));
+  };
+  const hugsNothing = (axis: 'sizingH' | 'sizingV') => s[axis] === 'HUG' && ((kids.length > 0 && kids.every((k) => k.style[axis] === 'FILL') && !kids.every((k) => ownWidth(k, axis))) || hidesAll);
   const fixedW = s.sizingH === 'FIXED' || hugsNothing('sizingH') || (!s.sizingH && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
   const fixedH = s.sizingV === 'FIXED' || hugsNothing('sizingV') || (!s.sizingV && !s.layoutMode && type !== 'TEXT') || (!inFlow && role.role !== 'root' && type !== 'TEXT');
+  // A nested component sizes itself in the flow, unless Figma fixes its size there (a 28px slot, a 120px header): then
+  // Figma's size, as the fixer used to restate it. Hug and fill stay the nested component's own (no pinned sizes), and
+  // so does a slot Figma hides in this variant: its size is the placeholder's, not that of what a prop puts there (a
+  // list item's 20px trailing control holds a 16px check in a dropdown).
+  const nested = type === 'INSTANCE' && !!found.part?.instanceOf && !(found.part.icon || /^icons?\//i.test(found.part.instanceOf));
+  const turned = nested && inFlow && turnOf(s) === 'quarter';
+  const ownSize = (axis: 'sizingH' | 'sizingV') => !inFlow || !nested || turned || (s[axis] === 'FIXED' && !found.part?.hidden);
+  if (turned) {
+    out['justify-content'] = 'center';
+    out['align-items'] = 'center';
+  }
   if (s.sizingH === 'FILL' && inFlow) {
     if (parentRow) out.flex = '1 1 0';
+    // Held by a max width, a layer that fills across stays where the parent aligns its children (Ant's step
+    // description, at most 140px, centred in its 180px column); a stretched one would stop at the start.
+    else if (s.maxWidth) out.width = '100%';
     else out['align-self'] = 'stretch';
   } else if (pinned.w) {
     // The constraint sets the width (stretch or scale).
-  } else if (fixedW && s.width !== undefined && (!inFlow || !(type === 'INSTANCE' && found.part?.instanceOf && !(found.part.icon || /^icons?\//i.test(found.part.instanceOf))))) {
-    // A nested component sizes itself in the flow; an overlay one (a focus ring) takes Figma's size, set by its constraints.
+  } else if ((fixedW || turned) && s.width !== undefined && ownSize('sizingH')) {
+    // An overlay nested component (a focus ring) takes Figma's size, set by its constraints.
     out.width = px(s.width);
+  } else if (role.role === 'root' && s.sizingH === 'FILL') {
+    // A component that fills its parent across takes the width it is given, not its content's (Carbon's structured
+    // list, 480px in Figma, came out 402px wide around its text; a file uploader item 151px for 288px).
+    out.width = '100%';
   }
   if (s.sizingV === 'FILL' && inFlow) {
     if (!parentRow) out.flex = '1 1 0';
     else out['align-self'] = 'stretch';
   } else if (pinned.h) {
     // The constraint sets the height.
-  } else if (fixedH && s.height !== undefined && type !== 'TEXT' && (!inFlow || !(type === 'INSTANCE' && found.part?.instanceOf && !(found.part.icon || /^icons?\//i.test(found.part.instanceOf))))) {
+  } else if ((fixedH || turned) && s.height !== undefined && type !== 'TEXT' && ownSize('sizingV')) {
     out.height = px(s.height);
   }
   if (inFlow) out['flex-shrink'] = s.sizingH === 'FIXED' && parentRow ? '0' : out['flex-shrink'] ?? '1';
+  // Figma's size limits hold for every layer in auto layout, not only a frame: a nested component, a text, an icon.
+  // Blade's form label fills at most 120px beside its field; without the limit both took half the row (180px each).
+  if (s.minWidth) out['min-width'] = px(s.minWidth);
+  if (s.maxWidth) out['max-width'] = px(s.maxWidth);
+  if (s.minHeight && !(parseFloat(out['min-height'] ?? '') > s.minHeight)) out['min-height'] = px(s.minHeight);
+  if (s.maxHeight) out['max-height'] = px(s.maxHeight);
   // Thick dashed lines (see box declarations): border-box sizing must include the painted border.
   for (const [k, dim] of [['--grow-h', 'height'], ['--grow-w', 'width']] as const) {
     if (out[k] === undefined) continue;
@@ -222,9 +287,53 @@ function nodeDeclarations(role: RoleDef, found: Found, variant: IRVariant, r: To
   }
   const order = role.order?.(variant);
   if (order !== undefined) out.order = String(order);
+  if (role.overlapItem && out.margin === undefined) Object.assign(out, overlapItemMargins(found, variant));
   // Layer opacity on any layer, text included (Blade hides Amount Base's currency code with opacity 0).
   if (out.opacity === undefined && type === 'TEXT') out.opacity = s.opacity !== undefined ? String(s.opacity) : '1';
   return out;
+}
+
+/**
+ * Figma's negative spacing in a parent the template reorders ("order"): no margin on the first item Figma draws (shown,
+ * in the flow, first in Figma's order), the negative spacing on each one after it. "> * + *" would pick the first in
+ * the DOM: a tooltip's arrow drawn above its body but written after it. A hidden item gets its margin too: a component
+ * that nests this one can show it (Carbon's Toggletip shows its Link's inline text, which Figma keeps out of the way
+ * with a -1,000,000px spacing).
+ */
+function overlapItemMargins(found: Found, variant: IRVariant): Record<string, string> {
+  const part = found.part;
+  const ps = found.parentStyle;
+  if (!part || !ps?.layoutMode || part.style.absolute) return {};
+  const siblings = variant.parts.filter((p) => (p.parent ?? '') === (part.parent ?? ''));
+  const spacing = overlapOf(ps, siblings);
+  const first = !siblings.slice(0, siblings.indexOf(part)).some((p) => !p.hidden && !p.style.absolute);
+  const m = spacing < 0 && !first ? px(spacing) : '0px';
+  return { 'margin-top': ps.layoutMode === 'VERTICAL' ? m : '0px', 'margin-left': ps.layoutMode === 'HORIZONTAL' ? m : '0px' };
+}
+
+/**
+ * A nested component Figma turns a quarter or a half turn in the flow (Carbon's tooltip caret on the left or right of
+ * its body: a 44 × 6 caret drawn 6 × 44). Figma lays the turned box out; CSS lays an element out before its transform.
+ * The quarter: the box around it takes Figma's turned size and centres it (see nodeDeclarations); the turn: the
+ * nested component's own root, as the placement's own (see generateStyles).
+ */
+export function turnOf(s: IRStyle): 'quarter' | 'half' | undefined {
+  if (!s.rotation || s.absolute) return undefined;
+  const r = ((Math.round(s.rotation) % 360) + 360) % 360;
+  return r === 90 || r === 270 ? 'quarter' : r === 180 ? 'half' : undefined;
+}
+
+/**
+ * Figma's negative spacing, as far as Figma takes it: an item never starts before its frame does, so a spacing larger
+ * than the items overlaps them fully and no further (Carbon's Link stacks its two texts with -1,000,000px and hugs 27px;
+ * the same margin in CSS took the frame to 0).
+ */
+function overlapOf(frame: IRStyle, kids: IRPart[]): number {
+  const spacing = frame.itemSpacing?.value ?? 0;
+  if (spacing >= 0) return spacing;
+  const vertical = frame.layoutMode === 'VERTICAL';
+  const most = Math.max(0, ...kids.filter((k) => !k.style.absolute).map((k) => (vertical ? k.style.height : k.style.width) ?? 0));
+  return most > 0 ? Math.max(spacing, -most) : spacing;
 }
 
 function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenResolver): Record<string, string> {
@@ -243,6 +352,8 @@ function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenR
     if (t?.fontWeight) out['font-weight'] = String(t.fontWeight);
     if (t?.lineHeightPx) out['line-height'] = px(t.lineHeightPx);
     if (t?.letterSpacing) out['letter-spacing'] = px(t.letterSpacing);
+    const w = hugTextWidth(s, role);
+    if (w) out.width = w;
     return out;
   }
   if (role.kind === 'icon') {
@@ -319,13 +430,21 @@ function declarations(role: RoleDef, found: Found, variant: IRVariant, r: TokenR
   // margin on every item after the first: the template adds "> * + *" rules that read these custom properties.
   const spacing = s.itemSpacing?.value ?? 0;
   if (spacing < 0) out.gap = '0';
-  else {
+  else if (s.layoutMode && s.primaryAlign === 'SPACE_BETWEEN') {
+    // Figma's "auto" spacing: space-between spreads the items and leaves the spacing value out, so a layer that fills
+    // takes all the room (a dialog's title column 412px beside its 20px close icon, no 16px between). CSS keeps a gap
+    // as the least space between items. When the items wrap, the lines keep the spacing.
+    const gap = s.wrap ? length(r, s.itemSpacing, ['gap', 'space'], weak) : undefined;
+    out.gap = gap ? (vertical ? `0 ${gap}` : `${gap} 0`) : '0';
+  } else {
     const gap = length(r, s.itemSpacing, vertical ? ['stack', 'gap', 'space'] : ['inline', 'gap', 'space'], weak);
     if (gap) out.gap = gap;
   }
   if (role.overlap) {
-    out['--ds-overlap-x'] = spacing < 0 && !vertical ? px(spacing) : '0px';
-    out['--ds-overlap-y'] = spacing < 0 && vertical ? px(spacing) : '0px';
+    const own = role.role === 'root' ? '' : found.part?.path;
+    const overlap = own === undefined ? spacing : overlapOf(s, variant.parts.filter((p) => (p.parent ?? '') === own));
+    out['--ds-overlap-x'] = overlap < 0 && !vertical ? px(overlap) : '0px';
+    out['--ds-overlap-y'] = overlap < 0 && vertical ? px(overlap) : '0px';
   }
   if (s.layoutMode) out['flex-direction'] = s.layoutMode === 'VERTICAL' ? 'column' : 'row';
   if (role.fixedSize && s.width) out.width = px(s.width);
@@ -370,13 +489,22 @@ export function generateStyles(variants: IRVariant[], model: StyleModel, resolve
         const d = declarations(role, found, v, resolver);
         const picked = Object.fromEntries(Object.entries(d).filter(([k]) => role.inner!.props.includes(k)));
         if (role.inner.props.includes('display')) picked.display = role.display ?? 'block';
+        // Spacing the placement sets to nothing (a select cell with no right padding) is said, not left out: the nested
+        // component would keep its own.
+        for (const k of ['padding', 'gap']) if (role.inner.props.includes(k) && picked[k] === undefined) picked[k] = '0';
+        // A placement Figma turns: the nested component turns itself, at its own size (its box has the turned one).
+        if (role.inner.self && role.inner.props.includes('transform')) {
+          const turn = turnOf(found.style);
+          picked.transform = turn ? `rotate(${Math.round(found.style.rotation!)}deg)` : 'none';
+          if (turn) picked['flex-shrink'] = '0';
+        }
         return picked;
       }
       // A layer missing from a variant is hidden there. Generic layers bound to a boolean property (includeHidden)
       // are hidden too when absent: the property can show a hidden layer, but not one the variant does not have.
       if (!found) return role.presence || (role.includeHidden && role.kind === 'node') ? { display: 'none' } : {};
       // A layer hidden only because a layer around it is needs no rule of its own: that layer's presence shows or hides it.
-      if (found.part?.hidden && !found.part.hiddenByAncestor && !role.includeHidden) return role.presence ? { display: 'none' } : {};
+      if (found.part?.hidden && !found.part.hiddenByAncestor && !role.includeHidden) return role.presence ? { display: 'none', ...(role.overlapItem ? overlapItemMargins(found, v) : {}) } : {};
       const d = declarations(role, found, v, resolver);
       if (role.presence || d['flex-direction'] || role.kind === 'node') d.display = role.display ?? (d['flex-direction'] ? 'flex' : 'inline-flex');
       return d;
@@ -528,6 +656,7 @@ export function ruleSelector(model: StyleModel, role: string, axes: Record<strin
   if (innerOf) {
     // React: the nested component marks its layers with data-layer. Web Components: with part, reached through ::part.
     const base = root + where(others.map((c) => `:has(.${c.target}${c.selector})`).join('')) + ` .${innerOf.host}`;
+    if (innerOf.self) return `${base} > *, ${base} ::part(root)`;
     return `${base} [data-layer="${innerOf.layer}"], ${base} ::part(${innerOf.layer})`;
   }
   const chain = [...ancestors(rule.role)].reverse();
