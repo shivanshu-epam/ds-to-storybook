@@ -14,7 +14,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:report": "vitest run --reporter=default --reporter=./.storybook/test-report.ts"
   },
   "dependencies": {
     "react": "19.3.1",

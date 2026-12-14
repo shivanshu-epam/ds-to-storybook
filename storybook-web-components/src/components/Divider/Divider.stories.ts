@@ -19,6 +19,7 @@ import './ds-divider';
  * @summary A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.
  */
 const meta = {
+  tags: ['ds-c-Divider'],
   title: "Components/Divider/Divider",
   component: 'ds-divider',
   args: { orientation: "horizontal", styleVariant: "solid", size: "sm", state: "default", disabled: false },
@@ -56,7 +57,7 @@ export const OrientationAndState: Story = {
       if (r === "Vertical" && c === "Selected") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state="selected" ?disabled=${args.disabled}></ds-divider>`;
       if (r === "Vertical" && c === "Disabled") return html`<ds-divider orientation="vertical" style-variant=${args.styleVariant} size=${args.size} state=${args.state} ?disabled=${true}></ds-divider>`;
       return html``;
-    }),
+    }, [1,1,1,1]),
 };
 
 /** Figma Style. */

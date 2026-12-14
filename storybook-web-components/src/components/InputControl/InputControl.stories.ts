@@ -22,6 +22,7 @@ import './ds-input-control';
  * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
  */
 const meta = {
+  tags: ['ds-c-InputControl'],
   title: "Components/Form/InputControl",
   component: 'ds-input-control',
   args: { state: "default", disabled: false, value: "Enter your email" },

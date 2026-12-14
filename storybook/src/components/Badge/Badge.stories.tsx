@@ -22,6 +22,7 @@ import { Badge, type BadgeProps } from './Badge';
  * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
  */
 const meta = {
+  tags: ['ds-c-Badge'],
   title: 'Components/Badge/Badge',
   component: Badge,
   argTypes: {

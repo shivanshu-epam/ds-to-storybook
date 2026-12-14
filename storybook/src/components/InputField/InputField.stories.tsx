@@ -21,6 +21,7 @@ import { InputField, type InputFieldProps } from './InputField';
  * @summary This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive "Form" component.
  */
 const meta = {
+  tags: ['ds-c-InputField'],
   title: 'Components/Form/InputField',
   component: InputField,
   argTypes: {

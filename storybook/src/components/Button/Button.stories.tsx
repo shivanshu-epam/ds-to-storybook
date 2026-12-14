@@ -27,6 +27,7 @@ const STATE_ARGS: Record<string, Partial<ButtonProps>> = { 'Default': {}, 'Hover
  * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
  */
 const meta = {
+  tags: ['ds-c-Button'],
   title: "Components/Button/Button",
   component: Button,
   args: { variant: 'primary', size: 'sm', children: 'Button', onClick: fn() },

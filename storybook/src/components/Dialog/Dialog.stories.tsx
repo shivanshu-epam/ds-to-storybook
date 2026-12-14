@@ -24,6 +24,7 @@ import { Dialog, type DialogProps } from './Dialog';
  * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
  */
 const meta = {
+  tags: ['ds-c-Dialog'],
   title: 'Components/Dialog/Dialog',
   component: Dialog,
   // Variant stories show open, non-modal dialogs in the page.
@@ -124,6 +125,7 @@ export const TypeAndSize: Story = {
         rows={Object.keys(rows)}
         columns={Object.keys(columns)}
         cell={(row, column) => <Dialog {...args} {...rows[row]} {...columns[column]} />}
+        bleed={[16, 24, 32, 24]}
       />
     );
   },

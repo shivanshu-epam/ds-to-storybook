@@ -22,6 +22,7 @@ import './ds-list-item';
  * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
  */
 const meta = {
+  tags: ['ds-c-ListItem'],
   title: "Components/List-item/ListItem",
   component: 'ds-list-item',
   args: { type: "default", state: "default", size: "sm", disabled: false, hasLeadingControl: false, hasTrailingControl: false, headline: "List item" },

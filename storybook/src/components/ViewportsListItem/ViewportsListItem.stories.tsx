@@ -13,7 +13,7 @@ import { ViewportsListItem, type ViewportsListItemProps } from './ViewportsListI
  * @summary A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsListItem', '!dev', '!manifest'],
   title: 'Components/List-item/ViewportsListItem',
   component: ViewportsListItem,
   argTypes: {

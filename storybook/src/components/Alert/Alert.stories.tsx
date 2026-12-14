@@ -21,6 +21,7 @@ import { Alert, type AlertProps } from './Alert';
  * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
  */
 const meta = {
+  tags: ['ds-c-Alert'],
   title: 'Components/Alert/Alert',
   component: Alert,
   argTypes: {

@@ -13,7 +13,7 @@ import { ViewportsBadge, type ViewportsBadgeProps } from './ViewportsBadge';
  * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsBadge', '!dev', '!manifest'],
   title: 'Components/Badge/ViewportsBadge',
   component: ViewportsBadge,
   argTypes: {

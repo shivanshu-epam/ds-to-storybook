@@ -23,6 +23,7 @@ import './ds-badge';
  * @summary A badge is a small element that communicates a status, a count, a label or a notification on another element.
  */
 const meta = {
+  tags: ['ds-c-Badge'],
   title: "Components/Badge/Badge",
   component: 'ds-badge',
   args: { status: "success", styleVariant: "filled", type: "text", size: "sm", hasLeadingIcon: false, isDismissible: false, label: "Label" },

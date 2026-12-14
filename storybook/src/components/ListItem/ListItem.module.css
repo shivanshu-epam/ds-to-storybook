@@ -627,14 +627,869 @@
   color: var(--interactive-fg-primary-disabled);
 }
 
+.root:where([data-type="default"][data-size="sm"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="md"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="lg"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .contentContainer {
+  align-items: unset;
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="sm"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="default"][data-size="md"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="default"][data-size="lg"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .leadingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="default"][data-size="sm"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="md"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="lg"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .textColumn {
+  background: unset;
+  box-shadow: unset;
+  flex: unset;
+  flex-direction: unset;
+  flex-shrink: unset;
+  flex-wrap: unset;
+  gap: unset;
+  opacity: unset;
+  order: unset;
+  overflow: unset;
+}
+
+.root:where([data-type="default"][data-size="sm"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="default"][data-size="md"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="default"][data-size="lg"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .headline {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="default"][data-size="sm"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="default"][data-size="md"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="default"][data-size="lg"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .trailingControl {
+  background: unset;
+  box-shadow: unset;
+  flex-shrink: unset;
+  opacity: unset;
+  order: unset;
+}
+
+.root:where([data-type="menu"][data-size="sm"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="menu"][data-size="md"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="menu"][data-size="lg"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .trailingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .leadingIcon {
+  color: unset;
+  flex-shrink: unset;
+  height: unset;
+  order: unset;
+  transform: unset;
+  width: unset;
+}
+
+.root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="sm"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="md"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
+.root:where([data-type="setting"][data-size="lg"][data-state="skeleton"]) .supportingText {
+  align-self: unset;
+  color: unset;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  white-space: unset;
+}
+
 .root:where([data-type="file"][data-size="sm"][data-state="skeleton"]) .metadata {
+  color: unset;
   display: none;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  order: unset;
+  white-space: unset;
 }
 
 .root:where([data-type="file"][data-size="md"][data-state="skeleton"]) .metadata {
+  color: unset;
   display: none;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  order: unset;
+  white-space: unset;
 }
 
 .root:where([data-type="file"][data-size="lg"][data-state="skeleton"]) .metadata {
+  color: unset;
   display: none;
+  flex-shrink: unset;
+  font-family: unset;
+  font-size: unset;
+  font-weight: unset;
+  line-height: unset;
+  opacity: unset;
+  order: unset;
+  white-space: unset;
 }

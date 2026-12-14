@@ -21,6 +21,7 @@ import './ds-breadcrumb-item';
  * @summary A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.
  */
 const meta = {
+  tags: ['ds-c-BreadcrumbItem'],
   title: "Components/Breadcrumb/BreadcrumbItem",
   component: 'ds-breadcrumb-item',
   args: { type: "link", disabled: false, hasIcon: false, label: "Breadcrumb" },
@@ -63,7 +64,7 @@ export const TypeAndState: Story = {
       if (r === "Collapse" && c === "Focus") return html`<ds-breadcrumb-item type="collapse" ?disabled=${args.disabled} ?has-icon=${args.hasIcon} label=${args.label} data-force-state="focus"></ds-breadcrumb-item>`;
       if (r === "Collapse" && c === "Disabled") return html`<ds-breadcrumb-item type="collapse" ?disabled=${true} ?has-icon=${args.hasIcon} label=${args.label}></ds-breadcrumb-item>`;
       return html``;
-    }),
+    }, [3,3,3,3]),
 };
 
 /** Figma boolean properties, each switched from its default. */

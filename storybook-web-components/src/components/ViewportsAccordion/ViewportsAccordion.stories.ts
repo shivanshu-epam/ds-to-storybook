@@ -13,7 +13,7 @@ import './ds-viewports-accordion';
  * @summary An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsAccordion', '!dev', '!manifest'],
   title: "Components/Accordion/ViewportsAccordion",
   component: 'ds-viewports-accordion',
   args: { viewport: "mobile" },

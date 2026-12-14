@@ -21,6 +21,7 @@ import { PaginationDot, type PaginationDotProps } from './PaginationDot';
  * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
  */
 const meta = {
+  tags: ['ds-c-PaginationDot'],
   title: 'Components/Carousel/PaginationDot',
   component: PaginationDot,
   argTypes: {

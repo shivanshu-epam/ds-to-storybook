@@ -24,6 +24,7 @@ import './ds-button';
  * @summary A button triggers an immediate action, such as submit, confirm, open or delete.
  */
 const meta = {
+  tags: ['ds-c-Button'],
   title: "Components/Button/Button",
   component: 'ds-button',
   args: { variant: "primary", size: "sm", disabled: false, label: "Button", onClick: fn() },

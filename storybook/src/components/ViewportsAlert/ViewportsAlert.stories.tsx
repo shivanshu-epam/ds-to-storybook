@@ -13,7 +13,7 @@ import { ViewportsAlert, type ViewportsAlertProps } from './ViewportsAlert';
  * @summary An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsAlert', '!dev', '!manifest'],
   title: 'Components/Alert/ViewportsAlert',
   component: ViewportsAlert,
   argTypes: {

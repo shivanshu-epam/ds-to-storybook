@@ -23,6 +23,7 @@ import './ds-avatar-identity';
  * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
  */
 const meta = {
+  tags: ['ds-c-AvatarIdentity'],
   title: "Components/Avatar/AvatarIdentity",
   component: 'ds-avatar-identity',
   args: { state: "default", disabled: false, hasName: true, hasEmail: false, hasTrailingIcon: false, name: "Alex Johnson", email: "alex.johnson@acme.com" },

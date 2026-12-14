@@ -22,6 +22,7 @@ import './ds-nav-control';
  * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
  */
 const meta = {
+  tags: ['ds-c-NavControl'],
   title: "Components/Carousel/NavControl",
   component: 'ds-nav-control',
   args: { direction: "prev", disabled: false },
@@ -54,5 +55,5 @@ export const DirectionAndState: Story = {
       if (r === "Next" && c === "Focus") return html`<ds-nav-control direction="next" ?disabled=${args.disabled} data-force-state="focus"></ds-nav-control>`;
       if (r === "Next" && c === "Disabled") return html`<ds-nav-control direction="next" ?disabled=${true}></ds-nav-control>`;
       return html``;
-    }),
+    }, [3,3,3,3]),
 };

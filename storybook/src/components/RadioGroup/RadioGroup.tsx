@@ -52,8 +52,8 @@ export function RadioGroup({ state = 'default', horizontal = false, disabled = f
           <>
             <>
               <span className={styles.radioField} data-layer="radioField"><RadioField /></span>
-              <span className={styles.radioField} data-layer="radioField"><RadioField /></span>
-              <span className={styles.radioField} data-layer="radioField"><RadioField /></span>
+              <span className={styles.radioField} data-layer="radioField" data-copy="1"><RadioField /></span>
+              <span className={styles.radioField} data-layer="radioField" data-copy="2"><RadioField /></span>
             </>
           </>
         )}

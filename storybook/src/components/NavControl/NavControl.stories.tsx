@@ -21,6 +21,7 @@ import { NavControl, type NavControlProps } from './NavControl';
  * @summary A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.
  */
 const meta = {
+  tags: ['ds-c-NavControl'],
   title: 'Components/Carousel/NavControl',
   component: NavControl,
   argTypes: {
@@ -51,6 +52,7 @@ export const DirectionAndState: Story = {
         rows={Object.keys(rows)}
         columns={Object.keys(columns)}
         cell={(row, column) => <NavControl {...args} {...rows[row]} {...columns[column]} />}
+        bleed={[3, 3, 3, 3]}
       />
     );
   },

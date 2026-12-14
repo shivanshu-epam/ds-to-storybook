@@ -25,6 +25,7 @@ import type { DsDialog } from './ds-dialog';
  * @summary A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.
  */
 const meta = {
+  tags: ['ds-c-Dialog'],
   title: "Components/Dialog/Dialog",
   component: 'ds-dialog',
   args: { type: "confirmation", size: "small", state: "open", hasCloseButton: true, hasSecondaryAction: true, hasSubtitle: false, scrollableContent: false, titleValue: "Dialog title", subtitle: "Supporting context text", bodyContent: "Dialog body copy goes here." },

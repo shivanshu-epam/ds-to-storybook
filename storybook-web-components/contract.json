@@ -1,0 +1,2074 @@
+{
+  "$schema": "https://raw.githubusercontent.com/shivanshu-epam/ds-to-storybook/main/engine/schemas/contract.schema.json",
+  "version": "ds-sync.contract/1",
+  "mode": "generate",
+  "designSystem": {
+    "name": "Design system AI",
+    "package": "figma-design-system-web-components",
+    "figma": {
+      "fileKey": "I983NcgqSiY14YkpJbwjG8",
+      "fileName": "Design system AI",
+      "version": "2431273866592436267"
+    },
+    "generatedBy": "ds-sync 0.4.0",
+    "framework": "web-components"
+  },
+  "tokens": {
+    "css": "figma-design-system-web-components/tokens.css",
+    "json": "figma-design-system-web-components/tokens.json"
+  },
+  "components": [
+    {
+      "name": "Button",
+      "tag": "ds-button",
+      "title": "Components/Button/Button",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a button to trigger an immediate action in the current context, such as submitting a form, confirming a choice, opening something or deleting an item.",
+          "Use the button's emphasis levels to keep the most important action on a screen the easiest one to find.",
+          "Use one primary action in a context and pair it with lower-emphasis actions.",
+          "Keep every button in a group the same size."
+        ],
+        "whenNotToUse": [
+          "Do not use a button when activating it takes the user to another page or location: use a text link instead.",
+          "Do not place two primary buttons in the same context, because they read as equally important.",
+          "Do not use a button only to show or hide content inline: use a disclosure or accordion."
+        ]
+      },
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"primary\" | \"secondary\" | \"ghost\" | \"danger\"",
+          "figma": "Variant (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "type",
+          "type": "'button' | 'submit' | 'reset'"
+        },
+        {
+          "name": "leadingIcon",
+          "type": "string | undefined",
+          "figma": "Has leading icon (boolean)"
+        },
+        {
+          "name": "trailingIcon",
+          "type": "string | undefined",
+          "figma": "Has trailing icon (boolean)"
+        },
+        {
+          "name": "label",
+          "type": "string | undefined"
+        },
+        {
+          "name": "accessibleExpanded",
+          "type": "string | undefined"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "102:122"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "ViewportsButton",
+      "tag": "ds-viewports-button",
+      "title": "Components/Button/ViewportsButton",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1895:160"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "ListItem",
+      "tag": "ds-list-item",
+      "title": "Components/List-item/ListItem",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a list item for one row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
+          "Stack list items in a List container to show a vertical set of related items.",
+          "Choose the type that matches what the row represents, because each type has a fixed set of content.",
+          "To let people pick items, add a Checkbox as a leading or trailing control for multi-select lists, or a Radio for single-select lists."
+        ],
+        "whenNotToUse": [
+          "Do not use a list for data people compare across attributes: use a table.",
+          "Do not put a leading control and a leading icon in the same row: use one or the other."
+        ]
+      },
+      "props": [
+        {
+          "name": "type",
+          "type": "\"default\" | \"menu\" | \"file\" | \"setting\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"default\" | \"selected\" | \"activated\" | \"dragged\" | \"skeleton\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "hasLeadingControl",
+          "type": "boolean"
+        },
+        {
+          "name": "hasTrailingControl",
+          "type": "boolean"
+        },
+        {
+          "name": "headline",
+          "type": "string | undefined",
+          "figma": "Headline (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "520:3110"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: #ab5910 on #ffd0a7 is 3.55:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: #9ca3af on #374151 is 4.05:1"
+      ]
+    },
+    {
+      "name": "ViewportsListItem",
+      "tag": "ds-viewports-list-item",
+      "title": "Components/List-item/ViewportsListItem",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1895:5566"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): ListItem: Dark theme: #9ca3af on #374151 is 4.05:1"
+      ]
+    },
+    {
+      "name": "Checkbox",
+      "tag": "ds-checkbox",
+      "title": "Components/Checkbox/Checkbox",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a checkbox for a square control that people select or clear, on its own, as a labeled field, or as a titled group of fields.",
+          "Use it to turn one option on or off, or to let people choose any number of options from a list.",
+          "Pick the layer you need: CheckboxControl for the bare box, CheckboxField for the control with its label and messages, or CheckboxGroup for a titled group of fields.",
+          "Use CheckboxControl as the leading or trailing control of a list item in multi-select lists."
+        ],
+        "whenNotToUse": [
+          "Do not use a checkbox when people may choose only one of several options: use radio buttons.",
+          "Do not use a checkbox for a setting that applies at once: use a switch.",
+          "Do not place CheckboxControl alone where the option needs a visible label: use CheckboxField, which adds the label and value text."
+        ]
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "CheckboxControl Size"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "figma": "CheckboxField Value"
+        },
+        {
+          "name": "heading",
+          "type": "string",
+          "figma": "CheckboxField Label (Has label)"
+        },
+        {
+          "name": "checked",
+          "type": "boolean",
+          "figma": "Type=Selected"
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "figma": "Type=Indeterminate"
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "figma": "State=Invalid"
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "figma": "Type=Error-*"
+        },
+        {
+          "name": "warning",
+          "type": "string",
+          "figma": "State=Warning"
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "figma": "State=Read-Only"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "accessibleLabel",
+          "type": "string"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "178:1224",
+          "190:1205",
+          "192:1420"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #030712 is 4.16:1"
+      ]
+    },
+    {
+      "name": "ViewportsCheckbox",
+      "tag": "ds-viewports-checkbox",
+      "title": "Components/Checkbox/ViewportsCheckbox",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1895:4368"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1"
+      ]
+    },
+    {
+      "name": "Badge",
+      "tag": "ds-badge",
+      "title": "Components/Badge/Badge",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a badge to show a status, a count, a label or a notification on another element.",
+          "Use Status to show an item's state: success, warning, error, info or neutral.",
+          "Use a Numeric badge to show a count, such as unread notifications, and a Dot badge to show that something needs attention without a count.",
+          "Use a Text badge to tag an item with a short label, and make it dismissible when users should be able to remove it."
+        ],
+        "whenNotToUse": [
+          "Don't use a badge as a primary action, a button or a main navigation target: use a Button.",
+          "Don't use a badge for anything longer than a short label, a single count or one icon: no paragraphs, multiple icons or nested badges.",
+          "Don't reuse a status color for an unrelated meaning."
+        ]
+      },
+      "props": [
+        {
+          "name": "status",
+          "type": "\"success\" | \"warning\" | \"error\" | \"info\" | \"neutral\"",
+          "figma": "Status (variant)"
+        },
+        {
+          "name": "styleVariant",
+          "type": "\"filled\" | \"outlined\" | \"subtle\"",
+          "figma": "Style (variant)"
+        },
+        {
+          "name": "type",
+          "type": "\"text\" | \"dot\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "hasLeadingIcon",
+          "type": "boolean",
+          "figma": "Has leading icon (boolean)"
+        },
+        {
+          "name": "isDismissible",
+          "type": "boolean",
+          "figma": "Is dismissible (boolean)"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "figma": "Label (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "211:1961"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: text #111827 on badge colours (#374151, #1e40af, #c81e1e, #15803d) is 1.72–3.53:1"
+      ]
+    },
+    {
+      "name": "ViewportsBadge",
+      "tag": "ds-viewports-badge",
+      "title": "Components/Badge/ViewportsBadge",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:484"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Badge: Dark theme: text #111827 on badge colours (#374151, #1e40af, #c81e1e, #15803d) is 1.72–3.53:1"
+      ]
+    },
+    {
+      "name": "BreadcrumbItem",
+      "tag": "ds-breadcrumb-item",
+      "title": "Components/Breadcrumb/BreadcrumbItem",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a breadcrumb to show where the current page sits in a content hierarchy.",
+          "Use it to give one-click navigation back to each parent level.",
+          "Treat breadcrumbs as secondary navigation that sits alongside your main navigation."
+        ],
+        "whenNotToUse": [
+          "Do not use a breadcrumb as the primary navigation of the app.",
+          "Do not use breadcrumb items to start actions: use a button."
+        ]
+      },
+      "props": [
+        {
+          "name": "type",
+          "type": "\"link\" | \"current\" | \"collapse\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "hasIcon",
+          "type": "boolean",
+          "figma": "Has icon (boolean)"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "figma": "Label (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "224:1461"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "Separator",
+      "tag": "ds-separator",
+      "title": "Components/Breadcrumb/Separator",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use Separator between the items of a breadcrumb trail, as a decorative divider between one level and the next.",
+          "Place items and separators on one horizontal line, with equal spacing around each separator.",
+          "Treat the separator as decoration only: it has no states, does nothing when clicked, and keyboard focus skips it."
+        ],
+        "whenNotToUse": [
+          "Do not use Separator to separate groups of content outside a breadcrumb: use Divider.",
+          "Do not mix separator types within one trail: pick Slash or Chevron and use it for the whole trail."
+        ]
+      },
+      "props": [
+        {
+          "name": "type",
+          "type": "\"slash\" | \"chevron\"",
+          "figma": "Type (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "224:1467"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsBreadcrumb",
+      "tag": "ds-viewports-breadcrumb",
+      "title": "Components/Breadcrumb/ViewportsBreadcrumb",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:827"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): BreadcrumbItem: Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "Accordion",
+      "tag": "ds-accordion",
+      "title": "Components/Accordion/Accordion",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use an accordion to condense long content into scannable headers that users open on demand.",
+          "Use an accordion for FAQ-style content, where users pick the questions they need.",
+          "Users reveal one or more panels on demand, so content stays hidden until they open it."
+        ],
+        "whenNotToUse": [
+          "Do not use an accordion for primary navigation.",
+          "Do not put content users must read in full or need to compare in an accordion, because collapsed panels hide it.",
+          "Avoid nesting accordions; if you must, indent and limit to one level."
+        ]
+      },
+      "props": [
+        {
+          "name": "variant",
+          "type": "\"bordered\" | \"borderless\"",
+          "figma": "Style (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"small\" | \"large\" | \"medium\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "expandMode",
+          "type": "'single' | 'multiple'",
+          "figma": "Figma docs (single / multiple expand)"
+        },
+        {
+          "name": "headingLevel",
+          "type": "number",
+          "figma": "— (not in Figma)"
+        },
+        {
+          "name": "value",
+          "type": "string[]",
+          "figma": "State=Expanded"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "236:1875"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsAccordion",
+      "tag": "ds-viewports-accordion",
+      "title": "Components/Accordion/ViewportsAccordion",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:1280"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "NavControl",
+      "tag": "ds-nav-control",
+      "title": "Components/Carousel/NavControl",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use NavControl as the Prev and Next buttons of a carousel, which you assemble from NavControl, PaginationDot and AutoplayToggle around your own viewport and slides.",
+          "Use a carousel when items exceed the available space and only a subset should be visible at once.",
+          "Each NavControl advances by one slide, or by one page when several slides are in view, and the pagination updates with the slide.",
+          "In a finite carousel, show the edge control as Disabled at the first and last slide."
+        ],
+        "whenNotToUse": [
+          "Do not use a carousel, and so its NavControls, for content users need to compare side by side or read in full.",
+          "Do not hide the navigation controls unless people have another way to advance, such as pagination or swipe.",
+          "Do not nest a horizontal carousel, with its own NavControls, inside another on the same axis."
+        ]
+      },
+      "props": [
+        {
+          "name": "direction",
+          "type": "\"prev\" | \"next\"",
+          "figma": "Direction (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "241:1812"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "PaginationDot",
+      "tag": "ds-pagination-dot",
+      "title": "Components/Carousel/PaginationDot",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use PaginationDots in a carousel to show which slide is in view and how many slides there are.",
+          "Use them as one of the three parts that make up a carousel in this system, together with NavControl and AutoplayToggle, around your own viewport and slides.",
+          "Use pagination as one way to advance through the slides, alongside controls or swipe.",
+          "Use a carousel, and so its dots, only when the items exceed the available space and only some should be visible at once."
+        ],
+        "whenNotToUse": [
+          "Do not use a carousel with PaginationDots for content that users need to compare side by side or read in full.",
+          "Do not rely on dots alone to move one slide forward or back: use the Prev and Next NavControl buttons for that.",
+          "Do not hide the navigation without giving users another way to advance."
+        ]
+      },
+      "props": [],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "241:1815"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "AutoplayToggle",
+      "tag": "ds-autoplay-toggle",
+      "title": "Components/Carousel/AutoplayToggle",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use AutoplayToggle as the pause and play control in a carousel that advances on a timer.",
+          "Add it whenever a carousel autoplays: always pair autoplay with a visible, reachable pause control.",
+          "It gives users a way to stop autoplay at any time."
+        ],
+        "whenNotToUse": [
+          "Do not add AutoplayToggle to a carousel that advances only manually: use NavControl and PaginationDot for advancing.",
+          "Do not use AutoplayToggle as a general on/off setting outside a carousel: use Switch.",
+          "Do not use AutoplayToggle as the only way to move between slides: give users controls, pagination or swipe as well."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"playing\" | \"paused\"",
+          "figma": "State (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "241:1883"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsCarousel",
+      "tag": "ds-viewports-carousel",
+      "title": "Components/Carousel/ViewportsCarousel",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:82"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "AvatarIdentity",
+      "tag": "ds-avatar-identity",
+      "title": "Components/Avatar/AvatarIdentity",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use AvatarIdentity to identify someone next to their name and email.",
+          "It pairs an AvatarGlyph with a name, an optional email and an optional trailing icon, such as a chevron for a menu.",
+          "Use it for people and for entities that aren't people, such as system or bot accounts.",
+          "Use its interactive states when the avatar opens a profile card or menu."
+        ],
+        "whenNotToUse": [
+          "When you only need the avatar (image, icon or initials) with no name, use AvatarGlyph instead.",
+          "Don't use an avatar as the only way to identify a person: show their name too, which is what AvatarIdentity is for.",
+          "When the avatar is purely decorative and opens nothing, don't make it look clickable: a decorative avatar has no hover styling."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"default\" | \"selected\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "hasName",
+          "type": "boolean",
+          "figma": "Has name (boolean)"
+        },
+        {
+          "name": "hasEmail",
+          "type": "boolean",
+          "figma": "Has email (boolean)"
+        },
+        {
+          "name": "hasTrailingIcon",
+          "type": "boolean",
+          "figma": "Has trailing icon (boolean)"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "figma": "Name (text)"
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "figma": "Email (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "274:1803"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white #f9fafb on orange #e46b00 is 3.13:1; AvatarGlyph: Brand B: white #f9fafb on orange #e46b00 is 3.13:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: text #111827 on #6366f1 is 3.97:1; AvatarGlyph: Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1"
+      ]
+    },
+    {
+      "name": "AvatarGlyph",
+      "tag": "ds-avatar-glyph",
+      "title": "Components/Avatar/AvatarGlyph",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use AvatarGlyph to represent a person or entity at a glance with an image, an icon or initials.",
+          "Use it on its own when you need the avatar alone, without a name or email beside it.",
+          "Use it to represent a person with their photo or initials, or a system account, bot or non-person entity with an icon.",
+          "Use AvatarGlyph where it is static and decorative: it has no hover or interactive states, so it does not look clickable."
+        ],
+        "whenNotToUse": [
+          "Do not use AvatarGlyph alone to identify someone next to their name and email: use AvatarIdentity.",
+          "Do not use AvatarGlyph when the avatar opens a profile card or menu: use AvatarIdentity, which has hover, focus and other interactive states.",
+          "Do not rely on the avatar as the only way to identify a person: show their name too."
+        ]
+      },
+      "props": [
+        {
+          "name": "type",
+          "type": "\"text\" | \"icon\" | \"image\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "color",
+          "type": "\"1\" | \"2\" | \"3\" | \"4\" | \"5\"",
+          "figma": "Color (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "Size (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "276:1716"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white #f9fafb on orange #e46b00 is 3.13:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1"
+      ]
+    },
+    {
+      "name": "ViewportsAvatar",
+      "tag": "ds-viewports-avatar",
+      "title": "Components/Avatar/ViewportsAvatar",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1897:122"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): AvatarGlyph: Brand B: white #f9fafb on orange #e46b00 is 3.13:1; AvatarIdentity: Brand B: white #f9fafb on orange #e46b00 is 3.13:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): AvatarGlyph: Dark theme: text #111827 on avatar colours (#1e40af, #b91c1c, #15803d, #b45309) is 2.03–3.53:1; AvatarIdentity: Dark theme: text #111827 on #6366f1 is 3.97:1"
+      ]
+    },
+    {
+      "name": "Alert",
+      "tag": "ds-alert",
+      "title": "Components/Alert/Alert",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use an alert to show a short, sentiment-coded message inline on the page.",
+          "Use an alert to give feedback inline, for example the result of an action or a change in status.",
+          "Add an action when the person can respond to the message, and a close button when they can dismiss it."
+        ],
+        "whenNotToUse": [
+          "Do not use an alert for an urgent message that must interrupt the page: use a Dialog, because alerts stay inline.",
+          "Do not use an alert for information that belongs in the page content, and do not show several alerts for one event.",
+          "Do not put a large primary button in an alert: use a Ghost, Sm Button for the action."
+        ]
+      },
+      "props": [
+        {
+          "name": "sentiment",
+          "type": "\"danger\" | \"neutral\" | \"info\" | \"success\" | \"warning\"",
+          "figma": "Sentiment (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"with-action-close\" | \"default\" | \"with-action\" | \"with-close\"",
+          "figma": "State (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "516:2837"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "ViewportsAlert",
+      "tag": "ds-viewports-alert",
+      "title": "Components/Alert/ViewportsAlert",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1897:928"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Alert: Brand B orange #e46b00 text on #f3f4f6 is 2.98:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "Dialog",
+      "tag": "ds-dialog",
+      "title": "Components/Dialog/Dialog",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a dialog to focus the user on exactly one task or decision; it blocks the page until that is resolved.",
+          "Use it to get an immediate response the user needs to continue something they just started.",
+          "Use it to notify the user of urgent information tied to their current work.",
+          "Use it to confirm a decision, especially a destructive or irreversible one."
+        ],
+        "whenNotToUse": [
+          "Do not use a dialog for information that isn't urgent: use an inline Alert instead.",
+          "Do not use a dialog for tasks users repeat often, or when even the largest size isn't enough room: let them complete it on the page, or use a full page.",
+          "Do not open a dialog from inside another dialog."
+        ]
+      },
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "figma": "—"
+        },
+        {
+          "name": "modal",
+          "type": "boolean",
+          "figma": "—"
+        },
+        {
+          "name": "type",
+          "type": "\"confirmation\" | \"alert\" | \"form\" | \"full-screen\" | \"side-drawer\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"small\" | \"medium\" | \"large\" | \"full\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"open\" | \"loading\" | \"error\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "hasCloseButton",
+          "type": "boolean",
+          "figma": "Has close button (boolean)"
+        },
+        {
+          "name": "hasSecondaryAction",
+          "type": "boolean",
+          "figma": "Has secondary action (boolean)"
+        },
+        {
+          "name": "hasSubtitle",
+          "type": "boolean",
+          "figma": "Has subtitle (boolean)"
+        },
+        {
+          "name": "scrollableContent",
+          "type": "boolean",
+          "figma": "Scrollable content (boolean)"
+        },
+        {
+          "name": "titleValue",
+          "type": "string"
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "figma": "Subtitle (text)"
+        },
+        {
+          "name": "bodyContent",
+          "type": "string",
+          "figma": "Body content (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "348:627"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1; Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "ViewportsDialog",
+      "tag": "ds-viewports-dialog",
+      "title": "Components/Dialog/ViewportsDialog",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1897:1797"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Dialog: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Dialog: Dark theme: grey #6b7280 text on #111827 is 3.66:1"
+      ]
+    },
+    {
+      "name": "RadioControl",
+      "tag": "ds-radio-control",
+      "title": "Components/Radio/RadioControl",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a radio button to let users pick exactly one option from a set.",
+          "Use RadioControl, the circle alone with no label, when another component supplies the option's text, such as a list item in a single-select list.",
+          "Keep the options to a small set that users can see all at once."
+        ],
+        "whenNotToUse": [
+          "Do not use RadioControl when users may choose more than one option: use Checkbox.",
+          "Do not use RadioControl on its own for a labeled option: use RadioField, which adds the value text and an optional error or warning row, and wrap the fields in a RadioGroup with a group label.",
+          "Do not use radio buttons for a long list of options: use a select."
+        ]
+      },
+      "props": [
+        {
+          "name": "checked",
+          "type": "boolean",
+          "figma": "Selected (variant)"
+        },
+        {
+          "name": "name",
+          "type": "string | undefined"
+        },
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "accessibleLabel",
+          "type": "string | undefined"
+        },
+        {
+          "name": "state",
+          "type": "\"skeleton\" | \"invalid\" | \"warning\" | \"default\" | \"read-only\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "521:2681"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "RadioField",
+      "tag": "ds-radio-field",
+      "title": "Components/Radio/RadioField",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a RadioField when users must pick exactly one option from a set, and each option needs its own value text.",
+          "Place RadioFields inside a RadioGroup, because selecting one radio clears the others in its group.",
+          "Use a RadioField when an option needs an error or warning message shown with a status icon, through its Invalid and Warning states.",
+          "Keep the set small enough that every option is visible at once."
+        ],
+        "whenNotToUse": [
+          "Do not use a RadioField when users may choose several options: use a Checkbox, the equivalent control for multi-select lists.",
+          "Do not use a RadioField when you need only the circle with no label: use RadioControl.",
+          "Do not use radio buttons for a long list of options: use a select."
+        ]
+      },
+      "props": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "figma": "value (text layer)"
+        },
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "figma": "—"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "figma": "—"
+        },
+        {
+          "name": "checked",
+          "type": "boolean",
+          "figma": "—"
+        },
+        {
+          "name": "state",
+          "type": "\"invalid\" | \"warning\" | \"skeleton\" | \"default\" | \"read-only\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "position",
+          "type": "\"left\" | \"right\"",
+          "figma": "Position (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "522:125"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "RadioGroup",
+      "tag": "ds-radio-group",
+      "title": "Components/Radio/RadioGroup",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a RadioGroup when users must pick exactly one option from a set, shown as a titled group.",
+          "A RadioGroup puts a group label above its RadioFields, so selecting one option clears the others in the group.",
+          "Use it for a small set of options that are all visible at once.",
+          "Use the Read-Only state to show a choice that was already made; it always has one option selected."
+        ],
+        "whenNotToUse": [
+          "Do not use a RadioGroup when users can choose more than one option: use a Checkbox.",
+          "Do not use a RadioGroup for a long list of options: use a select.",
+          "For a single labeled option, use RadioField, or RadioControl for the circle alone; for single-select lists, use a list item with a RadioControl."
+        ]
+      },
+      "props": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "figma": "group-label (text layer)"
+        },
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "figma": "—"
+        },
+        {
+          "name": "value",
+          "type": "string | undefined",
+          "figma": "—"
+        },
+        {
+          "name": "state",
+          "type": "\"invalid\" | \"warning\" | \"default\" | \"read-only\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "figma": "Horizontal (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "529:749"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsRadio",
+      "tag": "ds-viewports-radio",
+      "title": "Components/Radio/ViewportsRadio",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1897:2646"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsDropdown",
+      "tag": "ds-viewports-dropdown",
+      "title": "Components/Dropdown/ViewportsDropdown",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1897:3885"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Dropdown: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); DropdownMenu: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dropdown: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); ListItem: Dark theme: #9ca3af on #374151 is 4.05:1"
+      ]
+    },
+    {
+      "name": "DropdownTrigger",
+      "tag": "ds-dropdown-trigger",
+      "title": "Components/Dropdown/DropdownTrigger",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use DropdownTrigger as the field of a dropdown, the select control that opens a menu of options.",
+          "The trigger shows the selected option, or placeholder text when nothing is selected.",
+          "Pair it with DropdownMenu for the option list, or use Dropdown, which combines the trigger and the menu.",
+          "Use a dropdown when people choose one option from a list that is too long to show all at once."
+        ],
+        "whenNotToUse": [
+          "Do not use a dropdown for two to five options that fit on screen: use radio buttons.",
+          "Do not use a dropdown to start actions: use a menu.",
+          "When you need the field and its open option list together, use Dropdown instead of placing DropdownTrigger on its own."
+        ]
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "\"small\" | \"medium\" | \"large\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"default\" | \"error\" | \"read-only\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "figma": "Expanded (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "figma": "Clearable (boolean)"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "figma": "Value (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "396:1799"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "DropdownMenu",
+      "tag": "ds-dropdown-menu",
+      "title": "Components/Dropdown/DropdownMenu",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use DropdownMenu as the option list of a dropdown, which is a select control: a trigger field that opens a menu of options.",
+          "Use it with DropdownTrigger, or use Dropdown, which puts the trigger and the menu together and shows them collapsed or expanded.",
+          "Turn on Show Search to add a search row at the top of the menu.",
+          "Turn on Grouped to show options under a group label."
+        ],
+        "whenNotToUse": [
+          "If you need the whole select control, use Dropdown instead of DropdownMenu by itself."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"default\" | \"loading\" | \"empty\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "activeItem",
+          "type": "number"
+        },
+        {
+          "name": "hasItems",
+          "type": "boolean"
+        },
+        {
+          "name": "showSearch",
+          "type": "boolean",
+          "figma": "Show Search (boolean)"
+        },
+        {
+          "name": "grouped",
+          "type": "boolean",
+          "figma": "Grouped (boolean)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "400:1970"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): ListItem: Dark theme: #9ca3af on #374151 is 4.05:1"
+      ]
+    },
+    {
+      "name": "Dropdown",
+      "tag": "ds-dropdown",
+      "title": "Components/Dropdown/Dropdown",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a dropdown as a select control: a trigger field that opens a menu of options to choose from.",
+          "Use it when there is not room to show all the options at once.",
+          "When the list needs it, compose the trigger and menu with group labels, a search row at the top of the menu, or a clear icon in the trigger."
+        ],
+        "whenNotToUse": [
+          "Do not use Dropdown when you need only the option list without a trigger field: use DropdownMenu.",
+          "Do not use Dropdown to offer a list of actions: it is a select control for choosing an option."
+        ]
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "\"small\" | \"medium\" | \"large\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"collapsed\" | \"expanded\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "accessibleLabel",
+          "type": "string | undefined"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "401:2471"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); DropdownMenu: Brand B: #ab5910 on #ffd0a7 is 3.55:1 (needs 4.5:1); ListItem: Brand B: #ab5910 on #ffd0a7 is 3.55:1",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); ListItem: Dark theme: #9ca3af on #374151 is 4.05:1"
+      ]
+    },
+    {
+      "name": "ViewportsForm",
+      "tag": "ds-viewports-form",
+      "title": "Components/Form/ViewportsForm",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1898:622"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); Form: Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Form: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "InputControl",
+      "tag": "ds-input-control",
+      "title": "Components/Form/InputControl",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use InputControl as the bare field, without a label, helper or validation message row.",
+          "Use it for short free-form text such as a name or a search term.",
+          "Use InputControl as the building block inside InputField, which adds the label, helper and validation message."
+        ],
+        "whenNotToUse": [
+          "Do not place a bare InputControl in a form where the field needs a visible label, helper or validation message: use InputField.",
+          "Do not use InputControl for long text: use a text area.",
+          "Do not use InputControl when the answer is one of a known set of options: use a select or radio buttons."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"default\" | \"filled\" | \"read-only\" | \"error\" | \"success\" | \"state9\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "value",
+          "type": "string | undefined",
+          "figma": "Value (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "427:2001"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "InputField",
+      "tag": "ds-input-field",
+      "title": "Components/Form/InputField",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use InputField when a field needs a label, helper text or a validation message around the bare input.",
+          "Use InputField for the field rows of a form, grouped in multi-column rows such as first and last name or city, state and zip, or full width such as country.",
+          "Use it for short free-form text such as a name or an email address, with a visible label."
+        ],
+        "whenNotToUse": [
+          "Do not use InputField when you need only the bare field without a label or message row: use InputControl.",
+          "Do not use InputField for long text: use a text area.",
+          "Do not use InputField when the answer is one of a known set of options: use a select or radio buttons."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"default\" | \"invalid\" | \"success\" | \"read-only\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "figma": "Required (boolean)"
+        },
+        {
+          "name": "helperMessage",
+          "type": "boolean",
+          "figma": "Helper Message (boolean)"
+        },
+        {
+          "name": "labelText",
+          "type": "string",
+          "figma": "Label/Text (text)"
+        },
+        {
+          "name": "valueText",
+          "type": "string | undefined",
+          "figma": "Value/Text (text)"
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "figma": "Helper/Text (text)"
+        },
+        {
+          "name": "errorText",
+          "type": "string",
+          "figma": "Error/Text (text)"
+        },
+        {
+          "name": "successText",
+          "type": "string",
+          "figma": "Success/Text (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "428:2042"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "Form",
+      "tag": "ds-form",
+      "title": "Components/Form/Form",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use Form as the page-level wrapper that composes several InputField rows under a heading, with Cancel and Submit actions.",
+          "Give each group of fields a section heading that labels the group, such as \"Shipping address\".",
+          "Arrange related fields in multi-column rows (first and last name; city, state and zip), and give a field like country the full width.",
+          "End the form with its actions: a secondary Button and a primary Button."
+        ],
+        "whenNotToUse": [
+          "Do not use Form for a single labelled field: use InputField, which adds a label, helper text and a validation message row to the field.",
+          "Do not use Form when you only need the bare field: use InputControl."
+        ]
+      },
+      "props": [
+        {
+          "name": "state",
+          "type": "\"default\" | \"submitting\" | \"success\" | \"error\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "435:8"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Brand B: white text on orange #e46b00 is 3.28:1 (needs 4.5:1); Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; Checkbox: Dark theme: grey #6b7280 text on #030712 is 4.16:1; DropdownTrigger: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputControl: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1); InputField: Dark theme: grey #6b7280 text on #111827 is 3.66:1 (needs 4.5:1)"
+      ]
+    },
+    {
+      "name": "Divider",
+      "tag": "ds-divider",
+      "title": "Components/Divider/Divider",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a divider to draw a rule line that separates groups of content.",
+          "Inside a List Item or Tabs, you can use a divider with State=Selected or Focused to draw a heavier, tinted line next to the active row or tab."
+        ],
+        "whenNotToUse": [
+          "Do not use a divider where spacing alone already separates the content.",
+          "Do not use a divider as something people click or interact with: its State is a visual signal that you set, not a response to the user."
+        ]
+      },
+      "props": [
+        {
+          "name": "orientation",
+          "type": "\"horizontal\" | \"vertical\"",
+          "figma": "Orientation (variant)"
+        },
+        {
+          "name": "styleVariant",
+          "type": "\"solid\" | \"dotted\" | \"dash\"",
+          "figma": "Style (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"default\" | \"selected\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "697:1083"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsDivider",
+      "tag": "ds-viewports-divider",
+      "title": "Components/Divider/ViewportsDivider",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:183"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "DatePicker",
+      "tag": "ds-date-picker",
+      "title": "Components/Date Picker/DatePicker",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a date picker to choose a single date, a date range, or a date with a time, from one component.",
+          "Use the presets side list when people often pick common periods such as Today, Yesterday, Last 7 or 30 days, or This or Last month.",
+          "Use it when a selection should take effect only after people confirm it, since the footer's Clear, Cancel and Apply actions keep a stray click from committing a half-made range."
+        ],
+        "whenNotToUse": [
+          "Do not use a date picker to choose one option from a list of values that are not dates: use DropdownTrigger.",
+          "Do not use a date picker to start actions: use a menu."
+        ]
+      },
+      "props": [
+        {
+          "name": "type",
+          "type": "\"single\" | \"range\" | \"date-time\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"default\" | \"filled\" | \"read-only\" | \"error\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "showCalendar",
+          "type": "boolean",
+          "figma": "Show Calendar (boolean)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "660:4998"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue (accessibility checks report instead of failing): Calendar: days outside the month are grey #a0a3a9 on white, 2.52:1 (needs 4.5:1). Found when the calendar first rendered (Figma version 2428732843115385083); accepted until the designers adjust the colour. Dark theme: grey #6b7280 text on #030712 is 4.16:1; project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); theme=dark: Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour"
+      ]
+    },
+    {
+      "name": "ViewportsDatePicker",
+      "tag": "ds-viewports-date-picker",
+      "title": "Components/Date Picker/ViewportsDatePicker",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1898:2113"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue (accessibility checks report instead of failing): project=project-b: Button: Brand B orange #e46b00 with white text is 3.28:1 (needs 4.5:1); Brand B orange #e46b00 on light grey #f9fafb is 3.13:1 (needs 4.5:1); theme=dark: Button: Dark theme: white text on brand #6366f1 is 4.46:1 (needs 4.5:1). New in Figma version 2428732843115385083; accepted until the designers adjust the colour; DatePicker: Calendar: days outside the month are grey #a0a3a9 on white, 2.52:1 (needs 4.5:1). Found when the calendar first rendered (Figma version 2428732843115385083); accepted until the designers adjust the colour. Dark theme: grey #6b7280 text on #030712 is 4.16:1"
+      ]
+    },
+    {
+      "name": "Switch",
+      "tag": "ds-switch",
+      "title": "Components/Switch/Switch",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use a switch for a two-state setting whose change applies the instant it is toggled.",
+          "Use the Medium size for general use and the Small size in dense contexts."
+        ],
+        "whenNotToUse": [
+          "Do not use a switch for a selection that is confirmed later, such as on form submit: use a checkbox."
+        ]
+      },
+      "props": [
+        {
+          "name": "checked",
+          "type": "boolean",
+          "figma": "Value (variant)"
+        },
+        {
+          "name": "accessibleLabel",
+          "type": "string | undefined"
+        },
+        {
+          "name": "name",
+          "type": "string | undefined"
+        },
+        {
+          "name": "value",
+          "type": "string"
+        },
+        {
+          "name": "interaction",
+          "type": "\"default\" | \"loading\"",
+          "figma": "Interaction (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"medium\" | \"small\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "showInnerContent",
+          "type": "boolean",
+          "figma": "Show Inner Content (boolean)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "723:3038"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "ViewportsSwitch",
+      "tag": "ds-viewports-switch",
+      "title": "Components/Switch/ViewportsSwitch",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1896:279"
+        ]
+      },
+      "complete": false
+    },
+    {
+      "name": "Input",
+      "tag": "ds-input",
+      "title": "Components/Input/Input",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": false,
+      "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",
+      "usage": {
+        "status": "accepted",
+        "whenToUse": [
+          "Use an input for typed content in a single-line or multi-line field.",
+          "Use it for short free-form text such as a name or a search term.",
+          "Always pair the field with a persistent label, and mark it with the required indicator when the field is required.",
+          "Add helper text below the field when people need supporting information or a validation message."
+        ],
+        "whenNotToUse": [
+          "Do not use an input when the answer is one of a known set of options: use a select or radio buttons.",
+          "Do not use a single-line input for long text: use a multi-line field or a text area."
+        ]
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "figma": "value (text layer)"
+        },
+        {
+          "name": "type",
+          "type": "string",
+          "figma": "value (text layer)"
+        },
+        {
+          "name": "name",
+          "type": "string | undefined",
+          "figma": "value (text layer)"
+        },
+        {
+          "name": "maxlength",
+          "type": "number | undefined"
+        },
+        {
+          "name": "autocomplete",
+          "type": "string | undefined"
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "figma": "—"
+        },
+        {
+          "name": "appearance",
+          "type": "\"outlined\" | \"filled\" | \"borderless\" | \"inline\"",
+          "figma": "Type (variant)"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "figma": "Size (variant)"
+        },
+        {
+          "name": "state",
+          "type": "\"default\" | \"error\" | \"filled\"",
+          "figma": "State (variant)"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "figma": "State=Disabled"
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "figma": "Required (boolean)"
+        },
+        {
+          "name": "showLeadingIcon",
+          "type": "boolean",
+          "figma": "Show leading icon (boolean)"
+        },
+        {
+          "name": "showTrailingIcon",
+          "type": "boolean",
+          "figma": "Show trailing icon (boolean)"
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "figma": "Clearable (boolean)"
+        },
+        {
+          "name": "showCharacterCount",
+          "type": "boolean",
+          "figma": "Show character count (boolean)"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "figma": "Label (text)"
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "figma": "Placeholder (text)"
+        },
+        {
+          "name": "helperText",
+          "type": "string",
+          "figma": "Helper text (text)"
+        },
+        {
+          "name": "characterCount",
+          "type": "string",
+          "figma": "Character count (text)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "836:4005"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in default (accessibility checks report instead of failing there): Placeholder #6b7280 on Filled background #f3f4f6 is 4.39:1 (needs 4.5:1)",
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Placeholder #6b7280 on #f3f4f6 is 4.39:1 (also in the default modes)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Dark theme: grey #6b7280 text on #111827 / #030712 is 3.66–4.16:1"
+      ]
+    },
+    {
+      "name": "ViewportsInput",
+      "tag": "ds-viewports-input",
+      "title": "Components/Input/ViewportsInput",
+      "import": "import 'figma-design-system-web-components';",
+      "buildingBlock": true,
+      "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",
+      "props": [
+        {
+          "name": "viewport",
+          "type": "\"mobile\" | \"tablet\" | \"desktop\"",
+          "figma": "Viewport (variant)"
+        }
+      ],
+      "figma": {
+        "fileKey": "I983NcgqSiY14YkpJbwjG8",
+        "nodeIds": [
+          "1898:3295"
+        ]
+      },
+      "complete": false,
+      "knownIssues": [
+        "Known design issue in default (accessibility checks report instead of failing there): Input: Placeholder #6b7280 on Filled background #f3f4f6 is 4.39:1 (needs 4.5:1)",
+        "Known design issue in project=project-b (accessibility checks report instead of failing there): Input: Placeholder #6b7280 on #f3f4f6 is 4.39:1 (also in the default modes)",
+        "Known design issue in theme=dark (accessibility checks report instead of failing there): Input: Dark theme: grey #6b7280 text on #111827 / #030712 is 3.66–4.16:1"
+      ]
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import { AvatarIdentity, type AvatarIdentityProps } from './AvatarIdentity';
  * @summary An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.
  */
 const meta = {
+  tags: ['ds-c-AvatarIdentity'],
   title: 'Components/Avatar/AvatarIdentity',
   component: AvatarIdentity,
   argTypes: {

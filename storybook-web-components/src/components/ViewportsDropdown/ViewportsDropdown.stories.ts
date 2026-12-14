@@ -14,7 +14,7 @@ import './ds-viewports-dropdown';
  * @summary A dropdown is a select control: a trigger field that opens a menu of options.
  */
 const meta = {
-  tags: ['!dev', '!manifest'],
+  tags: ['ds-c-ViewportsDropdown', '!dev', '!manifest'],
   title: "Components/Dropdown/ViewportsDropdown",
   component: 'ds-viewports-dropdown',
   args: { viewport: "mobile" },

@@ -78,12 +78,6 @@
   white-space: nowrap;
 }
 
-.root .option {
-  align-self: stretch;
-  display: flex;
-  flex-shrink: 1;
-}
-
 .root .loadingIcon {
   color: var(--icon-subtle);
   display: inline-flex;
@@ -137,6 +131,20 @@
 }
 
 .root:where([data-state="empty"]) .optionsList {
+  display: none;
+}
+
+.root:where([data-state="default"]) .option {
+  align-self: stretch;
+  display: flex;
+  flex-shrink: 1;
+}
+
+.root:where([data-state="loading"]) .option {
+  display: none;
+}
+
+.root:where([data-state="empty"]) .option {
   display: none;
 }
 

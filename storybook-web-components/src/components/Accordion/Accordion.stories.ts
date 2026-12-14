@@ -28,6 +28,7 @@ const headers = (canvas: HTMLElement) => [...canvas.querySelectorAll('ds-accordi
  * @summary An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.
  */
 const meta = {
+  tags: ['ds-c-Accordion'],
   title: "Components/Accordion/Accordion",
   component: 'ds-accordion',
   args: { variant: "bordered", size: "medium", expandMode: 'single', headingLevel: 3 },

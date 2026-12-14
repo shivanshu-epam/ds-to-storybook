@@ -98,3 +98,11 @@
 .root:where([data-type="link"][data-disabled]) .label {
   color: var(--interactive-fg-primary-disabled);
 }
+
+.root:where([data-type="collapse"]:is(:hover:not([data-disabled]), [data-force-state~="hover"])) .moreIcon {
+  color: var(--icon-default);
+}
+
+.root:where([data-type="collapse"]:is(:focus-visible, [data-force-state~="focus"])) .moreIcon {
+  color: var(--icon-default);
+}

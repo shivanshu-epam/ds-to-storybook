@@ -2,7 +2,7 @@
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
     "fileName": "Design system AI",
-    "version": "2428732843115385083"
+    "version": "2431273866592436267"
   },
   "gates": [
     {
@@ -21,49 +21,51 @@
     {
       "id": "works",
       "title": "Works",
-      "status": "pass",
-      "value": "633/633 story tests",
+      "status": "fail",
+      "value": "701/703 story tests",
       "details": [
         "Every story renders and runs its interactions, and axe checks accessibility, once per Figma mode."
       ],
-      "open": []
+      "open": [
+        "Accordion › Figma variants: axe: landmark-unique"
+      ]
     },
     {
       "id": "looks",
       "title": "Looks right",
       "status": "fail",
-      "value": "791/828 variants matched or explained (95.5%)",
+      "value": "763/828 variants matched or explained (92.1%)",
       "details": [
-        "Match Figma's render within 2% of pixels and 1px of size: 736/828 (88.9%)",
-        "Differences by cause: 55 anti-aliasing, 26 other, 9 size, 2 colour",
+        "Match Figma's render within 2% of pixels and 1px of size: 546/828 (65.9%)",
+        "Differences by cause: 217 anti-aliasing, 50 size, 15 other",
         "The full comparison, with Figma and Storybook images side by side: .ds-sync/visual/report.html"
       ],
       "open": [
-        "Dialog › Type=Form, Size=Small, State=Open: 5.94% different, other",
-        "Dialog › Type=Form, Size=Large, State=Open: 4.63% different, other",
-        "ViewportsForm › Viewport=Mobile: 4.47% different, size (Figma 390×646, Storybook 390×755)",
-        "InputField › State=Read-only: 4.44% different, other",
-        "Dialog › Type=Alert, Size=Small, State=Open: 3.78% different, other",
-        "InputField › State=Focus: 3.66% different, other",
-        "Form › State=Error: 3.65% different, size (Figma 420×626, Storybook 420×602)",
-        "InputField › State=Disabled: 3.61% different, other",
-        "Dialog › Type=Confirmation, Size=Large, State=Open: 3.47% different, other",
-        "Form › State=Submitting: 3.41% different, other",
-        "ViewportsForm › Viewport=Tablet: 3.17% different, size (Figma 768×755, Storybook 768×816)",
-        "ViewportsDialog › Viewport=Mobile: 3.09% different, size (Figma 390×277, Storybook 390×279)",
-        "RadioField › State=Focus, Position=Left: 3% different, other",
-        "RadioField › State=Focus, Position=Right: 3% different, other",
-        "Checkbox › State=Default, Orientation=Horizontal: 2.84% different, other",
-        "Form › State=Disabled: 2.82% different, other",
-        "Dialog › Type=Confirmation, Size=Medium, State=Loading: 2.77% different, other",
-        "Dialog › Type=Confirmation, Size=Small, State=Open: 2.74% different, other",
-        "Button › Variant=Danger, Size=Sm, State=Focus: 2.64% different, colour (Figma #c81e1e, Storybook #4f46e5)",
-        "Dialog › Type=Confirmation, Size=Large, State=Loading: 2.49% different, other",
-        "DatePicker › Type=DateTime, State=Default: 2.4% different, other",
-        "DatePicker › Type=DateTime, State=Hover: 2.4% different, other",
-        "DatePicker › Type=DateTime, State=Disabled: 2.4% different, other",
-        "Button › Variant=Danger, Size=Md, State=Focus: 2.23% different, colour (Figma #c81e1e, Storybook #4f46e5)",
-        "Dialog › Type=Full-screen, Size=Full, State=Error: 2.2% different, other"
+        "Button › Variant=Secondary, Size=Md, State=Focus: 7.1% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Danger, Size=Md, State=Focus: 6.13% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Secondary, Size=Md, State=Pressed: 6% different, size (Figma 71×40, Storybook 69×40)",
+        "Dialog › Type=Form, Size=Small, State=Open: 5.93% different, other",
+        "Button › Variant=Ghost, Size=Md, State=Focus: 5.92% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Secondary, Size=Lg, State=Focus: 5.41% different, size (Figma 93×48, Storybook 91×48)",
+        "Button › Variant=Danger, Size=Md, State=Pressed: 5% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Secondary, Size=Md, State=Default: 4.92% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Danger, Size=Md, State=Hover: 4.92% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Primary, Size=Md, State=Pressed: 4.91% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Secondary, Size=Md, State=Hover: 4.91% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Danger, Size=Md, State=Default: 4.85% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Primary, Size=Md, State=Hover: 4.84% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Primary, Size=Md, State=Default: 4.78% different, size (Figma 71×40, Storybook 69×40)",
+        "Button › Variant=Danger, Size=Lg, State=Focus: 4.63% different, size (Figma 93×48, Storybook 91×48)",
+        "Dialog › Type=Form, Size=Large, State=Open: 4.62% different, other",
+        "ViewportsForm › Viewport=Mobile: 4.57% different, size (Figma 390×646, Storybook 390×755)",
+        "RadioField › State=Focus, Position=Left: 4.5% different, other",
+        "RadioField › State=Focus, Position=Right: 4.5% different, other",
+        "Button › Variant=Ghost, Size=Lg, State=Focus: 4.49% different, size (Figma 93×48, Storybook 91×48)",
+        "Button › Variant=Secondary, Size=Lg, State=Pressed: 4.43% different, size (Figma 93×48, Storybook 91×48)",
+        "RadioGroup › State=Warning, Horizontal=true: 4.22% different, size (Figma 1218×28, Storybook 1221×28)",
+        "Button › Variant=Primary, Size=Md, State=Focus: 4.05% different, size (Figma 71×40, Storybook 69×40)",
+        "Form › State=Error: 3.84% different, size (Figma 420×626, Storybook 420×602)",
+        "Form › State=Submitting: 3.8% different, other"
       ]
     },
     {
@@ -76,6 +78,43 @@
         "Usage guidance: 27 accepted, 0 drafted and waiting for review (every sentence cites its source)"
       ],
       "open": []
+    },
+    {
+      "id": "accurate",
+      "title": "Matches Figma",
+      "status": "fail",
+      "value": "217/282 findings fixed or explained",
+      "details": [
+        "Pixels: 546/828 variants match; 0 fixed, 217 explained, 65 open",
+        "Style fixes in force: 0 (0 findings fixed), in ds-sync.decisions.json. The full account: ACCURACY.md"
+      ],
+      "open": [
+        "Button (Variant=Primary, Size=Md, State=Default): pixels, Figma matches Figma's render, Storybook 4.78% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Primary, Size=Md, State=Hover): pixels, Figma matches Figma's render, Storybook 4.84% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Primary, Size=Md, State=Pressed): pixels, Figma matches Figma's render, Storybook 4.91% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Primary, Size=Md, State=Focus): pixels, Figma matches Figma's render, Storybook 4.05% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Primary, Size=Md, State=Disabled): pixels, Figma matches Figma's render, Storybook 2.06% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Primary, Size=Lg, State=Default): pixels, Figma matches Figma's render, Storybook 3.39% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Primary, Size=Lg, State=Hover): pixels, Figma matches Figma's render, Storybook 3.46% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Primary, Size=Lg, State=Pressed): pixels, Figma matches Figma's render, Storybook 3.51% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Primary, Size=Lg, State=Focus): pixels, Figma matches Figma's render, Storybook 2.98% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Primary, Size=Lg, State=Disabled): pixels, Figma matches Figma's render, Storybook 1.29% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Secondary, Size=Md, State=Default): pixels, Figma matches Figma's render, Storybook 4.92% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Secondary, Size=Md, State=Hover): pixels, Figma matches Figma's render, Storybook 4.91% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Secondary, Size=Md, State=Pressed): pixels, Figma matches Figma's render, Storybook 6% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Secondary, Size=Md, State=Focus): pixels, Figma matches Figma's render, Storybook 7.1% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Secondary, Size=Md, State=Disabled): pixels, Figma matches Figma's render, Storybook 2.07% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Secondary, Size=Lg, State=Default): pixels, Figma matches Figma's render, Storybook 3.67% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Secondary, Size=Lg, State=Hover): pixels, Figma matches Figma's render, Storybook 3.63% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Secondary, Size=Lg, State=Pressed): pixels, Figma matches Figma's render, Storybook 4.43% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Secondary, Size=Lg, State=Focus): pixels, Figma matches Figma's render, Storybook 5.41% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Secondary, Size=Lg, State=Disabled): pixels, Figma matches Figma's render, Storybook 1.34% of pixels differ (size: Figma 93×48, Storybook 91×48)",
+        "Button (Variant=Ghost, Size=Md, State=Default): pixels, Figma matches Figma's render, Storybook 2.04% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Ghost, Size=Md, State=Hover): pixels, Figma matches Figma's render, Storybook 2.09% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Ghost, Size=Md, State=Pressed): pixels, Figma matches Figma's render, Storybook 2.07% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Ghost, Size=Md, State=Focus): pixels, Figma matches Figma's render, Storybook 5.92% of pixels differ (size: Figma 71×40, Storybook 69×40)",
+        "Button (Variant=Ghost, Size=Md, State=Disabled): pixels, Figma matches Figma's render, Storybook 1.74% of pixels differ (size: Figma 71×40, Storybook 69×40)"
+      ]
     }
   ]
 }
