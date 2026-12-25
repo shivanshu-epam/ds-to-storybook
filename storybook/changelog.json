@@ -1,0 +1,15 @@
+{
+  "releases": [
+    {
+      "version": "0.1.0",
+      "date": "2026-12-25",
+      "figmaVersion": "2432834690989025800",
+      "changes": [
+        {
+          "kind": "added",
+          "text": "First version: 27 components and 467 tokens, from Figma version 2432834690989025800."
+        }
+      ]
+    }
+  ]
+}
