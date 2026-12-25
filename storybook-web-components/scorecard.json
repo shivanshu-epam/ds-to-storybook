@@ -1,6 +1,6 @@
 {
   "fileKey": "I983NcgqSiY14YkpJbwjG8",
-  "version": "2431273866592436267",
+  "version": "2432834690989025800",
   "components": [
     {
       "component": "Button",
@@ -2497,7 +2497,7 @@
         {
           "name": "Nested consistency",
           "status": "pass",
-          "value": "3/3 nested values match Figma (1 nested layers)"
+          "value": "6/6 nested values match Figma (1 nested layers)"
         },
         {
           "name": "Interaction",

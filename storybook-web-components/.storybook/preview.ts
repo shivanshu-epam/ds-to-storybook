@@ -36,6 +36,8 @@ const preview: Preview = {
     controls: { expanded: true },
     // Accessibility violations fail the story tests (axe checks inside Shadow DOM).
     a11y: { test: 'error' },
+    // Guides first, then a website's About, Foundations, Components and the building blocks (STORY_ORDER).
+    options: { storySort: { order: ['Guides', ['Introduction', 'Installation', 'How to use', 'Theming', 'For AI agents', 'Changelog', 'Component status'], 'Introduction', ['About', 'Quality report'], 'Foundations', 'Components', 'Building blocks', '*'] } },
   },
 };
 

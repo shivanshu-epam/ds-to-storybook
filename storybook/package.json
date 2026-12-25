@@ -3,24 +3,46 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Storybook generated from the Figma file \"Design system AI\" (I983NcgqSiY14YkpJbwjG8) by ds-sync.",
-  "main": "src/index.ts",
+  "description": "Design system generated from the Figma file \"Design system AI\" (I983NcgqSiY14YkpJbwjG8) by ds-sync.",
+  "files": [
+    "dist",
+    "README.md",
+    "AGENTS.md",
+    "contract.json",
+    "CHANGELOG.md"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./tokens.css": "./src/tokens/tokens.css",
-    "./tokens.json": "./src/tokens/tokens.json"
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./fonts.css": "./dist/fonts.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./source": "./src/index.ts"
   },
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "build": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json && node -e \"const fs=require('fs');fs.copyFileSync('src/tokens/tokens.css','dist/tokens.css');fs.copyFileSync('src/tokens/tokens.json','dist/tokens.json')\"",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:report": "vitest run --reporter=default --reporter=./.storybook/test-report.ts"
   },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
   "dependencies": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@fontsource-variable/inter": "5.3.0"
+    "@fontsource/inter": "4.5.15"
   },
   "devDependencies": {
     "storybook": "10.6.3",
@@ -37,6 +59,8 @@
     "typescript": "5.9.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@types/node": "24.10.1"
+    "@types/node": "24.10.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
