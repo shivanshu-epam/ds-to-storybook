@@ -8,7 +8,7 @@
     "figma": {
       "fileKey": "I983NcgqSiY14YkpJbwjG8",
       "fileName": "Design system AI",
-      "version": "2431273866592436267"
+      "version": "2432834690989025800"
     },
     "generatedBy": "ds-sync 0.4.0",
     "framework": "web-components"
@@ -93,7 +93,7 @@
     {
       "name": "ViewportsButton",
       "tag": "ds-viewports-button",
-      "title": "Components/Button/ViewportsButton",
+      "title": "Building blocks/ViewportsButton",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
@@ -186,7 +186,7 @@
     {
       "name": "ViewportsListItem",
       "tag": "ds-viewports-list-item",
-      "title": "Components/List-item/ViewportsListItem",
+      "title": "Building blocks/ViewportsListItem",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
@@ -310,7 +310,7 @@
     {
       "name": "ViewportsCheckbox",
       "tag": "ds-viewports-checkbox",
-      "title": "Components/Checkbox/ViewportsCheckbox",
+      "title": "Building blocks/ViewportsCheckbox",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
@@ -404,7 +404,7 @@
     {
       "name": "ViewportsBadge",
       "tag": "ds-viewports-badge",
-      "title": "Components/Badge/ViewportsBadge",
+      "title": "Building blocks/ViewportsBadge",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
@@ -515,7 +515,7 @@
     {
       "name": "ViewportsBreadcrumb",
       "tag": "ds-viewports-breadcrumb",
-      "title": "Components/Breadcrumb/ViewportsBreadcrumb",
+      "title": "Building blocks/ViewportsBreadcrumb",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
@@ -595,7 +595,7 @@
     {
       "name": "ViewportsAccordion",
       "tag": "ds-viewports-accordion",
-      "title": "Components/Accordion/ViewportsAccordion",
+      "title": "Building blocks/ViewportsAccordion",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
@@ -723,7 +723,7 @@
     {
       "name": "ViewportsCarousel",
       "tag": "ds-viewports-carousel",
-      "title": "Components/Carousel/ViewportsCarousel",
+      "title": "Building blocks/ViewportsCarousel",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
@@ -865,7 +865,7 @@
     {
       "name": "ViewportsAvatar",
       "tag": "ds-viewports-avatar",
-      "title": "Components/Avatar/ViewportsAvatar",
+      "title": "Building blocks/ViewportsAvatar",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
@@ -940,7 +940,7 @@
     {
       "name": "ViewportsAlert",
       "tag": "ds-viewports-alert",
-      "title": "Components/Alert/ViewportsAlert",
+      "title": "Building blocks/ViewportsAlert",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
@@ -1060,7 +1060,7 @@
     {
       "name": "ViewportsDialog",
       "tag": "ds-viewports-dialog",
-      "title": "Components/Dialog/ViewportsDialog",
+      "title": "Building blocks/ViewportsDialog",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
@@ -1269,7 +1269,7 @@
     {
       "name": "ViewportsRadio",
       "tag": "ds-viewports-radio",
-      "title": "Components/Radio/ViewportsRadio",
+      "title": "Building blocks/ViewportsRadio",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
@@ -1291,7 +1291,7 @@
     {
       "name": "ViewportsDropdown",
       "tag": "ds-viewports-dropdown",
-      "title": "Components/Dropdown/ViewportsDropdown",
+      "title": "Building blocks/ViewportsDropdown",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
@@ -1484,7 +1484,7 @@
     {
       "name": "ViewportsForm",
       "tag": "ds-viewports-form",
-      "title": "Components/Form/ViewportsForm",
+      "title": "Building blocks/ViewportsForm",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
@@ -1733,7 +1733,7 @@
     {
       "name": "ViewportsDivider",
       "tag": "ds-viewports-divider",
-      "title": "Components/Divider/ViewportsDivider",
+      "title": "Building blocks/ViewportsDivider",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
@@ -1807,7 +1807,7 @@
     {
       "name": "ViewportsDatePicker",
       "tag": "ds-viewports-date-picker",
-      "title": "Components/Date Picker/ViewportsDatePicker",
+      "title": "Building blocks/ViewportsDatePicker",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
@@ -1896,7 +1896,7 @@
     {
       "name": "ViewportsSwitch",
       "tag": "ds-viewports-switch",
-      "title": "Components/Switch/ViewportsSwitch",
+      "title": "Building blocks/ViewportsSwitch",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
@@ -2046,7 +2046,7 @@
     {
       "name": "ViewportsInput",
       "tag": "ds-viewports-input",
-      "title": "Components/Input/ViewportsInput",
+      "title": "Building blocks/ViewportsInput",
       "import": "import 'figma-design-system-web-components';",
       "buildingBlock": true,
       "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",

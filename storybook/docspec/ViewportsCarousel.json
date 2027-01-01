@@ -1,7 +1,7 @@
 {
   "specVersion": "1.0",
   "component": "ViewportsCarousel",
-  "title": "Components/Carousel/ViewportsCarousel",
+  "title": "Building blocks/ViewportsCarousel",
   "kind": {
     "id": "component",
     "title": "Component",
@@ -10,7 +10,7 @@
   "buildingBlock": true,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2431273866592436267",
+    "version": "2432834690989025800",
     "sets": [
       {
         "id": "1896:82",
@@ -96,13 +96,13 @@
       "id": "preview",
       "required": true,
       "status": "present",
-      "heading": "Preview"
+      "heading": "Playground"
     },
     {
       "id": "variants",
       "required": true,
       "status": "present",
-      "heading": "Variants"
+      "heading": "Examples"
     },
     {
       "id": "states",

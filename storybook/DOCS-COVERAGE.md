@@ -6,53 +6,53 @@ Every component the Figma file defines, checked against its generated stories an
 - Figma properties in Storybook: 136/137
 - Property values: 284 shown in a story, 13 reachable through a control or by interaction, 0 missing
 - Designed variants rendered: 828/828
-- Required docs sections present: 290/291
+- Required docs sections present: 263/264
 
 | Component | Kind | Properties | Values (shown / control / missing) | Variants | Sections | Complete |
 | --- | --- | --- | --- | --- | --- | --- |
-| Button | Button | 6/6 | 5 / 7 / 0 | 60/60 | 7/7 | yes |
+| Button | Button | 6/6 | 5 / 7 / 0 | 60/60 | 6/6 | yes |
 | ViewportsButton | Button | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| ListItem | List | 8/8 | 16 / 0 / 0 | 108/108 | 7/7 | yes |
+| ListItem | List | 8/8 | 16 / 0 / 0 | 108/108 | 6/6 | yes |
 | ViewportsListItem | List | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Checkbox | Checkbox | 11/12 | 23 / 6 / 0 | 116/116 | 7/7 | no |
+| Checkbox | Checkbox | 11/12 | 23 / 6 / 0 | 116/116 | 6/6 | no |
 | ViewportsCheckbox | Checkbox | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Badge | Badge | 7/7 | 13 / 0 / 0 | 90/90 | 7/7 | yes |
+| Badge | Badge | 7/7 | 13 / 0 / 0 | 90/90 | 6/6 | yes |
 | ViewportsBadge | Badge | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| BreadcrumbItem | Navigation | 4/4 | 7 / 0 / 0 | 8/8 | 7/7 | yes |
-| Separator | Divider | 1/1 | 2 / 0 / 0 | 2/2 | 7/7 | yes |
+| BreadcrumbItem | Navigation | 4/4 | 7 / 0 / 0 | 8/8 | 6/6 | yes |
+| Separator | Divider | 1/1 | 2 / 0 / 0 | 2/2 | 6/6 | yes |
 | ViewportsBreadcrumb | Navigation | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Accordion | Accordion | 3/3 | 10 / 0 / 0 | 30/30 | 7/7 | yes |
+| Accordion | Accordion | 3/3 | 10 / 0 / 0 | 30/30 | 6/6 | yes |
 | ViewportsAccordion | Accordion | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| NavControl | Navigation | 2/2 | 6 / 0 / 0 | 8/8 | 7/7 | yes |
-| PaginationDot | Navigation | 1/1 | 2 / 0 / 0 | 2/2 | 6/7 | yes |
-| AutoplayToggle | Switch | 1/1 | 2 / 0 / 0 | 2/2 | 7/7 | yes |
+| NavControl | Navigation | 2/2 | 6 / 0 / 0 | 8/8 | 6/6 | yes |
+| PaginationDot | Navigation | 1/1 | 2 / 0 / 0 | 2/2 | 5/6 | yes |
+| AutoplayToggle | Switch | 1/1 | 2 / 0 / 0 | 2/2 | 6/6 | yes |
 | ViewportsCarousel | Component (generic) | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| AvatarIdentity | Avatar | 6/6 | 6 / 0 / 0 | 6/6 | 7/7 | yes |
-| AvatarGlyph | Avatar | 4/4 | 11 / 0 / 0 | 21/21 | 7/7 | yes |
+| AvatarIdentity | Avatar | 6/6 | 6 / 0 / 0 | 6/6 | 6/6 | yes |
+| AvatarGlyph | Avatar | 4/4 | 11 / 0 / 0 | 21/21 | 6/6 | yes |
 | ViewportsAvatar | Avatar | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Alert | Notification | 3/3 | 11 / 0 / 0 | 40/40 | 7/7 | yes |
+| Alert | Notification | 3/3 | 11 / 0 / 0 | 40/40 | 6/6 | yes |
 | ViewportsAlert | Notification | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Dialog | Dialog | 10/10 | 12 / 0 / 0 | 30/30 | 7/7 | yes |
+| Dialog | Dialog | 10/10 | 12 / 0 / 0 | 30/30 | 6/6 | yes |
 | ViewportsDialog | Dialog | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| RadioControl | Radio | 2/2 | 11 / 0 / 0 | 17/17 | 7/7 | yes |
-| RadioField | Radio | 2/2 | 9 / 0 / 0 | 14/14 | 7/7 | yes |
-| RadioGroup | Radio | 2/2 | 6 / 0 / 0 | 8/8 | 7/7 | yes |
+| RadioControl | Radio | 2/2 | 11 / 0 / 0 | 17/17 | 6/6 | yes |
+| RadioField | Radio | 2/2 | 9 / 0 / 0 | 14/14 | 6/6 | yes |
+| RadioGroup | Radio | 2/2 | 6 / 0 / 0 | 8/8 | 6/6 | yes |
 | ViewportsRadio | Radio | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
 | ViewportsDropdown | Select | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| DropdownTrigger | Select | 5/5 | 11 / 0 / 0 | 21/21 | 7/7 | yes |
-| DropdownMenu | Menu | 3/3 | 3 / 0 / 0 | 3/3 | 7/7 | yes |
-| Dropdown | Menu | 2/2 | 5 / 0 / 0 | 6/6 | 7/7 | yes |
+| DropdownTrigger | Select | 5/5 | 11 / 0 / 0 | 21/21 | 6/6 | yes |
+| DropdownMenu | Menu | 3/3 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
+| Dropdown | Menu | 2/2 | 5 / 0 / 0 | 6/6 | 6/6 | yes |
 | ViewportsForm | Component (generic) | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| InputControl | Text input | 2/2 | 9 / 0 / 0 | 9/9 | 7/7 | yes |
-| InputField | Text input | 8/8 | 6 / 0 / 0 | 6/6 | 7/7 | yes |
-| Form | Component (generic) | 1/1 | 5 / 0 / 0 | 5/5 | 7/7 | yes |
-| Divider | Divider | 4/4 | 12 / 0 / 0 | 60/60 | 7/7 | yes |
+| InputControl | Text input | 2/2 | 9 / 0 / 0 | 9/9 | 6/6 | yes |
+| InputField | Text input | 8/8 | 6 / 0 / 0 | 6/6 | 6/6 | yes |
+| Form | Component (generic) | 1/1 | 5 / 0 / 0 | 5/5 | 6/6 | yes |
+| Divider | Divider | 4/4 | 12 / 0 / 0 | 60/60 | 6/6 | yes |
 | ViewportsDivider | Divider | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| DatePicker | Select | 3/3 | 10 / 0 / 0 | 21/21 | 7/7 | yes |
+| DatePicker | Select | 3/3 | 10 / 0 / 0 | 21/21 | 6/6 | yes |
 | ViewportsDatePicker | Select | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Switch | Switch | 4/4 | 7 / 0 / 0 | 12/12 | 7/7 | yes |
+| Switch | Switch | 4/4 | 7 / 0 / 0 | 12/12 | 6/6 | yes |
 | ViewportsSwitch | Switch | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
-| Input | Text input | 14/14 | 13 / 0 / 0 | 72/72 | 7/7 | yes |
+| Input | Text input | 14/14 | 13 / 0 / 0 | 72/72 | 6/6 | yes |
 | ViewportsInput | Text input | 1/1 | 3 / 0 / 0 | 3/3 | 6/6 | yes |
 
 ## Gaps

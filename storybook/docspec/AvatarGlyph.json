@@ -10,7 +10,7 @@
   "buildingBlock": false,
   "figma": {
     "fileKey": "I983NcgqSiY14YkpJbwjG8",
-    "version": "2431273866592436267",
+    "version": "2432834690989025800",
     "sets": [
       {
         "id": "276:1716",
@@ -195,13 +195,13 @@
       "id": "preview",
       "required": true,
       "status": "present",
-      "heading": "Preview"
+      "heading": "Playground"
     },
     {
       "id": "variants",
       "required": true,
       "status": "present",
-      "heading": "Variants"
+      "heading": "Examples"
     },
     {
       "id": "states",
@@ -216,7 +216,7 @@
     },
     {
       "id": "usage",
-      "required": true,
+      "required": false,
       "status": "present",
       "heading": "Usage"
     },
@@ -241,7 +241,7 @@
       "id": "code",
       "required": true,
       "status": "present",
-      "heading": "Code"
+      "heading": "Import"
     }
   ],
   "accessibility": {
@@ -267,8 +267,8 @@
       "rendered": 21
     },
     "sections": {
-      "required": 7,
-      "present": 7
+      "required": 6,
+      "present": 6
     },
     "complete": true
   },

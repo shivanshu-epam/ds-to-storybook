@@ -1,7 +1,7 @@
 {
   "note": "Written by ds-sync generate; read by ds-sync visual. Figma renders come from this file key and version.",
   "fileKey": "I983NcgqSiY14YkpJbwjG8",
-  "version": "2431273866592436267",
+  "version": "2432834690989025800",
   "components": [
     {
       "name": "Button",
@@ -425,7 +425,7 @@
     },
     {
       "name": "ViewportsButton",
-      "story": "components-button-viewportsbutton--figma-variants",
+      "story": "building-blocks-viewportsbutton--figma-variants",
       "variants": [
         {
           "nodeId": "1895:161",
@@ -1103,7 +1103,7 @@
     },
     {
       "name": "ViewportsListItem",
-      "story": "components-list-item-viewportslistitem--figma-variants",
+      "story": "building-blocks-viewportslistitem--figma-variants",
       "variants": [
         {
           "nodeId": "1895:5567",
@@ -1937,7 +1937,7 @@
     },
     {
       "name": "ViewportsCheckbox",
-      "story": "components-checkbox-viewportscheckbox--figma-variants",
+      "story": "building-blocks-viewportscheckbox--figma-variants",
       "variants": [
         {
           "nodeId": "1895:4369",
@@ -2507,7 +2507,7 @@
     },
     {
       "name": "ViewportsBadge",
-      "story": "components-badge-viewportsbadge--figma-variants",
+      "story": "building-blocks-viewportsbadge--figma-variants",
       "variants": [
         {
           "nodeId": "1896:485",
@@ -2615,7 +2615,7 @@
     },
     {
       "name": "ViewportsBreadcrumb",
-      "story": "components-breadcrumb-viewportsbreadcrumb--figma-variants",
+      "story": "building-blocks-viewportsbreadcrumb--figma-variants",
       "variants": [
         {
           "nodeId": "1896:828",
@@ -2825,7 +2825,7 @@
     },
     {
       "name": "ViewportsAccordion",
-      "story": "components-accordion-viewportsaccordion--figma-variants",
+      "story": "building-blocks-viewportsaccordion--figma-variants",
       "variants": [
         {
           "nodeId": "1896:1281",
@@ -2951,7 +2951,7 @@
     },
     {
       "name": "ViewportsCarousel",
-      "story": "components-carousel-viewportscarousel--figma-variants",
+      "story": "building-blocks-viewportscarousel--figma-variants",
       "variants": [
         {
           "nodeId": "1896:83",
@@ -3155,7 +3155,7 @@
     },
     {
       "name": "ViewportsAvatar",
-      "story": "components-avatar-viewportsavatar--figma-variants",
+      "story": "building-blocks-viewportsavatar--figma-variants",
       "variants": [
         {
           "nodeId": "1897:123",
@@ -3425,7 +3425,7 @@
     },
     {
       "name": "ViewportsAlert",
-      "story": "components-alert-viewportsalert--figma-variants",
+      "story": "building-blocks-viewportsalert--figma-variants",
       "variants": [
         {
           "nodeId": "1897:929",
@@ -3815,7 +3815,7 @@
     },
     {
       "name": "ViewportsDialog",
-      "story": "components-dialog-viewportsdialog--figma-variants",
+      "story": "building-blocks-viewportsdialog--figma-variants",
       "variants": [
         {
           "nodeId": "1897:1798",
@@ -4091,7 +4091,7 @@
     },
     {
       "name": "ViewportsRadio",
-      "story": "components-radio-viewportsradio--figma-variants",
+      "story": "building-blocks-viewportsradio--figma-variants",
       "variants": [
         {
           "nodeId": "1897:2647",
@@ -4115,7 +4115,7 @@
     },
     {
       "name": "ViewportsDropdown",
-      "story": "components-dropdown-viewportsdropdown--figma-variants",
+      "story": "building-blocks-viewportsdropdown--figma-variants",
       "variants": [
         {
           "nodeId": "1897:3886",
@@ -4355,7 +4355,7 @@
     },
     {
       "name": "ViewportsForm",
-      "story": "components-form-viewportsform--figma-variants",
+      "story": "building-blocks-viewportsform--figma-variants",
       "variants": [
         {
           "nodeId": "1898:623",
@@ -5243,7 +5243,7 @@
     },
     {
       "name": "ViewportsDivider",
-      "story": "components-divider-viewportsdivider--figma-variants",
+      "story": "building-blocks-viewportsdivider--figma-variants",
       "variants": [
         {
           "nodeId": "1896:184",
@@ -5399,7 +5399,7 @@
     },
     {
       "name": "ViewportsDatePicker",
-      "story": "components-date-picker-viewportsdatepicker--figma-variants",
+      "story": "building-blocks-viewportsdatepicker--figma-variants",
       "variants": [
         {
           "nodeId": "1898:2114",
@@ -5501,7 +5501,7 @@
     },
     {
       "name": "ViewportsSwitch",
-      "story": "components-switch-viewportsswitch--figma-variants",
+      "story": "building-blocks-viewportsswitch--figma-variants",
       "variants": [
         {
           "nodeId": "1896:280",
@@ -5963,7 +5963,7 @@
     },
     {
       "name": "ViewportsInput",
-      "story": "components-input-viewportsinput--figma-variants",
+      "story": "building-blocks-viewportsinput--figma-variants",
       "variants": [
         {
           "nodeId": "1898:3296",
