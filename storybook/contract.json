@@ -8,7 +8,7 @@
     "figma": {
       "fileKey": "I983NcgqSiY14YkpJbwjG8",
       "fileName": "Design system AI",
-      "version": "2431273866592436267"
+      "version": "2432834690989025800"
     },
     "generatedBy": "ds-sync 0.4.0",
     "framework": "react"
@@ -41,26 +41,34 @@
       "props": [
         {
           "name": "variant",
+          "type": "'primary' | 'secondary' | 'ghost' | 'danger'",
+          "default": "'primary'",
           "figma": "Variant (variant)"
         },
         {
           "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "'sm'",
           "figma": "Size (variant)"
         },
         {
           "name": "leadingIcon",
+          "type": "ReactNode",
           "figma": "Has leading icon (boolean)"
         },
         {
           "name": "trailingIcon",
+          "type": "ReactNode",
           "figma": "Has trailing icon (boolean)"
         },
         {
           "name": "children",
+          "type": "ReactNode",
           "figma": "Show label (boolean) + label text"
         },
         {
           "name": "disabled",
+          "type": "boolean",
           "figma": "State=Disabled"
         }
       ],
@@ -78,7 +86,7 @@
     },
     {
       "name": "ViewportsButton",
-      "title": "Components/Button/ViewportsButton",
+      "title": "Building blocks/ViewportsButton",
       "import": "import { ViewportsButton } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A button triggers an immediate action, such as submit, confirm, open or delete.",
@@ -130,6 +138,8 @@
         },
         {
           "name": "state",
+          "type": "'default' | 'selected' | 'activated' | 'dragged' | 'skeleton'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -177,7 +187,7 @@
     },
     {
       "name": "ViewportsListItem",
-      "title": "Components/List-item/ViewportsListItem",
+      "title": "Building blocks/ViewportsListItem",
       "import": "import { ViewportsListItem } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A list item is a single row in a list, menu or file browser that shows a headline and, depending on its type, an icon, supporting text, metadata or a selection control.",
@@ -224,6 +234,8 @@
       "props": [
         {
           "name": "size",
+          "type": "'sm' | 'md' | 'lg'",
+          "default": "'sm'",
           "figma": "CheckboxControl Size"
         },
         {
@@ -236,42 +248,53 @@
         },
         {
           "name": "indeterminate",
+          "type": "boolean",
+          "default": "false",
           "figma": "Type=Indeterminate"
         },
         {
           "name": "error",
+          "type": "ReactNode",
           "figma": "State=Invalid"
         },
         {
           "name": "invalid",
+          "type": "boolean",
           "figma": "Type=Error-*"
         },
         {
           "name": "warning",
+          "type": "ReactNode",
           "figma": "State=Warning"
         },
         {
           "name": "readOnly",
+          "type": "boolean",
           "figma": "State=Read-Only"
         },
         {
           "name": "disabled",
+          "type": "boolean",
           "figma": "State=Disabled"
         },
         {
           "name": "label",
+          "type": "ReactNode",
           "figma": "CheckboxField Value"
         },
         {
           "name": "heading",
+          "type": "ReactNode",
           "figma": "CheckboxField Label (Has label)"
         },
         {
           "name": "description",
+          "type": "ReactNode",
           "figma": "CheckboxField Has description"
         },
         {
           "name": "helperText",
+          "type": "ReactNode",
           "figma": "CheckboxField Has helper"
         }
       ],
@@ -290,7 +313,7 @@
     },
     {
       "name": "ViewportsCheckbox",
-      "title": "Components/Checkbox/ViewportsCheckbox",
+      "title": "Building blocks/ViewportsCheckbox",
       "import": "import { ViewportsCheckbox } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A checkbox is a square control that users select or clear — used on its own, as a labeled field, or as a titled group of fields.",
@@ -390,7 +413,7 @@
     },
     {
       "name": "ViewportsBadge",
-      "title": "Components/Badge/ViewportsBadge",
+      "title": "Building blocks/ViewportsBadge",
       "import": "import { ViewportsBadge } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A badge is a small element that communicates a status, a count, a label or a notification on another element.",
@@ -504,7 +527,7 @@
     },
     {
       "name": "ViewportsBreadcrumb",
-      "title": "Components/Breadcrumb/ViewportsBreadcrumb",
+      "title": "Building blocks/ViewportsBreadcrumb",
       "import": "import { ViewportsBreadcrumb } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A breadcrumb shows where the current page sits in a content hierarchy and links back to each parent level.",
@@ -549,10 +572,14 @@
       "props": [
         {
           "name": "variant",
+          "type": "'bordered' | 'borderless'",
+          "default": "'bordered'",
           "figma": "Style (variant)"
         },
         {
           "name": "size",
+          "type": "'small' | 'large' | 'medium'",
+          "default": "'medium'",
           "figma": "Size (variant)"
         },
         {
@@ -565,10 +592,14 @@
         },
         {
           "name": "expandMode",
+          "type": "'single' | 'multiple'",
+          "default": "'single'",
           "figma": "Figma docs (single / multiple expand)"
         },
         {
           "name": "headingLevel",
+          "type": "2 | 3 | 4 | 5 | 6",
+          "default": "3",
           "figma": "— (not in Figma)"
         }
       ],
@@ -582,7 +613,7 @@
     },
     {
       "name": "ViewportsAccordion",
-      "title": "Components/Accordion/ViewportsAccordion",
+      "title": "Building blocks/ViewportsAccordion",
       "import": "import { ViewportsAccordion } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "An accordion is a vertical stack of collapsible sections that condenses long content into scannable headers.",
@@ -710,7 +741,7 @@
     },
     {
       "name": "ViewportsCarousel",
-      "title": "Components/Carousel/ViewportsCarousel",
+      "title": "Building blocks/ViewportsCarousel",
       "import": "import { ViewportsCarousel } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A carousel shows a set of items one view at a time inside a fixed viewport, advanced with controls, swipe or autoplay.",
@@ -753,6 +784,8 @@
       "props": [
         {
           "name": "state",
+          "type": "'default' | 'selected'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -864,7 +897,7 @@
     },
     {
       "name": "ViewportsAvatar",
-      "title": "Components/Avatar/ViewportsAvatar",
+      "title": "Building blocks/ViewportsAvatar",
       "import": "import { ViewportsAvatar } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "An avatar represents a user or entity with an image, an icon or initials, optionally paired with a name and email.",
@@ -941,7 +974,7 @@
     },
     {
       "name": "ViewportsAlert",
-      "title": "Components/Alert/ViewportsAlert",
+      "title": "Building blocks/ViewportsAlert",
       "import": "import { ViewportsAlert } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "An alert shows a short, sentiment-coded message inline on the page, with an optional action and close button.",
@@ -1004,10 +1037,12 @@
         },
         {
           "name": "children",
+          "type": "ReactNode",
           "figma": "_body (layer)"
         },
         {
           "name": "footer",
+          "type": "ReactNode",
           "figma": "_footer (layer)"
         },
         {
@@ -1085,7 +1120,7 @@
     },
     {
       "name": "ViewportsDialog",
-      "title": "Components/Dialog/ViewportsDialog",
+      "title": "Building blocks/ViewportsDialog",
       "import": "import { ViewportsDialog } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A dialog is a focused window layered over the page that blocks interaction until a task or decision is resolved.",
@@ -1131,6 +1166,8 @@
       "props": [
         {
           "name": "state",
+          "type": "'skeleton' | 'invalid' | 'warning' | 'default' | 'read-only'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1179,6 +1216,7 @@
       "props": [
         {
           "name": "label",
+          "type": "ReactNode",
           "figma": "value (text layer)"
         },
         {
@@ -1203,6 +1241,8 @@
         },
         {
           "name": "state",
+          "type": "'invalid' | 'warning' | 'skeleton' | 'default' | 'read-only'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1249,6 +1289,7 @@
       "props": [
         {
           "name": "label",
+          "type": "ReactNode",
           "figma": "group-label (text layer)"
         },
         {
@@ -1269,6 +1310,7 @@
         },
         {
           "name": "children",
+          "type": "ReactNode",
           "figma": "_items (layer)"
         },
         {
@@ -1294,7 +1336,7 @@
     },
     {
       "name": "ViewportsRadio",
-      "title": "Components/Radio/ViewportsRadio",
+      "title": "Building blocks/ViewportsRadio",
       "import": "import { ViewportsRadio } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A radio button lets users pick exactly one option from a set — shown on its own, as a labeled field, or in a titled group.",
@@ -1316,7 +1358,7 @@
     },
     {
       "name": "ViewportsDropdown",
-      "title": "Components/Dropdown/ViewportsDropdown",
+      "title": "Building blocks/ViewportsDropdown",
       "import": "import { ViewportsDropdown } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A dropdown is a select control: a trigger field that opens a menu of options.",
@@ -1369,6 +1411,8 @@
         },
         {
           "name": "state",
+          "type": "'default' | 'error' | 'read-only'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1509,7 +1553,7 @@
     },
     {
       "name": "ViewportsForm",
-      "title": "Components/Form/ViewportsForm",
+      "title": "Building blocks/ViewportsForm",
       "import": "import { ViewportsForm } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "This page builds three separate component families — InputControl, InputField, and a page-level Form wrapper — rather than one cohesive \"Form\" component.",
@@ -1555,6 +1599,8 @@
       "props": [
         {
           "name": "state",
+          "type": "'default' | 'filled' | 'read-only' | 'error' | 'success' | 'state9'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1603,6 +1649,8 @@
       "props": [
         {
           "name": "state",
+          "type": "'default' | 'invalid' | 'success' | 'read-only'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1687,6 +1735,8 @@
       "props": [
         {
           "name": "state",
+          "type": "'default' | 'submitting' | 'success' | 'error'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1746,6 +1796,8 @@
         },
         {
           "name": "state",
+          "type": "'default' | 'selected'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1765,7 +1817,7 @@
     },
     {
       "name": "ViewportsDivider",
-      "title": "Components/Divider/ViewportsDivider",
+      "title": "Building blocks/ViewportsDivider",
       "import": "import { ViewportsDivider } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A rule line in five true Figma variant axes — Orientation, Style, Size, Color, and State — all directly switchable, matching how every other component in this file exposes its options.",
@@ -1812,6 +1864,8 @@
         },
         {
           "name": "state",
+          "type": "'default' | 'filled' | 'read-only' | 'error'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -1840,7 +1894,7 @@
     },
     {
       "name": "ViewportsDatePicker",
-      "title": "Components/Date Picker/ViewportsDatePicker",
+      "title": "Building blocks/ViewportsDatePicker",
       "import": "import { ViewportsDatePicker } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A single component set covering single-date, date-range, and date+time selection, with the calendar panel handled as a boolean property.",
@@ -1890,6 +1944,8 @@
         },
         {
           "name": "interaction",
+          "type": "'default' | 'loading'",
+          "default": "'default'",
           "figma": "Interaction (variant)"
         },
         {
@@ -1921,7 +1977,7 @@
     },
     {
       "name": "ViewportsSwitch",
-      "title": "Components/Switch/ViewportsSwitch",
+      "title": "Building blocks/ViewportsSwitch",
       "import": "import { ViewportsSwitch } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A two-state control that applies its change the instant it's toggled — distinct from a checkbox, which marks a selection typically confirmed later.",
@@ -1991,6 +2047,7 @@
         },
         {
           "name": "invalid",
+          "type": "boolean",
           "figma": "—"
         },
         {
@@ -2007,6 +2064,8 @@
         },
         {
           "name": "state",
+          "type": "'default' | 'error' | 'filled'",
+          "default": "'default'",
           "figma": "State (variant)"
         },
         {
@@ -2085,7 +2144,7 @@
     },
     {
       "name": "ViewportsInput",
-      "title": "Components/Input/ViewportsInput",
+      "title": "Building blocks/ViewportsInput",
       "import": "import { ViewportsInput } from 'figma-design-system-storybook';",
       "buildingBlock": true,
       "description": "A single- or multi-line field for typed content, with specialized variants layered on the same underlying anatomy per the skill (not all present as Figma variants — see Flags).",

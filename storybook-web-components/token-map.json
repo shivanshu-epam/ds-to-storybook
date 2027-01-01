@@ -1227,30 +1227,6 @@
       "reason": "bound"
     },
     {
-      "value": "#e5e7eb",
-      "hint": [
-        "bg",
-        "surface",
-        "default",
-        "skeleton",
-        "sm"
-      ],
-      "variableId": "VariableID:11:78",
-      "token": "--skeleton-bg",
-      "reason": "bound"
-    },
-    {
-      "value": "3px",
-      "hint": [
-        "radius",
-        "default",
-        "skeleton",
-        "sm"
-      ],
-      "variableId": null,
-      "reason": "raw-in-figma"
-    },
-    {
       "value": "#4b5563",
       "hint": [
         "icon",
@@ -1459,6 +1435,30 @@
       "variableId": "VariableID:517:403",
       "token": "--interactive-fg-readonly",
       "reason": "bound"
+    },
+    {
+      "value": "#e5e7eb",
+      "hint": [
+        "bg",
+        "surface",
+        "default",
+        "skeleton",
+        "sm"
+      ],
+      "variableId": "VariableID:11:78",
+      "token": "--skeleton-bg",
+      "reason": "bound"
+    },
+    {
+      "value": "3px",
+      "hint": [
+        "radius",
+        "default",
+        "skeleton",
+        "sm"
+      ],
+      "variableId": null,
+      "reason": "raw-in-figma"
     },
     {
       "value": "4px",
@@ -2810,19 +2810,6 @@
       "reason": "bound"
     },
     {
-      "value": "8px",
-      "hint": [
-        "inline",
-        "gap",
-        "space",
-        "single",
-        "default"
-      ],
-      "variableId": "VariableID:620:41",
-      "token": "--space-inline-sm",
-      "reason": "bound"
-    },
-    {
       "value": "#4b5563",
       "hint": [
         "border",
@@ -3116,43 +3103,6 @@
       "reason": "bound"
     },
     {
-      "value": "#111827",
-      "hint": [
-        "fg",
-        "text",
-        "single",
-        "filled"
-      ],
-      "variableId": "VariableID:620:13",
-      "token": "--interactive-fg-secondary-hover",
-      "reason": "bound"
-    },
-    {
-      "value": "#4b5563",
-      "hint": [
-        "fg",
-        "text",
-        "single",
-        "read",
-        "only"
-      ],
-      "variableId": "VariableID:620:16",
-      "token": "--interactive-fg-readonly",
-      "reason": "bound"
-    },
-    {
-      "value": "#c81e1e",
-      "hint": [
-        "fg",
-        "text",
-        "single",
-        "error"
-      ],
-      "variableId": "VariableID:620:17",
-      "token": "--text-danger",
-      "reason": "bound"
-    },
-    {
       "value": "16px",
       "hint": [
         "inline",
@@ -3188,6 +3138,56 @@
       ],
       "variableId": "VariableID:620:23",
       "token": "--color-brand-100",
+      "reason": "bound"
+    },
+    {
+      "value": "8px",
+      "hint": [
+        "inline",
+        "gap",
+        "space",
+        "datetime",
+        "default"
+      ],
+      "variableId": "VariableID:620:41",
+      "token": "--space-inline-sm",
+      "reason": "bound"
+    },
+    {
+      "value": "#111827",
+      "hint": [
+        "fg",
+        "text",
+        "datetime",
+        "default"
+      ],
+      "variableId": "VariableID:620:13",
+      "token": "--interactive-fg-secondary-default",
+      "reason": "bound"
+    },
+    {
+      "value": "#4b5563",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "read",
+        "only"
+      ],
+      "variableId": "VariableID:620:16",
+      "token": "--interactive-fg-readonly",
+      "reason": "bound"
+    },
+    {
+      "value": "#c81e1e",
+      "hint": [
+        "fg",
+        "text",
+        "single",
+        "error"
+      ],
+      "variableId": "VariableID:620:17",
+      "token": "--text-danger",
       "reason": "bound"
     },
     {
